@@ -2,7 +2,7 @@
 See [architecture](../docs/CANONICAL_LEAN_WASM_ARCHITECTURE.md).
 
 A dependency-light Lean 4/Lake proof of concept, deliberately isolated from legacy PSC.
-P0 arithmetic slice only: two UInt32 inputs x,y, literals, addition and multiplication modulo 2^32. Input text must be canonical and newline-terminated. No general .ps compatibility or arbitrary Lean extraction. The generated Lean source is an executable Nat-modulo model; the source theorem in Canonical.lean refers to the explicit IR. Generated Rust, Python and JS require inputs in [0,2^32-1], normal language runtime and unmodified helpers (including JS Math.imul). Wasm uses i32 bit patterns; callers decode result unsigned. The generated Lean function agrees with that domain only; its raw x/y arguments are not normalized at entry.
+The original P0 slice has two UInt32 inputs x,y, literals, addition and multiplication modulo 2^32. Input text must be canonical and newline-terminated. See the later development slices for the restricted ProofScript grammar and elaborated Lean extraction. The generated Lean source is an executable Nat-modulo model; the source theorem in Canonical.lean refers to the explicit IR. Generated Rust, Python and JS require inputs in [0,2^32-1], normal language runtime and unmodified helpers (including JS Math.imul). Wasm uses i32 bit patterns; callers decode result unsigned. The generated Lean function agrees with that domain only; its raw x/y arguments are not normalized at entry.
 
 ```sh
 cd canonical-mvp
@@ -157,3 +157,24 @@ certification.
 
 See the [model and compatible attestations](examples/generated/unsigned-select)
 and the [performance comparison](examples/generated/optimized-calc).
+
+## Prerelease verification
+
+[SourceProof.lean](Canonical/SourceProof.lean) proves that the actual
+scalar text parser consumes every emitted, well-typed template within
+the documented depth and input length limits. It proves decimal digit
+scanning and printing, expression parsing, and complete header/footer
+handling for every scalar adapter.
+
+[Framing.lean](Canonical/Framing.lean) proves round-trip through the
+module's actual length fields, instruction stream and ByteArray.
+[WasmSpec.lean](Canonical/WasmSpec.lean) defines a separate deterministic
+bit-vector relation for the emitted instruction fragment. It proves
+that compiled bytes execute to the scalar IR result in that relation,
+including the selected-arm rule for `if`. The decoder checks operand
+stack shapes in both arms before evaluation. The generated extraction
+example includes a theorem that the emitted bytes execute to the value
+of the original Lean definition in this model.
+
+[Release status](RELEASE_STATUS.md) records supported targets,
+assumptions and the remaining release obligations.

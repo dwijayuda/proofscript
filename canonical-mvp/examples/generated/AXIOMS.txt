@@ -1,4 +1,5 @@
-Checked 360 named project theorems.
+Checked 452 named project theorems.
+Canonical.ByteList.eq_1 | none
 Canonical.Certificate.Profile.compatible.sizeOf_spec | none
 Canonical.Certificate.Profile.model.sizeOf_spec | none
 Canonical.Certificate.Profile.performance.sizeOf_spec | none
@@ -187,13 +188,24 @@ Canonical.Token.y.sizeOf_spec | none
 Canonical.Ty.bool.sizeOf_spec | none
 Canonical.Ty.ofNat_toCtorIdx | none
 Canonical.Ty.word.sizeOf_spec | none
+Canonical.WasmSpec.compile_spec | propext
+Canonical.WasmSpec.compiled_bytes_execute | Classical.choice, Quot.sound, propext
+Canonical.WasmSpec.compiled_bytes_result | Classical.choice, Quot.sound, propext
+Canonical.WasmSpec.execution_deterministic | propext
+Canonical.WasmSpec.extracted_definition_executes | Classical.choice, Quot.sound, propext
+Canonical.WasmSpec.extracted_definition_result | Classical.choice, Quot.sound, propext
 Canonical.accepted_python_model | Quot.sound, propext
 Canonical.accepted_source_is_canonical | Quot.sound, propext
 Canonical.accepted_source_typechecks | Quot.sound, propext
 Canonical.bit.eq_1 | none
 Canonical.bit_in_range | none
+Canonical.body_roundtrip | Quot.sound, propext
+Canonical.bytes_append | Quot.sound, propext
+Canonical.bytes_cons | Quot.sound, propext
+Canonical.bytes_nil | Quot.sound, propext
 Canonical.c_model_correct | Quot.sound, propext
 Canonical.canonical_identity | Quot.sound, propext
+Canonical.codePayload.eq_1 | Quot.sound, propext
 Canonical.codeValid.eq_1 | Quot.sound, propext
 Canonical.codeValid.eq_2 | Quot.sound, propext
 Canonical.codeValid.eq_def | Quot.sound, propext
@@ -209,11 +221,26 @@ Canonical.compile.eq_8 | none
 Canonical.compile.eq_9 | none
 Canonical.compile_closed | Quot.sound, propext
 Canonical.compile_correct | Quot.sound, propext
+Canonical.compiled_stack_effect | Quot.sound, propext
 Canonical.compiled_valid | Quot.sound, propext
+Canonical.conditionalSyntax.eq_1 | none
+Canonical.conditionalSyntax.eq_2 | none
+Canonical.conditionalSyntax.eq_3 | none
+Canonical.conditionalSyntax.eq_4 | none
+Canonical.conditionalSyntax.eq_5 | none
+Canonical.conditionalSyntax.eq_6 | none
+Canonical.conditionalSyntax.eq_7 | none
+Canonical.consume.eq_1 | none
+Canonical.consume.eq_2 | none
+Canonical.consume.eq_3 | none
+Canonical.consume_prefix | propext
+Canonical.decimalStep.eq_1 | none
 Canonical.decodeBlock.eq_1 | none
 Canonical.decodeBlock.eq_2 | none
 Canonical.decodeBlock.eq_3 | none
 Canonical.decodeBlock.eq_4 | none
+Canonical.decodeFramedModule.eq_1 | none
+Canonical.decodeModule.eq_1 | Quot.sound, propext
 Canonical.decodeOne.eq_1 | none
 Canonical.decodeOne.eq_2 | none
 Canonical.decodeOne.eq_3 | none
@@ -224,8 +251,11 @@ Canonical.decodeOne.eq_7 | none
 Canonical.decodeOne.eq_8 | none
 Canonical.decodePadded.eq_1 | none
 Canonical.decode_block_roundtrip | Classical.choice, Quot.sound, propext
+Canonical.decode_framed_module_roundtrip | Classical.choice, Quot.sound, propext
 Canonical.decode_literal | Quot.sound, propext
+Canonical.decode_module_roundtrip | Classical.choice, Quot.sound, propext
 Canonical.decode_stream_roundtrip | Classical.choice, Quot.sound, propext
+Canonical.decoded_bytes_roundtrip | Classical.choice, Quot.sound, propext
 Canonical.decoded_compilation_correct | Classical.choice, Quot.sound, propext
 Canonical.depth.eq_1 | none
 Canonical.depth.eq_2 | none
@@ -236,6 +266,7 @@ Canonical.depth.eq_6 | none
 Canonical.depth.eq_7 | none
 Canonical.depth.eq_8 | none
 Canonical.depth.eq_9 | none
+Canonical.emit.eq_1 | none
 Canonical.encodeCode.eq_1 | Quot.sound, propext
 Canonical.encodeCode.eq_2 | Quot.sound, propext
 Canonical.encodeCode.eq_def | Quot.sound, propext
@@ -259,6 +290,8 @@ Canonical.eval.eq_7 | none
 Canonical.eval.eq_8 | none
 Canonical.eval.eq_9 | none
 Canonical.eval_in_range | propext
+Canonical.framed_compilation_correct | Classical.choice, Quot.sound, propext
+Canonical.functionBody.eq_1 | Quot.sound, propext
 Canonical.go_model_correct | Quot.sound, propext
 Canonical.infer.eq_1 | none
 Canonical.infer.eq_2 | none
@@ -277,6 +310,8 @@ Canonical.instrValid.eq_1 | Quot.sound, propext
 Canonical.instrValid.eq_2 | Quot.sound, propext
 Canonical.instrValid.eq_3 | Quot.sound, propext
 Canonical.instrValid.eq_def | Quot.sound, propext
+Canonical.instruction_bytes | Quot.sound, propext
+Canonical.instruction_list_bytes | Quot.sound, propext
 Canonical.jsEval.eq_1 | propext
 Canonical.jsEval.eq_2 | propext
 Canonical.jsEval.eq_3 | propext
@@ -292,7 +327,18 @@ Canonical.js_add_exact_range | Quot.sound, propext
 Canonical.js_imul_model_correct | propext
 Canonical.js_model_correct | Quot.sound, propext
 Canonical.lua_model_correct | Quot.sound, propext
+Canonical.modulePrefix.eq_1 | none
+Canonical.module_bytes | Quot.sound, propext
+Canonical.module_parts | Quot.sound, propext
 Canonical.modulus.eq_1 | none
+Canonical.normalized_bytes_correct | Classical.choice, Quot.sound, propext
+Canonical.padded_bytes | Quot.sound, propext
+Canonical.parseBody.eq_1 | propext
+Canonical.parseBody.eq_2 | propext
+Canonical.parseBodyStep.eq_1 | propext
+Canonical.parseBodyStep.eq_2 | propext
+Canonical.parseBodyStep.eq_3 | Quot.sound, propext
+Canonical.parseDecimal.eq_1 | propext
 Canonical.parseTokens.eq_1 | none
 Canonical.parseTokens.eq_2 | none
 Canonical.parseTokens.eq_3 | none
@@ -324,7 +370,31 @@ Canonical.pythonEval.eq_7 | none
 Canonical.pythonEval.eq_8 | none
 Canonical.pythonEval.eq_9 | none
 Canonical.python_model_correct | Quot.sound, propext
+Canonical.readCanonicalLength.eq_1 | none
+Canonical.readULEB.eq_1 | none
+Canonical.readULEB.eq_2 | none
+Canonical.readULEB.eq_3 | Quot.sound
+Canonical.read_length_roundtrip | Quot.sound, propext
+Canonical.read_uleb_roundtrip | Quot.sound, propext
+Canonical.read_unsigned_roundtrip | Quot.sound, propext
 Canonical.reconstruct.eq_1 | propext
+Canonical.render.eq_1 | none
+Canonical.render.eq_10 | none
+Canonical.render.eq_11 | none
+Canonical.render.eq_12 | none
+Canonical.render.eq_13 | none
+Canonical.render.eq_14 | none
+Canonical.render.eq_15 | none
+Canonical.render.eq_16 | none
+Canonical.render.eq_2 | none
+Canonical.render.eq_3 | none
+Canonical.render.eq_4 | none
+Canonical.render.eq_5 | none
+Canonical.render.eq_6 | none
+Canonical.render.eq_7 | none
+Canonical.render.eq_8 | none
+Canonical.render.eq_9 | none
+Canonical.renderConditional.eq_1 | none
 Canonical.run.eq_1 | Quot.sound, propext
 Canonical.run.eq_10 | Quot.sound, propext
 Canonical.run.eq_2 | Quot.sound, propext
@@ -347,8 +417,24 @@ Canonical.rustEval.eq_8 | propext
 Canonical.rustEval.eq_9 | propext
 Canonical.rust_model_correct | Quot.sound, propext
 Canonical.sleb32.eq_1 | none
+Canonical.source_text_roundtrip | Quot.sound, propext
+Canonical.stackEffect.eq_1 | Quot.sound, propext
+Canonical.stackEffect.eq_10 | Quot.sound, propext
+Canonical.stackEffect.eq_2 | Quot.sound, propext
+Canonical.stackEffect.eq_3 | Quot.sound, propext
+Canonical.stackEffect.eq_4 | Quot.sound, propext
+Canonical.stackEffect.eq_5 | Quot.sound, propext
+Canonical.stackEffect.eq_6 | Quot.sound, propext
+Canonical.stackEffect.eq_7 | Quot.sound, propext
+Canonical.stackEffect.eq_8 | Quot.sound, propext
+Canonical.stackEffect.eq_9 | Quot.sound, propext
+Canonical.stackEffect.eq_def | Quot.sound, propext
 Canonical.token_roundtrip | Quot.sound, propext
 Canonical.ts_model_correct | Quot.sound, propext
+Canonical.uleb.eq_1 | none
+Canonical.uleb.eq_2 | none
+Canonical.unsigned.eq_1 | none
+Canonical.unsigned_bytes | Quot.sound, propext
 Canonical.validLiterals.eq_1 | none
 Canonical.validLiterals.eq_2 | none
 Canonical.validLiterals.eq_3 | none
@@ -358,4 +444,10 @@ Canonical.validLiterals.eq_6 | none
 Canonical.validLiterals.eq_7 | none
 Canonical.validLiterals.eq_8 | none
 Canonical.validLiterals.eq_9 | none
+Canonical.wasm.eq_1 | Quot.sound, propext
+Canonical.wasmBytes.eq_1 | Quot.sound, propext
+Canonical.wasmBytes_toNat | Quot.sound, propext
+Canonical.wasmSection.eq_1 | none
 Canonical.word_eq_toNat | Quot.sound, propext
+Nat.toDigitsCore.eq_1 | none
+Nat.toDigitsCore.eq_2 | none

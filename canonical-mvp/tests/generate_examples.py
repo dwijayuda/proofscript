@@ -7,6 +7,7 @@ import hashlib
 import json
 import pathlib
 import random
+import re
 import subprocess
 import tempfile
 
@@ -38,13 +39,36 @@ def extract_lean(out):
     out.mkdir()
     original = (ROOT/"examples"/"LeanScaled.lean").read_text()
     command = "#proofscript_extract scaled as extractedCorrect"
-    proof = "\n#print axioms extractedCorrect\n#check extractedCorrect\n"
+    proof = """
+def extractedIR : Canonical.Expr := .add (.mul .x (.lit 17)) .y
+
+theorem checkedExecution (x y : UInt32) :
+    Canonical.WasmSpec.ExecutesBytes (Canonical.wasmBytes extractedIR)
+      x.toBitVec y.toBitVec (scaled x y).toBitVec :=
+  Canonical.WasmSpec.extracted_definition_executes scaled extractedIR
+    extractedCorrect x y (by simp [extractedIR, Canonical.validLiterals, Canonical.modulus])
+    (by simp [extractedIR, Canonical.functionBody, Canonical.compile, Canonical.encodeCode,
+      Canonical.encodeInstr, Canonical.sleb32, Canonical.modulus])
+    (by simp [extractedIR, Canonical.codePayload, Canonical.functionBody, Canonical.compile,
+      Canonical.encodeCode, Canonical.encodeInstr, Canonical.sleb32, Canonical.modulus,
+      Canonical.unsigned, Canonical.uleb])
+
+#print axioms extractedCorrect
+#check extractedCorrect
+#print axioms checkedExecution
+#check checkedExecution
+"""
     (out/"Extraction.lean").write_text(original + "\n" + command + "\n" + proof)
     source = out/"source.ps"
     with tempfile.TemporaryDirectory() as tmp:
         driver = pathlib.Path(tmp)/"Extract.lean"
         driver.write_text(original + "\n" + command + " to " + json.dumps(str(source)) + "\n" + proof)
-        evidence = subprocess.check_output(["lake", "env", "lean", str(driver)], cwd=ROOT)
+        result = subprocess.run(["lake", "env", "lean", str(driver)], cwd=ROOT,
+                                stdout=subprocess.PIPE)
+        if result.returncode:
+            print(result.stdout.decode())
+            result.check_returncode()
+        evidence = result.stdout
     assert b"'extractedCorrect' depends on axioms: [propext]" in evidence
     (out/"extraction-proof.txt").write_bytes(evidence)
     return source
@@ -78,9 +102,11 @@ def check_attestation(out, profile, source, reference_wasm):
             assert result.returncode != 0
 
         forged = scratch/"forged.json"
-        data["assurance"] = "certified"
-        forged.write_text(json.dumps(data))
+        forged.write_text(json.dumps({**data, "assurance": "certified"}))
         reject(inputs, forged)
+        if data["proofDependencies"]:
+            forged.write_text(json.dumps({**data, "proofDependencies": {}}))
+            reject(inputs, forged)
         modified_source = scratch/"modified.mjs"
         modified_source.write_bytes(candidate.read_bytes() + b"\n")
         different_source = list(inputs)
@@ -210,6 +236,9 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--check",action="store_true")
     args=parser.parse_args()
+    for path in [ROOT/"Canonical.lean", ROOT/"Main.lean", *sorted((ROOT/"Canonical").glob("*.lean"))]:
+        assert not re.search(r"\b(?:sorry|admit)\b|^\s*(?:(?:private|protected)\s+)?axiom\s+",
+                             path.read_text(), re.MULTILINE), (path, "unapproved proof escape")
     audit = subprocess.check_output(["lake", "env", "lean", "tests/Audit.lean"], cwd=ROOT)
     audit_path = ROOT/"examples"/"generated"/"AXIOMS.txt"
     if args.check:

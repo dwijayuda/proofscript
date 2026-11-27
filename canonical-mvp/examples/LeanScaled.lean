@@ -1,4 +1,4 @@
-import Canonical.Extract
+import Canonical.WasmSpec
 
 def scaled (x y : UInt32) : UInt32 :=
   let value := x * 17

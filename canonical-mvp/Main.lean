@@ -5,10 +5,8 @@ import Canonical.Certificate
 open Canonical
 
 def readExpr (target : Target) (path : String) : IO Expr := do
-  let s ← IO.FS.readFile path
-  match reconstructSource target s with
-  | some e => return e
-  | none => throw (IO.userError ("unsupported/noncanonical source: " ++ path))
+  let (_, e) ← Certificate.readSource path target
+  return e
 
 def writeWasm (path : String) (e : Expr) : IO Unit :=
   IO.FS.writeBinFile path (wasmBytes e)

@@ -1,6 +1,7 @@
 import Canonical.Binary
 import Canonical.MoreTargets
-import Canonical.Extract
+import Canonical.WasmSpec
+import Canonical.SourceProof
 import Lean.Data.Json
 import Lean.Util.CollectAxioms
 
@@ -92,8 +93,9 @@ def sha256 (input : ByteArray) : IO String := do
 
 -- Collect from the build environment itself, never from a proof sidecar.
 elab "canonical_proof_ledger%" : term => do
-  let names := [``accepted_source_is_canonical, ``accepted_source_typechecks,
+  let names := [``accepted_source_is_canonical, ``accepted_source_typechecks, ``source_text_roundtrip,
     ``compile_correct, ``decoded_compilation_correct, ``Scope.lower_program_correct,
+    ``decode_module_roundtrip, ``decoded_bytes_roundtrip, ``WasmSpec.compiled_bytes_result,
     ``python_model_correct, ``rust_model_correct, ``js_model_correct,
     ``ts_model_correct, ``c_model_correct, ``go_model_correct, ``lua_model_correct,
     ``php_word_model_correct, ``php_signed_bounds, ``php_signed_residue, ``optimize_correct]
@@ -110,6 +112,7 @@ def sourceFiles : List String :=
   ["lean-toolchain", "lakefile.toml", "Canonical.lean", "Main.lean",
    "Canonical/Grammar.lean", "Canonical/Semantics.lean", "Canonical/Binary.lean",
    "Canonical/MoreTargets.lean", "Canonical/Scope.lean", "Canonical/Extract.lean",
+   "Canonical/Framing.lean", "Canonical/WasmSpec.lean", "Canonical/SourceProof.lean",
    "Canonical/Certificate.lean"]
 
 def specificationFiles (root : System.FilePath) : IO Json := do

@@ -20,10 +20,15 @@ an audit denominator, not a measure of language or specification coverage.
 | `Scope.runSteps_refines` | Every successful unrolling of a statically bounded loop agrees with the corresponding iteration of its source-model step function. |
 | `Extract.definition_correct` | A kernel proof equating a UInt32 definition to the word model of its extracted IR implies equality with the IR evaluator on all inputs. The extractor checks this equality before writing source. |
 | `Certificate.optimize_correct` | Eliding addition by zero and multiplication by one preserves evaluation in the canonical IR model. The performance profile independently checks that relation’s exact candidate and both artifacts. |
+| `source_text_roundtrip` | Complete header, decimal lexer, expression parser and footer round-trip for all scalar templates within the documented type, depth and length bounds. |
+| `compiled_stack_effect`, `decoded_bytes_roundtrip` | A compiled function leaves exactly one result. The actual ByteArray converts losslessly to framed bytes and decodes to the compiled instructions. |
+| `WasmSpec.execution_deterministic`, `WasmSpec.compiled_bytes_result` | The independent project-local Wasm instruction relation has a unique result and emitted modules execute to the canonical scalar value under the stated framing bounds. |
+| `WasmSpec.extracted_definition_executes`, `WasmSpec.extracted_definition_result` | The Lean kernel equality for an extracted definition determines execution of its emitted bytes in that relation. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
-The executable module decoder checks the header and section lengths.
-Full module framing, source text completeness, native target semantics and
-a bridge to an independently mechanized Wasm specification remain open.
-The [comparison reports](README.md) and runtime tests provide empirical
-evidence, separately from these theorems.
+The executable module decoder checks exact framing and both operand-stack
+branches. The remaining release obligations include independent native
+language specification bridges, an official Wasm specification bridge,
+and text completeness for the extra scoped source syntax. The
+[comparison reports](README.md) and runtime tests provide empirical
+evidence separately from these theorems.

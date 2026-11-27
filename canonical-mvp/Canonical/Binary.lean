@@ -177,6 +177,11 @@ def readULEB : Nat → Nat → List Nat → Option (Nat × List Nat)
       some (v+n, tail)
   | _, _, [] => none
 
+def readCanonicalLength (bytes : List Nat) : Option (Nat × List Nat) := do
+  let (size, tail) ← readULEB 5 0 bytes
+  if size < modulus ∧ bytes = unsigned size ++ tail then some (size, tail)
+  else none
+
 -- Deliberately strict canonical module subset: one known signature/export,
 -- no imports, no locals, no other sections. Full official Wasm parser open.
 def modulePrefix : List Nat :=
@@ -184,18 +189,49 @@ def modulePrefix : List Nat :=
   wasmSection 1 [1,96,2,127,127,1,127] ++
   wasmSection 3 [1,0] ++ wasmSection 7 [1,4,99,97,108,99,0,0] ++ [10]
 
-def decodeModule (bytes : List Nat) : Option (List Instr) := do
+def decodeFramedModule (bytes : List Nat) : Option (List Instr) := do
   if bytes.take modulePrefix.length != modulePrefix then none else
-    let (size, payload) ← readULEB 5 0 (bytes.drop modulePrefix.length)
+    let (size, payload) ← readCanonicalLength (bytes.drop modulePrefix.length)
     if size != payload.length then none else
       match payload with
       | 1 :: tail =>
-        let (bodySize, body) ← readULEB 5 0 tail
+        let (bodySize, body) ← readCanonicalLength tail
         if bodySize != body.length then none else
           match body with
           | 0 :: instructions => decodeUntilEnd instructions
           | _ => none
       | _ => none
+
+-- A branch arm starts at its own operand-stack boundary and must
+-- supply exactly one i32 result. Validate both arms before execution.
+def stackEffect : List Instr → Nat → Option Nat
+  | [], height => some height
+  | .x :: rest, height | .y :: rest, height | .lit _ :: rest, height =>
+    stackEffect rest (height+1)
+  | .add :: rest, height+2 | .mul :: rest, height+2
+  | .eq :: rest, height+2 | .lt :: rest, height+2 => stackEffect rest (height+1)
+  | .branch yes no :: rest, height+1 =>
+    if stackEffect yes 0 = some 1 ∧ stackEffect no 0 = some 1 then
+      stackEffect rest (height+1)
+    else none
+  | _, _ => none
+termination_by code _ => sizeOf code
+decreasing_by all_goals simp_wf <;> omega
+
+theorem compiled_stack_effect (e : Expr) (tail : List Instr) (height : Nat) :
+    stackEffect (compile e ++ tail) height = stackEffect tail (height+1) := by
+  induction e generalizing tail height with
+  | x | y | lit _ | bool _ => simp [compile, stackEffect]
+  | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
+    simp [compile, List.append_assoc, ia, ib, stackEffect, Nat.succ_eq_add_one]
+  | ite c a b ic ia ib =>
+    have yes : stackEffect (compile a) 0 = some 1 := by simpa [stackEffect] using ia [] 0
+    have no : stackEffect (compile b) 0 = some 1 := by simpa [stackEffect] using ib [] 0
+    simp [compile, List.append_assoc, ic, stackEffect, yes, no]
+
+def decodeModule (bytes : List Nat) : Option (List Instr) := do
+  let code ← decodeFramedModule bytes
+  if stackEffect code 0 = some 1 then some code else none
 
 #print axioms decode_literal
 #print axioms decode_block_roundtrip

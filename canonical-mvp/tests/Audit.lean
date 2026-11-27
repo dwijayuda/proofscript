@@ -3,6 +3,9 @@ import Canonical.MoreTargets
 import Canonical.Scope
 import Canonical.Extract
 import Canonical.Certificate
+import Canonical.Framing
+import Canonical.WasmSpec
+import Canonical.SourceProof
 import Main
 import Lean.Util.CollectAxioms
 
@@ -11,7 +14,8 @@ open Lean Elab Command
 run_cmd do
   let env ← getEnv
   let modules := #[`Canonical, `Canonical.Grammar, `Canonical.Semantics,
-                   `Canonical.Binary, `Canonical.MoreTargets, `Canonical.Scope, `Canonical.Extract, `Canonical.Certificate, `Main]
+                   `Canonical.Binary, `Canonical.MoreTargets, `Canonical.Scope, `Canonical.Extract, `Canonical.Certificate,
+                   `Canonical.Framing, `Canonical.WasmSpec, `Canonical.SourceProof, `Main]
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
   let declarations := env.constants.toList.filter fun (name, _) =>
     match env.getModuleIdxFor? name with

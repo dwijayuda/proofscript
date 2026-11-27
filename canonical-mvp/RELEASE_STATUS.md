@@ -1,21 +1,58 @@
-# Canonical ProofScript release status
+# Canonical ProofScript prerelease status
 
-The research branch remains a prerelease. The v0.5 implementation adds
-typed conditionals and a structured instruction decoder. See the
-[proof evidence](examples/generated/PROOFS.md) and
-[ready-made artifacts](examples/generated/README.md).
+The research branch contains Lean implementation, proofs and generated
+artifacts through the scoped v0.9 development slices. The release gates
+below keep the project in prerelease.
 
-| Gate | Evidence or remaining obligation |
-|---|---|
-| v0.5 typed expressions and structured branches | Implemented for the two-word scalar ABI and all nine restricted adapters. Lean checks typing consequences, continuation-preserving lowering and instruction decoding. Native and Wasm engines exercise concrete examples separately. [GitHub Actions passed for commit 404f4dd](https://github.com/dwijayuda/proofscript/actions/runs/46063416491). |
-| v0.6 immutable locals and functions | Lexical bindings and an acyclic, typed helper graph are implemented and proved for pure normalization. Separate Wasm function indices, local slots and native helper preservation are open. [GitHub Actions passed for commit 4a8be32](https://github.com/dwijayuda/proofscript/actions/runs/46064103700). |
-| v0.7 bounded arrays and loops | Two immutable scalar cells and statically bounded unrolling have checked source-model preservation. Linear memory, trapping accesses and non-unrolled loops remain open. [GitHub Actions passed for commit 0f8ce42](https://github.com/dwijayuda/proofscript/actions/runs/46064469920). |
-| v0.8 Lean extraction | Kernel-elaborated UInt32 arithmetic and lets have per-definition kernel-checked equality, a general IR semantic bridge and explicit dependency checks. Extraction of branches, helper calls and wider Lean fragments remains open. |
-| v0.9 artifact certificates | Deterministic SHA-256 attestations bind source, compiler specification, Lean version, ABI, proof dependencies and both actual Wasm files. Separate compatible and performance profiles carry explicit assurance and deviations. Signature and independent proof of the external hashing tool are outside scope. |
-| v1.0 scoped certification | Requires complete text round-trips, independent source semantic binding, extraction correctness and execution preservation through full module framing against an identified mechanized Wasm semantics. |
+| Milestone | Implemented and verified scope | Remaining work |
+|---|---|---|
+| v0.5 typed scalar control | Word arithmetic, Boolean values, equality, unsigned comparison and lazy conditionals. All nine target templates and one deterministic Wasm backend. Lean proofs cover lowering and decoding. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46063416491) | Independent native-language semantics. |
+| v0.6 lexical scope | Immutable bindings and acyclic, sequential helpers with two word arguments and inferred result types. Lean proves normalization preserves evaluation with lexical and function environments. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064103700) | Allocate separate Wasm function indices and local slots. Prove frame, call and lexical binding preservation. Preserve separate helpers in target adapters. |
+| v0.7 bounded computation | Two immutable scalar cells with an explicit out-of-bounds fallback and literal-count loop unrolling up to 16 steps. Lean proves indexed selection and iteration refinement. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064469920) | Define linear-memory layout and bounds, implement trapping accesses and structured loops, and prove preservation for the memory and control effects. |
+| v0.8 extraction | Transparent computable Lean definitions of type `UInt32 → UInt32 → UInt32`, literal words, addition, multiplication and typed lets. Each accepted definition gets a checked equality with the IR word model. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064898863) | Extract typed branches and independently checked helper dependencies. |
+| v0.9 attestations | Deterministic SHA-256 binding of actual reference and candidate source and Wasm, a specification bundle, ABI, Lean version and checked proof dependencies. Model, compatible and performance profiles state their claims separately. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46065471768) | The verifier trusts the supplied specification/build pairing and external digest executable. Attestations are unsigned. |
+| v1.0 release gates | Lean proofs cover complete scalar text round-trips for the exact templates, strict frame and stack validation of emitted Wasm, and execution preservation in the independent project-local scalar Wasm instruction relation. The Lean extraction example ties a kernel equality to that byte-level model. | Prove round-trips for the additional scoped ProofScript surface syntax. Connect claimed native subsets to independent language specifications. Relate the project-local Wasm model and the emitted module format to an independent mechanization of the WebAssembly standard. Close the function-frame and memory obligations above. |
 
-The assumptions for empirical execution are well-formed source inputs,
-unsigned 32-bit argument values, the pinned Lean toolchain, ordinary
-native toolchains, and 64-bit PHP and Lua integer implementations.
-The Lean and Wasm runtime checks use their normal execution mechanisms.
-The models make no guarantee about native compiler or engine correctness.
+## Feature and target matrix
+
+| Entry point or target | Supported domain | Evidence |
+|---|---|---|
+| Canonical ProofScript scalar source | Exact single-definition grammar, two UInt32 inputs, word literals, arithmetic, Booleans, comparisons and conditional expressions | Typed parsing, complete text round-trip within the stated source and depth limits, modeled evaluation preservation |
+| Scoped ProofScript source | Earlier helper calls, lexical indices, two-cell reads and bounded loops normalized into the same scalar IR | Source-model normalization soundness, concrete parser tests |
+| Elaborated Lean input | Safe, transparent, computable word definitions in the accepted arithmetic and let fragment | Kernel equality for each successful extraction, with a bridge to the canonical IR |
+| Generated Lean, Rust, Python, JavaScript, TypeScript, 64-bit PHP, C11, Go, 64-bit Lua | Exact scalar templates with word inputs and word or 0/1 Boolean outputs | Checked scalar text round-trip, model-level results, separate runtime tests |
+| Canonical Wasm | One `calc(i32,i32)->i32` export, two local reads, word constants, modular arithmetic, comparisons and result-i32 branches | Byte framing and stack validation proofs, deterministic project-local bit-vector semantics, separate engine tests |
+| Performance profile | Recursively remove syntactic additions by zero and multiplications by one | Lean proof of IR evaluation equality, byte-bound attestations and independent runtime checks |
+
+The Wasm framing theorems assume in-range literals and representable
+function-body and code-section sizes. The scalar text theorem requires a
+successful type check, at most 128 levels of parser fuel and a source
+length at most 16,384 characters. The proof models target accepted
+template operations. Native empirical execution assumes the usual
+toolchains, unsigned word inputs, and the stated PHP and Lua word sizes.
+The axiom ledger identifies ordinary Lean axioms used by each theorem.
+
+## External semantics investigation
+
+Talos at commit `33d92eb2ce0c90786dfc58ee9e590e3c74079024` describes
+an executable Wasm interpreter and weakest-precondition interface. Its
+checked toolchain pin is Lean 4.36.0 and its license is AGPLv3.
+LeanExe at commit `4556fa84205eee51b989e365a8519a33655833a2` describes
+per-program extraction and proofs in Talos's semantics. Its toolchain
+pin is Lean 4.34.1 and its license is Apache-2.0. Those pins differ from
+this project's Lean 4.19.0. The repository uses upstream Lean and the
+project-local scalar model. A reusable external bridge requires a
+pinned compatibility build and a proof connecting the precise decoder,
+ABI, validation rules and execution judgments.
+[Talos](https://github.com/cajal-technologies/talos/tree/33d92eb2ce0c90786dfc58ee9e590e3c74079024)
+[LeanExe](https://github.com/jsmorph/leanexe/tree/4556fa84205eee51b989e365a8519a33655833a2)
+
+## Reproduction
+
+Run `lake build`, `python3 tests/smoke.py`,
+`python3 tests/generate_examples.py --check` and
+`python3 tests/inspect_examples.py` from `canonical-mvp/`. The test suite
+independently regenerates the committed source, Wasm, proof audit and
+attestation artifacts and exercises the real native and Wasm runtimes.
+See the [ready-made examples](examples/generated/README.md) and
+[proof evidence](examples/generated/PROOFS.md).

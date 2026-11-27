@@ -42,6 +42,12 @@ with tempfile.TemporaryDirectory() as tmp:
     invalid = original.replace(then_arm, bytes.fromhex("04ff418180808000"))
     trapping_file = pathlib.Path(tmp)/"trap.wasm"
     malformed_file = pathlib.Path(tmp)/"invalid.wasm"
+    bad_stack = pathlib.Path(tmp)/"bad-stack.wasm"
+    # A syntactically recognized but invalid branch leaves three values.
+    # Executing only the other arm would hide this validation bug.
+    bad_stack.write_bytes(original.replace(then_arm, bytes.fromhex("047f200020002000")))
+    assert subprocess.run([str(exe), "inspect", str(bad_stack), "2", "2"],
+                          capture_output=True).returncode != 0
     trapping_file.write_bytes(traps)
     malformed_file.write_bytes(invalid)
     subprocess.run(["node", "-e", """
@@ -51,8 +57,26 @@ const trapped = new WebAssembly.Module(fs.readFileSync(process.argv[1]));
 const calc = new WebAssembly.Instance(trapped).exports.calc;
 assert.equal(calc(2, 2), 0);
 assert.throws(() => calc(1, 2), WebAssembly.RuntimeError);
-assert.throws(() => new WebAssembly.Module(fs.readFileSync(process.argv[2])),
-              WebAssembly.CompileError);
-""", str(trapping_file), str(malformed_file)], check=True)
+for (const invalid of process.argv.slice(2)) {
+  assert.throws(() => new WebAssembly.Module(fs.readFileSync(invalid)), WebAssembly.CompileError);
+}
+""", str(trapping_file), str(malformed_file), str(bad_stack)], check=True)
 print("PASS: Wasm engine skipped an unreachable instruction in the unselected arm, "
-      "trapped in the selected arm and rejected the invalid block type")
+      "trapped in the selected arm and rejected malformed block types and stack shapes")
+
+# A legal but noncanonical Wasm length uses a padded ULEB encoding.
+# The strict Lean decoder rejects it independently of execution.
+with tempfile.TemporaryDirectory() as tmp:
+    data = (root/"examples/generated/calc/reference.wasm").read_bytes()
+    code_section_size_index = 32
+    assert data[code_section_size_index-1] == 10 and data[code_section_size_index] < 128
+    old_size = data[code_section_size_index]
+    padded = data[:code_section_size_index] + bytes([old_size | 128, 0]) + data[code_section_size_index+1:]
+    path = pathlib.Path(tmp)/"padded.wasm"
+    path.write_bytes(padded)
+    subprocess.run(["node", "-e",
+        "const b=require('node:fs').readFileSync(process.argv[1]); new WebAssembly.Module(b);",
+        str(path)], check=True)
+    assert subprocess.run([str(exe), "inspect", str(path), "42", "7"],
+                          capture_output=True).returncode != 0
+print("PASS: strict decoder rejected a padded code-section length accepted by the Wasm engine")

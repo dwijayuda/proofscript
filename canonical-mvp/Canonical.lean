@@ -73,11 +73,6 @@ def tokens (s : String) : List String :=
   let c := b.replace "," " , "
   (c.splitOn " ").filter (fun t => !t.isEmpty)
 
--- The actual text pipeline uses the typed, verified token grammar.
-def parseExpr (fuel : Nat) (ts : List String) : Option (Expr × List Token) := do
-  let typed ← ts.mapM lexToken
-  parseTokens fuel typed
-
 inductive Target where
   | ps | lean | rust | python | js | ts | php | c | go | lua
   deriving Repr
@@ -238,57 +233,60 @@ def consume (expected s : List Char) : Option (List Char) :=
   | a :: ps, b :: rest => if a == b then consume ps rest else none
   | _, _ => none
 
+def decimalStep (value : Nat) (digit : Char) : Nat :=
+  value * 10 + (digit.toNat - '0'.toNat)
+
+def parseDecimal (digits : List Char) : Option Nat :=
+  if digits.isEmpty || !digits.all Char.isDigit then none
+  else some (digits.foldl decimalStep 0)
+
 -- Parse native conditionals directly instead of evaluating or rewriting a
 -- target program. All other operators use the common call grammar.
+def parseBodyStep (t : Target) (subparse : List Char → Option (Expr × List Char))
+    (input : List Char) : Option (Expr × List Char) :=
+  let take (s : String) (cs : List Char) := consume s.toList cs
+  let call (name : String) := take (if let .lean := t then name ++ " (" else name ++ "(")
+  let binary (name : String) (ctor : Expr → Expr → Expr) := do
+    let chars ← call name input
+    let (a, chars) ← subparse chars
+    let chars ← take (if let .lean := t then ", " else ",") chars
+    let (b, chars) ← subparse chars
+    let chars ← take ")" chars
+    some (ctor a b, chars)
+  let conditional := do
+    let layout := conditionalSyntax t
+    let chars ← take layout.openCondition input
+    let (first, chars) ← subparse chars
+    let chars ← take layout.openThen chars
+    let (second, chars) ← subparse chars
+    let chars ← take layout.openElse chars
+    let (b, chars) ← subparse chars
+    let chars ← take layout.close chars
+    if layout.testFirst then some (.ite first second b, chars)
+    else some (.ite second first b, chars)
+  let literal := do
+    let chars ← call "lit" input
+    let n ← parseDecimal (chars.takeWhile Char.isDigit)
+    if n >= modulus then none else
+      let tail ← take ")" (chars.dropWhile Char.isDigit)
+      some (.lit n, tail)
+  conditional <|> literal <|> binary "add" .add <|> binary "mul" .mul <|>
+    binary "eqw" .eq <|> binary "ltw" .lt <|>
+    ((take (if let .php := t then "$x" else "x") input).map (fun cs => (.x, cs))) <|>
+    ((take (if let .php := t then "$y" else "y") input).map (fun cs => (.y, cs))) <|>
+    ((take "0" input).map (fun cs => (.bool false, cs))) <|>
+    ((take "1" input).map (fun cs => (.bool true, cs)))
+
 def parseBody (t : Target) : Nat → List Char → Option (Expr × List Char)
   | 0, _ => none
-  | fuel+1, input =>
-    let take (s : String) (cs : List Char) := consume s.toList cs
-    let call (name : String) := take (if let .lean := t then name ++ " (" else name ++ "(")
-    let binary (name : String) (ctor : Expr → Expr → Expr) := do
-      let chars ← call name input
-      let (a, chars) ← parseBody t fuel chars
-      let chars ← take (if let .lean := t then ", " else ",") chars
-      let (b, chars) ← parseBody t fuel chars
-      let chars ← take ")" chars
-      some (ctor a b, chars)
-    let conditional := do
-      let layout := conditionalSyntax t
-      let chars ← take layout.openCondition input
-      let (first, chars) ← parseBody t fuel chars
-      let chars ← take layout.openThen chars
-      let (second, chars) ← parseBody t fuel chars
-      let chars ← take layout.openElse chars
-      let (b, chars) ← parseBody t fuel chars
-      let chars ← take layout.close chars
-      if layout.testFirst then some (.ite first second b, chars)
-      else some (.ite second first b, chars)
-    let literal := do
-      let chars ← call "lit" input
-      let n ← (String.mk (chars.takeWhile Char.isDigit)).toNat?
-      if n >= modulus then none else
-        let tail ← take ")" (chars.dropWhile Char.isDigit)
-        some (.lit n, tail)
-    conditional <|> literal <|> binary "add" .add <|> binary "mul" .mul <|>
-      binary "eqw" .eq <|> binary "ltw" .lt <|>
-      ((take (if let .php := t then "$x" else "x") input).map (fun cs => (.x, cs))) <|>
-      ((take (if let .php := t then "$y" else "y") input).map (fun cs => (.y, cs))) <|>
-      ((take "0" input).map (fun cs => (.bool false, cs))) <|>
-      ((take "1" input).map (fun cs => (.bool true, cs)))
+  | fuel+1, input => parseBodyStep t (parseBody t fuel) input
 
 def parseCandidate (t : Target) (s : String) : Option Expr := do
   if s.length > 16384 then none else
     let chars := s.toList
     let body ← consume (targetHeader t true).toList chars <|> consume (targetHeader t false).toList chars
-    if let .ps := t then
-      match (String.mk body).splitOn (footer t) with
-      | [expression, ""] =>
-        let (e, []) ← parseExpr 128 (tokens expression) | none
-        some e
-      | _ => none
-    else
-      let (e, tail) ← parseBody t 128 body
-      if tail == (footer t).toList then some e else none
+    let (e, tail) ← parseBody t 128 body
+    if tail == (footer t).toList then some e else none
 
 def reconstruct (t : Target) (s : String) : Option Expr := do
   let e ← parseCandidate t s
