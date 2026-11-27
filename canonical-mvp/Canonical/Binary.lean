@@ -25,11 +25,33 @@ def decodeOne : List Nat → Option (Instr × List Nat)
 theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
     decodeOne (encodeInstr (.lit n) ++ rest) = some (.lit n, rest) := by
   have hn : n % modulus = n := Nat.mod_eq_of_lt h
-  simp only [encodeInstr, sleb32, hn, List.cons_append, List.nil_append, decodeOne]
-  clear hn
-  unfold decodePadded
-  unfold modulus at h
-  split <;> simp_all [modulus] <;> omega
+  have hh : n / 268435456 < 16 := by unfold modulus at h; omega
+  have hm : n / 268435456 % 16 = n / 268435456 := Nat.mod_eq_of_lt hh
+  have ha : n % 128 + 128 < 256 := by omega
+  have hb : n / 128 % 128 + 128 < 256 := by omega
+  have hc : n / 16384 % 128 + 128 < 256 := by omega
+  have hd : n / 2097152 % 128 + 128 < 256 := by omega
+  have hsum : n % 128 + 128 * (n / 128 % 128) +
+      16384 * (n / 16384 % 128) + 2097152 * (n / 2097152 % 128) +
+      268435456 * (n / 268435456) = n := by omega
+  have h1 : (n % 128 + 128) % 128 = n % 128 := by omega
+  have h2 : (n / 128 % 128 + 128) % 128 = n / 128 % 128 := by omega
+  have h3 : (n / 16384 % 128 + 128) % 128 = n / 16384 % 128 := by omega
+  have h4 : (n / 2097152 % 128 + 128) % 128 = n / 2097152 % 128 := by omega
+  have hp : decodePadded (n % 128 + 128) (n / 128 % 128 + 128)
+      (n / 16384 % 128 + 128) (n / 2097152 % 128 + 128)
+      (if 8 ≤ n / 268435456 then n / 268435456 + 112 else n / 268435456) =
+      some n := by
+    by_cases hs : 8 ≤ n / 268435456
+    · have hl : 120 ≤ n / 268435456 + 112 := by omega
+      have hu : n / 268435456 + 112 < 128 := by omega
+      have he : (n / 268435456 + 112) % 16 = n / 268435456 := by omega
+      simp [decodePadded, hs, ha, hb, hc, hd, hl, hu, h1, h2, h3, h4, he, hsum]
+    · have hl : n / 268435456 < 8 := by omega
+      simp [decodePadded, hs, ha, hb, hc, hd, hl, h1, h2, h3, h4, hm, hsum]
+  simp only [encodeInstr, sleb32, hn, hm, List.cons_append, List.nil_append, decodeOne]
+  rw [hp]
+  rfl
 
 def instrValid : Instr → Prop
   | .lit n => n < modulus
