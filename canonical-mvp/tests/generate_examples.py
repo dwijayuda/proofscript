@@ -23,6 +23,8 @@ EXTENDED_EXAMPLES = {
     "unsigned-select": lambda x,y: (0 if x == 0 else y - 1) if x < y else (2*x) % 2**32,
     "boolean-result": lambda x,y: int(x < y or (x > y and 2147483647 < y)),
     "scoped-score": lambda x,y: (y + max(y,(3*x+y)%2**32)) % 2**32,
+    "pair-search": lambda x,y: 1 if y == 42 else (0 if x == 42 else 2**32-1),
+    "bounded-sum": lambda x,y: (x+y) % 2**32,
 }
 
 
@@ -38,6 +40,8 @@ def generate(name, model, out):
         cases += [(0,1),(2,1),(1,1),(2**31-1,2**31),(2**32-1,2**31)]
         rng = random.Random(42)
         cases += [(rng.randrange(2**32),rng.randrange(2**32)) for _ in range(32)]
+        if name == "pair-search":
+            cases += [(42,0), (0,42), (42,42)]
     reference = (out/"reference.wasm").read_bytes()
     for target, filename in TARGETS:
         run(EXE, "verify", target, out/filename, source, out/(target+".wasm"))

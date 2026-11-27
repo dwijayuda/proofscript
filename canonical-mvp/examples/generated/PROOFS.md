@@ -17,6 +17,7 @@ an audit denominator, not a measure of language or specification coverage.
 | `decoded_compilation_correct` | Decoded instruction bytes execute to the IR result in the Lean model. |
 | `python_model_correct`, `rust_model_correct`, `js_model_correct` | Independent word or integer models of arithmetic, comparisons and branch selection agree with IR evaluation on the stated domain. |
 | `Scope.eval_substitute`, `Scope.lower_program_correct`, `Scope.accepted_program_executes` | Pure lexical bindings and acyclic helper calls normalize to the canonical IR. The source evaluator uses lexical value environments and earlier function closures. |
+| `Scope.runSteps_refines` | Every successful unrolling of a statically bounded loop agrees with the corresponding iteration of its source-model step function. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 The executable module decoder checks the header and section lengths.

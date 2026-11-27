@@ -76,3 +76,25 @@ normalized lowering. Normalization is sound for this pure, total slice.
 Native outputs and the shared Wasm backend receive the normalized IR;
 the module still has one exported function at index 0. Dedicated Wasm
 local slots and separate function call frames remain open.
+
+
+## v0.7 development slice
+
+`pairAt(index,first,second,fallback)` reads an immutable two-cell scalar
+array. Index 0 selects the first cell, index 1 selects the second, and
+every other UInt32 selects the fallback. The result arms have a common
+type and are lazy. Scalar expression slots implement this layout, so the
+emitted module has no linear-memory section. Out-of-bounds reads return
+the explicit fallback.
+
+`repeat(count,initial,body)` performs exactly `count` iterations for a
+literal count between 0 and 16. The body sees the accumulator at
+`var(0)` and the zero-based word counter at `var(1)`. Each iteration
+preserves the accumulator type. The zero-step form also checks the body.
+The normalization bound still applies. `Scope.runSteps_refines` proves
+that each checked expansion preserves the corresponding source-model
+iteration. The existing scope and stack theorems apply to the result.
+
+The generated examples include [last-match search](examples/generated/pair-search)
+and [bounded aggregation](examples/generated/bounded-sum). Dynamic linear
+memory, traps on out-of-bounds access and Wasm loop instructions remain open.

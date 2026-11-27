@@ -11,6 +11,8 @@ inductive Term where
   | localRef (index : Nat)
   | bind (value body : Term)
   | call (index : Nat) (a b : Term)
+  | readPair (index a b fallback : Term)
+  | boundedLoop (count : Nat) (initial step : Term)
   deriving Repr
 
 def substitute (left right : Expr) : Expr → Expr
@@ -62,6 +64,41 @@ def checkFunction (e : Expr) : Option Function := do
   let result ← infer e
   some ⟨e, result⟩
 
+def readPair (index a b fallback : Expr) : Expr :=
+  .ite (.eq index (.lit 0)) a (.ite (.eq index (.lit 1)) b fallback)
+
+def runSteps (step : Nat → α → Option α) : Nat → α → Option α
+  | 0, initial => some initial
+  | n+1, initial => do
+    let prev ← runSteps step n initial
+    step n prev
+
+theorem runSteps_refines (step : Nat → α → Option α) (model : Nat → β → Option β)
+    (f : α → β) (n : Nat) (initial result : α)
+    (hStep : ∀ i a b, step i a = some b → model i (f a) = some (f b))
+    (h : runSteps step n initial = some result) :
+    runSteps model n (f initial) = some (f result) := by
+  induction n generalizing result with
+  | zero => simpa [runSteps] using congrArg (Option.map f) h
+  | succ n ih =>
+    cases hh : runSteps step n initial with
+    | none => simp [runSteps, hh] at h
+    | some previous =>
+      have hlast : step n previous = some result := by simpa [runSteps, hh] using h
+      simp [runSteps, ih previous hh, hStep n previous result hlast]
+
+def preserveType (ty : Ty) (m : Option Expr) : Option Expr := do
+  let e ← m
+  if infer e = some ty then some e else none
+
+theorem preserveType_elim (ty : Ty) (m : Option Expr) (e : Expr)
+    (h : preserveType ty m = some e) : m = some e := by
+  cases hm : m with
+  | none => simp [preserveType, hm] at h
+  | some a =>
+    simp [preserveType, hm] at h
+    exact congrArg some h.2
+
 def lower (fs : List Function) (locals : List Expr) : Term → Option Expr
   | .x => some .x
   | .y => some .y
@@ -84,6 +121,20 @@ def lower (fs : List Function) (locals : List Expr) : Term → Option Expr
     if infer left != some .word || infer right != some .word then none else
       let result ← check (substitute left right f.body)
       if infer result == some f.result then some result else none
+  | .readPair index a b fallback => do
+    check (readPair (← lower fs locals index) (← lower fs locals a)
+      (← lower fs locals b) (← lower fs locals fallback))
+  | .boundedLoop count initial body => do
+    if count > 16 then none else
+      let first ← lower fs locals initial
+      let ty ← infer first
+      let step n acc := preserveType ty (lower fs (acc :: .lit n :: locals) body)
+      if count == 0 then
+        -- Validate the loop body even if it will never run.
+        let _ ← step 0 first
+        some first
+      else
+        runSteps step count first
 
 -- Separate source evaluation: lexical environments contain values, and
 -- calling a function evaluates each argument in the caller's environment.
@@ -109,6 +160,14 @@ def denote (fs : List (Nat → Nat → Option Nat)) (locals : List Nat) (x y : N
     let left ← denote fs locals x y a
     let right ← denote fs locals x y b
     f left right
+  | .readPair index a b fallback => do
+    let i ← denote fs locals x y index
+    if i == 0 then denote fs locals x y a
+    else if i == 1 then denote fs locals x y b
+    else denote fs locals x y fallback
+  | .boundedLoop count initial body => do
+    let first ← denote fs locals x y initial
+    runSteps (fun n acc => denote fs (acc :: n % modulus :: locals) x y body) count first
 
 def functionModels (fs : List Function) : List (Nat → Nat → Option Nat) :=
   fs.map fun f x y => some (eval x y f.body)
@@ -157,6 +216,49 @@ theorem lower_correct (t : Term) (fs : List Function) (locals : List Expr) (x y 
       have hf' : (functionModels fs)[n]? = some (fun x y => some (eval x y f.body)) := by
         simp [functionModels, List.getElem?_map, hf]
       simp [denote, hf', ia _ _ ha, ib _ _ hb, ← he, eval_substitute]
+  | readPair index a b fallback ii ia ib iff =>
+    cases hi : lower fs locals index <;> cases ha : lower fs locals a <;>
+      cases hb : lower fs locals b <;> cases hf : lower fs locals fallback <;>
+      simp [lower, hi, ha, hb, hf] at h
+    rename_i index' a' b' f'
+    have he := check_eq _ _ h
+    have modulus_zero : 0 % modulus = 0 := rfl
+    have modulus_one : 1 % modulus = 1 := rfl
+    simp only [← he, denote, readPair, eval, ii _ _ hi, ia _ _ ha, ib _ _ hb, iff _ _ hf,
+      modulus_zero, modulus_one, Option.bind_some]
+    change (if eval x y index' == 0 then some (eval x y a')
+      else if eval x y index' == 1 then some (eval x y b') else some (eval x y f')) = _
+    cases eval x y index' == 0 <;> cases eval x y index' == 1 <;> rfl
+  | boundedLoop count initial body ii ib =>
+    cases hi : lower fs locals initial with
+    | none => simp [lower, hi] at h
+    | some start =>
+      cases ht : infer start with
+      | none => simp [lower, hi, ht] at h
+      | some ty =>
+        let step := fun n acc => preserveType ty (lower fs (acc :: .lit n :: locals) body)
+        have hs (i : Nat) (a b : Expr) (hb : step i a = some b) :
+            denote (functionModels fs) (eval x y a :: i % modulus :: locals.map (eval x y))
+              x y body = some (eval x y b) :=
+          ib (a :: .lit i :: locals) b (preserveType_elim _ _ _ hb)
+        cases count with
+        | zero =>
+          cases hd : step 0 start with
+          | none =>
+            dsimp [step] at hd
+            simp [lower, hi, ht, hd] at h
+          | some a =>
+            dsimp [step] at hd
+            have he : start = e := by simpa [lower, hi, ht, hd] using h
+            simp [denote, ii _ _ hi, runSteps, he]
+        | succ n =>
+          have hr : runSteps step (n+1) start = some e := by
+            have hw : ¬16 < n+1 := by
+              intro hlt
+              simp [lower, hlt] at h
+            simpa [lower, hi, ht, hw, step] using h
+          simp only [denote, ii _ _ hi, Option.bind_some]
+          exact runSteps_refines step _ (eval x y) (n+1) start e hs hr
 
 structure Program where
   helpers : List Term
@@ -223,12 +325,14 @@ theorem lowered_program_executes (p : Program) (x y : Nat) (e : Expr)
   rfl
 
 inductive Lexeme where
-  | core (t : Token) | bind | localRef | call
+  | core (t : Token) | bind | localRef | call | readPair | boundedLoop
 
 def lex : String → Option Lexeme
   | "let" => some .bind
   | "var" => some .localRef
   | "call" => some .call
+  | "pairAt" => some .readPair
+  | "repeat" => some .boundedLoop
   | s => (lexToken s).map .core
 
 def parse : Nat → List Lexeme → Option (Term × List Lexeme)
@@ -246,6 +350,16 @@ def parse : Nat → List Lexeme → Option (Term × List Lexeme)
       let (a, .core .comma :: rest) ← parse fuel rest | none
       let (b, .core .rp :: rest) ← parse fuel rest | none
       some (.call n a b, rest)
+    | .boundedLoop :: .core .lp :: .core (.num n) :: .core .comma :: rest => do
+      let (initial, .core .comma :: rest) ← parse fuel rest | none
+      let (step, .core .rp :: rest) ← parse fuel rest | none
+      some (.boundedLoop n initial step, rest)
+    | .readPair :: .core .lp :: rest => do
+      let (i, .core .comma :: rest) ← parse fuel rest | none
+      let (a, .core .comma :: rest) ← parse fuel rest | none
+      let (b, .core .comma :: rest) ← parse fuel rest | none
+      let (fallback, .core .rp :: rest) ← parse fuel rest | none
+      some (.readPair i a b fallback, rest)
     | op :: .core .lp :: rest => do
       let (a, .core .comma :: rest) ← parse fuel rest | none
       let (b, rest) ← parse fuel rest
@@ -273,6 +387,10 @@ def render : Term → String
   | .ite c a b => "ite(" ++ render c ++ "," ++ render a ++ "," ++ render b ++ ")"
   | .localRef n => "var(" ++ toString n ++ ")"
   | .call n a b => "call(" ++ toString n ++ "," ++ render a ++ "," ++ render b ++ ")"
+
+  | .readPair index a b fallback =>
+    "pairAt(" ++ render index ++ "," ++ render a ++ "," ++ render b ++ "," ++ render fallback ++ ")"
+  | .boundedLoop n initial step => "repeat(" ++ toString n ++ "," ++ render initial ++ "," ++ render step ++ ")"
 
 def signature (name : String) : String := "def " ++ name ++ "(x,y) = "
 

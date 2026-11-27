@@ -1,4 +1,4 @@
-Checked 330 named project theorems.
+Checked 348 named project theorems.
 Canonical.ConditionalSyntax.mk.inj | none
 Canonical.ConditionalSyntax.mk.injEq | propext
 Canonical.ConditionalSyntax.mk.sizeOf_spec | none
@@ -41,11 +41,13 @@ Canonical.Scope.Function.mk.inj | none
 Canonical.Scope.Function.mk.injEq | propext
 Canonical.Scope.Function.mk.sizeOf_spec | none
 Canonical.Scope.Lexeme.bind.sizeOf_spec | none
+Canonical.Scope.Lexeme.boundedLoop.sizeOf_spec | none
 Canonical.Scope.Lexeme.call.sizeOf_spec | none
 Canonical.Scope.Lexeme.core.inj | none
 Canonical.Scope.Lexeme.core.injEq | propext
 Canonical.Scope.Lexeme.core.sizeOf_spec | none
 Canonical.Scope.Lexeme.localRef.sizeOf_spec | none
+Canonical.Scope.Lexeme.readPair.sizeOf_spec | none
 Canonical.Scope.Program.mk.inj | none
 Canonical.Scope.Program.mk.injEq | propext
 Canonical.Scope.Program.mk.sizeOf_spec | none
@@ -58,6 +60,9 @@ Canonical.Scope.Term.bind.sizeOf_spec | none
 Canonical.Scope.Term.bool.inj | none
 Canonical.Scope.Term.bool.injEq | propext
 Canonical.Scope.Term.bool.sizeOf_spec | none
+Canonical.Scope.Term.boundedLoop.inj | none
+Canonical.Scope.Term.boundedLoop.injEq | propext
+Canonical.Scope.Term.boundedLoop.sizeOf_spec | none
 Canonical.Scope.Term.call.inj | none
 Canonical.Scope.Term.call.injEq | propext
 Canonical.Scope.Term.call.sizeOf_spec | none
@@ -76,6 +81,9 @@ Canonical.Scope.Term.lt.sizeOf_spec | none
 Canonical.Scope.Term.mul.inj | none
 Canonical.Scope.Term.mul.injEq | propext
 Canonical.Scope.Term.mul.sizeOf_spec | none
+Canonical.Scope.Term.readPair.inj | none
+Canonical.Scope.Term.readPair.injEq | propext
+Canonical.Scope.Term.readPair.sizeOf_spec | none
 Canonical.Scope.Term.word.inj | none
 Canonical.Scope.Term.word.injEq | propext
 Canonical.Scope.Term.word.sizeOf_spec | none
@@ -88,6 +96,8 @@ Canonical.Scope.denote.eq_1 | none
 Canonical.Scope.denote.eq_10 | none
 Canonical.Scope.denote.eq_11 | none
 Canonical.Scope.denote.eq_12 | none
+Canonical.Scope.denote.eq_13 | none
+Canonical.Scope.denote.eq_14 | none
 Canonical.Scope.denote.eq_2 | none
 Canonical.Scope.denote.eq_3 | none
 Canonical.Scope.denote.eq_4 | none
@@ -104,6 +114,8 @@ Canonical.Scope.lower.eq_1 | none
 Canonical.Scope.lower.eq_10 | none
 Canonical.Scope.lower.eq_11 | none
 Canonical.Scope.lower.eq_12 | none
+Canonical.Scope.lower.eq_13 | none
+Canonical.Scope.lower.eq_14 | none
 Canonical.Scope.lower.eq_2 | none
 Canonical.Scope.lower.eq_3 | none
 Canonical.Scope.lower.eq_4 | none
@@ -118,7 +130,13 @@ Canonical.Scope.lowerProgram.eq_1 | none
 Canonical.Scope.lower_correct | Quot.sound, propext
 Canonical.Scope.lower_program_correct | Quot.sound, propext
 Canonical.Scope.lowered_program_executes | Quot.sound, propext
+Canonical.Scope.preserveType.eq_1 | none
+Canonical.Scope.preserveType_elim | propext
+Canonical.Scope.readPair.eq_1 | none
 Canonical.Scope.reconstruct.eq_1 | propext
+Canonical.Scope.runSteps.eq_1 | none
+Canonical.Scope.runSteps.eq_2 | none
+Canonical.Scope.runSteps_refines | propext
 Canonical.Scope.sourceFunctions.eq_1 | none
 Canonical.Scope.sourceFunctions.eq_2 | none
 Canonical.Scope.substitute.eq_1 | none

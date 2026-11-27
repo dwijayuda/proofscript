@@ -68,11 +68,24 @@ with tempfile.TemporaryDirectory() as tmp:
         "def f0(x,y) = x\ndef calc(x,y) = call(0,1,y)\n",
         "def f0(x,y) = x\ndef calc(x,y) = call(0,x)\n",
         "def f0(x,y) = x\ndef calc(x,y) = call(0,x,y,1)\n",
+        "def calc(x,y) = repeat(17,x,var(0))\n",
+        "def calc(x,y) = repeat(0,x,var(2))\n",
+        "def calc(x,y) = repeat(1,x,1)\n",
+        "def calc(x,y) = pairAt(1,x,y,x)\n",
+        "def calc(x,y) = pairAt(lit(0),x,y,0)\n",
     ]:
         invalid = out/"invalid-scope.ps"
         invalid.write_text(source_text)
         result = subprocess.run([str(exe), "build", str(invalid), str(out/"invalid")], cwd=root)
         assert result.returncode != 0 and not (out/"invalid").exists()
+    for count in (0, 16):
+        loop_source = out/"bounded.ps"
+        loop_source.write_text(f"def calc(x,y) = repeat({count},x,add(var(0),lit(1)))\n")
+        dest = out/f"bounded-{count}"
+        run(str(exe), "build", str(loop_source), str(dest))
+        value = run(str(exe), "inspect", str(dest/"reference.wasm"), str(2**32-1), "0",
+                    capture_output=True)
+        assert int(value.stdout) == (2**32-1+count) % 2**32
     spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
