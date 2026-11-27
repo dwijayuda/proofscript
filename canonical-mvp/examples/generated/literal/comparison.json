@@ -7,7 +7,12 @@
     "lean": true,
     "rust": true,
     "python": true,
-    "js": true
+    "js": true,
+    "ts": true,
+    "php": true,
+    "c": true,
+    "go": true,
+    "lua": true
   },
   "cases": [
     {

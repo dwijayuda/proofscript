@@ -1,4 +1,5 @@
 import Canonical.Binary
+import Canonical.MoreTargets
 
 open Canonical
 
@@ -16,10 +17,10 @@ def main (args : List String) : IO UInt32 := do
   | ["build", source, out] =>
     let e ← readExpr .ps source
     IO.FS.createDirAll out
-    for (t, name) in [(Target.lean,"Calc.lean"),(.rust,"calc.rs"),(.python,"calc.py"),(.js,"calc.mjs")] do
+    for (t, name) in [(Target.lean,"Calc.lean"),(.rust,"calc.rs"),(.python,"calc.py"),(.js,"calc.mjs"),(.ts,"calc.ts"),(.php,"calc.php"),(.c,"calc.c"),(.go,"calc.go"),(.lua,"calc.lua")] do
       IO.FS.writeFile (out ++ "/" ++ name) (emit t e)
     writeWasm (out ++ "/reference.wasm") e
-    IO.println "generated (not certified): Lean, Rust, Python, JS, reference Wasm"
+    IO.println "generated (not certified): Lean, Rust, Python, JS, TS, PHP, C, Go, Lua, reference Wasm"
     return 0
   | ["verify", target, source, reference, out] =>
     let some t := Target.ofString target | throw (IO.userError "unsupported target")

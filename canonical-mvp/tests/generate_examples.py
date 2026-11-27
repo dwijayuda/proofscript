@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXE = ROOT / ".lake/build/bin/canonical"
-TARGETS = [("lean","Calc.lean"),("rust","calc.rs"),("python","calc.py"),("js","calc.mjs")]
+TARGETS = [("lean","Calc.lean"),("rust","calc.rs"),("python","calc.py"),("js","calc.mjs"),("ts","calc.ts"),("php","calc.php"),("c","calc.c"),("go","calc.go"),("lua","calc.lua")]
 CASES = [(0,0),(1,2),(42,7),(4294967295,10),(4294967295,4294967295)]
 EXAMPLES = {
     "calc": lambda x,y: (2*x+y) % 2**32,
@@ -57,6 +57,35 @@ def generate(name, model, out):
             '\n'.join(f'assert_eq!(calc::calc({x}u32,{y}u32),{v}u32);' for (x,y),v in zip(CASES,expected))+'\n}\n')
         run("rustc","--edition=2021",runner,"-o",pathlib.Path(tmp)/"runner")
         run(pathlib.Path(tmp)/"runner")
+        # Ordinary target-language toolchains are runtime tests ONLY.
+        scratch=pathlib.Path(tmp)
+        run("tsc","--strict","--target","ES2020","--module","commonjs","--outDir",scratch,out/"calc.ts")
+        run("node","-e","const c=require(process.argv[1]).calc;const cases="+json.dumps(CASES)+";const expected="+json.dumps(expected)+";for(let i=0;i<cases.length;i++)if(c(...cases[i])!==expected[i])process.exit(1)",scratch/"calc.js")
+        run("php","-r","if(PHP_INT_SIZE!==8)exit(2);require $argv[1];"+
+            "".join(f"if(calc({x},{y})!=={v})exit(1);" for (x,y),v in zip(CASES,expected)),out/"calc.php")
+        ctest=scratch/"runner.c"
+        ctest.write_text('#include <stdint.h>\n#include <assert.h>\nuint32_t calc(uint32_t,uint32_t);\nint main(void){\n'+
+            '\n'.join(f'assert(calc(UINT32_C({x}),UINT32_C({y}))==UINT32_C({v}));' for (x,y),v in zip(CASES,expected))+'\nreturn 0;\n}\n')
+        run("cc","-std=c11","-O2","-Wall","-Wextra",ctest,out/"calc.c","-o",scratch/"ctest")
+        run(scratch/"ctest")
+        # Go tests named source files in the same temporary directory.
+        (scratch/"calc.go").write_bytes((out/"calc.go").read_bytes())
+        gotest=scratch/"calc_test.go"
+        gotest.write_text('package calc\nimport "testing"\nfunc TestCases(t *testing.T){\n'+
+            '\n'.join(f'if Calc({x},{y}) != {v} {{ t.Fatal("mismatch") }}' for (x,y),v in zip(CASES,expected))+'\n}\n')
+        run("go","test",scratch/"calc.go",gotest)
+        luatest=scratch/"runner.lua"
+        luatest.write_text('assert(math.maxinteger == 9223372036854775807)\nlocal calc=dofile(arg[1])\n'+
+            '\n'.join(f'assert(calc({x},{y}) == {v})' for (x,y),v in zip(CASES,expected))+'\n')
+        run("lua5.4",luatest,out/"calc.lua")
+        # Independently mutate each new adapter's actual source body.
+        for target,filename in TARGETS[4:]:
+            original=(out/filename).read_text()
+            bad=scratch/("bad-"+filename)
+            bad.write_text(original+"\n")
+            result=subprocess.run([str(EXE),"verify",target,str(bad),str(source),str(scratch/"bad.wasm")],capture_output=True)
+            assert result.returncode != 0 and not (scratch/"bad.wasm").exists()
+
 
 def main():
     parser=argparse.ArgumentParser()
@@ -77,7 +106,7 @@ def main():
                 committed.mkdir(parents=True,exist_ok=True)
                 for filename,data in files.items():
                     (committed/filename).write_bytes(data)
-        print(f"PASS {name}: canonical source snapshots, four identical Wasm files, native Python/JS/Rust and Wasm examples")
+        print(f"PASS {name}: canonical source snapshots, nine identical candidate Wasm files, native Rust/Python/JS/TS/PHP/C/Go/Lua and Wasm examples")
 
 if __name__=="__main__":
     main()

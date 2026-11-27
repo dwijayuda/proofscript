@@ -25,10 +25,17 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build and check theorem declarations
         run: |
-          if grep -nE '(^|[[:space:]])(sorry|admit)([[:space:]]|$)' Canonical.lean Main.lean Canonical/Semantics.lean Canonical/Grammar.lean Canonical/Binary.lean; then exit 1; fi
+          if grep -nE '(^|[[:space:]])(sorry|admit)([[:space:]]|$)' Canonical.lean Main.lean Canonical/Semantics.lean Canonical/Grammar.lean Canonical/Binary.lean Canonical/MoreTargets.lean; then exit 1; fi
           lake build
       - name: Cross-language execution and canonical identity
         run: python3 tests/smoke.py
+      - name: Install additional test runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli lua5.4
+          npm install -g typescript@5.9.3
+          go version
+          cc --version
       - name: Check generated example snapshots
         run: python3 tests/generate_examples.py --check
       - name: Independent canonical byte decoder

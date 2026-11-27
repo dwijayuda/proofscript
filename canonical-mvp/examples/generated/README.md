@@ -8,4 +8,4 @@ These snapshots are committed so you can inspect them without installing Lean or
 | [nested](nested/comparison.json) | (x + y)(x + 2³² − 1) | 52 | 2009 |
 | [literal](literal/comparison.json) | 2³² − 1 | 43 | 4294967295 |
 
-Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, reference.wasm, lean.wasm, rust.wasm, python.wasm, js.wasm and comparison.json. The four candidates are byte-identical to reference.wasm by construction in these snapshots; CI independently verifies that the compiled Lean tool produces them. No external compiler generated the canonical bytes. Native Rust uses rustc only for runtime tests.
+Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.

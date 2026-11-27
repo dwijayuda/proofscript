@@ -65,7 +65,7 @@ def parseExpr (fuel : Nat) (ts : List String) : Option (Expr × List Token) := d
   parseTokens fuel typed
 
 inductive Target where
-  | ps | lean | rust | python | js
+  | ps | lean | rust | python | js | ts | php | c | go | lua
   deriving Repr
 
 def Target.ofString : String → Option Target
@@ -74,6 +74,11 @@ def Target.ofString : String → Option Target
   | "rust" => some .rust
   | "python" => some .python
   | "js" => some .js
+  | "ts" => some .ts
+  | "php" => some .php
+  | "c" => some .c
+  | "go" => some .go
+  | "lua" => some .lua
   | _ => none
 
 def header : Target → String
@@ -87,9 +92,20 @@ def header : Target → String
   | .js =>
     "const lit = n => n >>> 0;\nconst add = (a,b) => (a+b) >>> 0;\nconst mul = (a,b) => Math.imul(a,b) >>> 0;\nexport function calc(x,y) {\n    return "
 
+  | .ts => "const lit = (n: number): number => n >>> 0;\nconst add = (a: number,b: number): number => (a+b) >>> 0;\nconst mul = (a: number,b: number): number => Math.imul(a,b) >>> 0;\nexport function calc(x: number,y: number): number {\n    return "
+  | .php => "<?php\ndeclare(strict_types=1);\nfunction lit(int $n): int { return $n & 4294967295; }\nfunction add(int $a,int $b): int { return ($a+$b) & 4294967295; }\nfunction signed32(int $n): int { return $n >= 2147483648 ? $n - 4294967296 : $n; }\nfunction mul(int $a,int $b): int { return (signed32($a)*signed32($b)) & 4294967295; }\nfunction calc(int $x,int $y): int {\n    return "
+  | .c => "#include <stdint.h>\nstatic uint32_t lit(uint32_t n) { return n; }\nstatic uint32_t add(uint32_t a,uint32_t b) { return (uint32_t)((uint64_t)a+b); }\nstatic uint32_t mul(uint32_t a,uint32_t b) { return (uint32_t)((uint64_t)a*b); }\nuint32_t calc(uint32_t x,uint32_t y) {\n    return "
+  | .go => "package calc\n\nfunc lit(n uint32) uint32 { return n }\nfunc add(a,b uint32) uint32 { return a+b }\nfunc mul(a,b uint32) uint32 { return a*b }\nfunc Calc(x,y uint32) uint32 {\n    return "
+  | .lua => "local function lit(n) return n & 0xffffffff end\nlocal function add(a,b) return (a+b) & 0xffffffff end\nlocal function mul(a,b) return (a*b) & 0xffffffff end\nlocal function calc(x,y)\n    return "
+
 def footer : Target → String
   | .rust => "\n}\n"
   | .js => ";\n}\n"
+  | .ts => ";\n}\n"
+  | .php => ";\n}\n"
+  | .c => ";\n}\n"
+  | .go => "\n}\n"
+  | .lua => "\nend\nreturn calc\n"
   | _ => "\n"
 
 def renderLean : Expr → String
@@ -99,8 +115,15 @@ def renderLean : Expr → String
   | .add a b => "add (" ++ renderLean a ++ ", " ++ renderLean b ++ ")"
   | .mul a b => "mul (" ++ renderLean a ++ ", " ++ renderLean b ++ ")"
 
+def renderPHP : Expr → String
+  | .x => "$x"
+  | .y => "$y"
+  | .lit n => "lit(" ++ toString n ++ ")"
+  | .add a b => "add(" ++ renderPHP a ++ "," ++ renderPHP b ++ ")"
+  | .mul a b => "mul(" ++ renderPHP a ++ "," ++ renderPHP b ++ ")"
+
 def emit (t : Target) (e : Expr) : String :=
-  header t ++ (match t with | .lean => renderLean e | _ => render e) ++ footer t
+  header t ++ (match t with | .lean => renderLean e | .php => renderPHP e | _ => render e) ++ footer t
 
 -- Read the actual code. The entire wrapper and canonical re-render must agree.
 -- No IR sidecar, comments or original expression is used by this parser.
@@ -112,7 +135,7 @@ def parseCandidate (t : Target) (s : String) : Option Expr := do
       -- For newline-only suffixes, the expression itself is a single line.
       match body.splitOn (footer t) with
       | [expression, ""] =>
-        let (e, remaining) ← parseExpr 128 (tokens expression)
+        let (e, remaining) ← parseExpr 128 (tokens (match t with | .php => expression.replace "$x" "x" |>.replace "$y" "y" | _ => expression))
         if remaining.isEmpty then some e else none
       | _ => none
     | _ => none
