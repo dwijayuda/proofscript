@@ -2,7 +2,10 @@
 
 Requested outcome: continue implementation through v1.0 in ChatGPT Work, with real commits, checked proofs, runnable generated examples and an honest scoped release. Do not simply write a plan or rename an unfinished prototype v1.0.
 
-## Baseline
+## Architecture decision update (2026-11-28)
+Follow [Wasm witness soundness](../docs/WASM_WITNESS_SOUNDNESS.md): Lean/CEIR is semantic authority, Wasm is an optional portable executable witness, not proof of native execution. Prioritize independent target primitive bridges (JS and PHP first), compositional preservation, independent Wasm-standard correspondence, explicit ABI/runtime/host contracts and granular evidence. Keep nonportable systems capabilities profile-specific. Current branch has scoped v0.5–v0.9 slices and further prerelease proofs; consult [release status](RELEASE_STATUS.md), not the historical baseline below. Last verified implementation before this documentation update: 2cf6cefb9c8b059d5168dba019a04ae32240ad18 ([CI](https://github.com/dwijayuda/proofscript/actions/runs/46070786430)). Do not repeat already implemented milestones or claim v1.0 until the release gates are met.
+
+## Historical baseline
 Repository: https://github.com/dwijayuda/proofscript
 Branch: research/canonical-lean-wasm-mvp (preserve main and legacy PSC).
 Last tested implementation: 1825a564f405af4f912ca0d61c642bbaabd83afa

@@ -1,5 +1,5 @@
 # Canonical ProofScript MVP (experimental)
-See [architecture](../docs/CANONICAL_LEAN_WASM_ARCHITECTURE.md).
+See [architecture](../docs/CANONICAL_LEAN_WASM_ARCHITECTURE.md) and the [Wasm witness soundness decision](../docs/WASM_WITNESS_SOUNDNESS.md). Canonical byte identity is not native-runtime equivalence; independent semantic bridges and explicit runtime/host assumptions are required.
 
 A dependency-light Lean 4/Lake proof of concept, deliberately isolated from legacy PSC.
 The original P0 slice has two UInt32 inputs x,y, literals, addition and multiplication modulo 2^32. Input text must be canonical and newline-terminated. See the later development slices for the restricted ProofScript grammar and elaborated Lean extraction. The generated Lean source is an executable Nat-modulo model; the source theorem in Canonical.lean refers to the explicit IR. Generated Rust, Python and JS require inputs in [0,2^32-1], normal language runtime and unmodified helpers (including JS Math.imul). Wasm uses i32 bit patterns; callers decode result unsigned. The generated Lean function agrees with that domain only; its raw x/y arguments are not normalized at entry.

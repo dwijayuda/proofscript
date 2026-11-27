@@ -57,3 +57,7 @@ independently regenerates the committed source, Wasm, proof audit and
 attestation artifacts and exercises the real native and Wasm runtimes.
 See the [ready-made examples](examples/generated/README.md) and
 [proof evidence](examples/generated/PROOFS.md).
+
+## Soundness and release claim boundary
+
+The [Wasm witness soundness decision](../docs/WASM_WITNESS_SOUNDNESS.md) is the architecture policy for release claims. Identical Wasm output is a reproducibility witness, not a proof that Zend Engine, an ECMAScript engine or another native toolchain executes the generated source equivalently. Current scalar and framed proofs concern the stated project-local models. Certified native claims require independently specified target-subset semantic preservation, input/output representation and environment contracts, with runtime conformance explicitly assumed or separately proved. Certified Wasm claims require a bridge to independently mechanized Wasm semantics, including validation and ABI. Keep existing attestation profiles distinct and do not upgrade model/compatible/performance evidence on byte identity alone. Nonportable capabilities need their own semantic profile, not forced Wasm emulation. See the decision for the release obligation IDs and counterexample.

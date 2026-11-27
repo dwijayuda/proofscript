@@ -5,6 +5,8 @@ Date: 2026-11-28. Status: research pivot, experimental implementation in canonic
 Stop making an independent Lean-compatible kernel, elaborator, tactic engine, self-hosted compiler or full compiler for each target a prerequisite. Preserve previous research and tests. Use upstream Lean, Lake, Std, Mathlib and Lean proof automation. Build the new infrastructure primarily in Lean. Focus on source correctness, executable semantic preservation, practical source output and AI-assisted verification. Lean is the mathematical authority; target runtimes are not proof authorities.
 
 ## Architecture
+See [Canonical Semantic Compilation with WebAssembly Witnesses](WASM_WITNESS_SOUNDNESS.md) for the explicit soundness decision, counterexample, proof obligations, deployment modes and trust boundaries.
+
 ```
 .ps optional syntax / ordinary .lean
            | Lean elaboration and proof checking (future extraction adapter)
@@ -38,7 +40,8 @@ P2: ADTs, total recursion, arbitrary precision, higher-order functions.
 P3: explicit state/effects and verified contracts, Lean vcgen integration where supported.
 Profile membership is separate from assurance. Certified = checked semantic correspondence; compatible = intended semantics tested but not proven; performance = documented deviations or conditional optimization. Do not silently narrow Nat/Int to machine integers. Use range proofs for fast representations or fallback; use explicit tolerance for numerical approximations. Optimize native outputs without requiring their native compiler to produce the canonical bytes. Certify optimization separately. Wasm imports and host bindings are additional trust boundaries.
 
-## MVP scope
+## Original MVP scope (historical v0.1)
+Current implementation and proof status are tracked in [release status](../canonical-mvp/RELEASE_STATUS.md).
 Two unsigned 32-bit arguments x,y; literals; add and multiply modulo 2^32; one pure exported function calc. Input .ps grammar is a deliberately tiny standalone expression DSL, NOT the legacy ProofScript grammar or arbitrary Lean extraction. Emit Lean (Nat modulo model), Rust (wrapping u32), Python (explicit modulo), and JavaScript (Math.imul and unsigned conversion). Reparse the exact canonical wrapper and actual expression text; reject noncanonical input. One deterministic Wasm binary writer, a modeled stack-machine correctness theorem, and round-trip-to-binary identity lemma. Tests include real runtime execution, independently reconstructed IR/byte identity, and tampered source rejection. Neither a mechanized target-language semantic bridge nor a proof against the official Wasm binary semantics is included yet. No certified executable claims.
 
 ## Reuse / research candidates
