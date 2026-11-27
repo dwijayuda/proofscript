@@ -20,6 +20,8 @@ def decodeOne : List Nat → Option (Instr × List Nat)
     some (.lit n, rest)
   | 106 :: rest => some (.add, rest)
   | 108 :: rest => some (.mul, rest)
+  | 70 :: rest => some (.eq, rest)
+  | 73 :: rest => some (.lt, rest)
   | _ => none
 
 theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
@@ -53,82 +55,116 @@ theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
   rw [hp]
   rfl
 
+mutual
 def instrValid : Instr → Prop
   | .lit n => n < modulus
+  | .branch yes no => codeValid yes ∧ codeValid no
   | _ => True
+termination_by i => sizeOf i
+decreasing_by all_goals simp_wf <;> omega
 
-theorem decode_one_roundtrip (i : Instr) (rest : List Nat) (h : instrValid i) :
-    decodeOne (encodeInstr i ++ rest) = some (i, rest) := by
-  cases i with
-  | x => rfl
-  | y => rfl
-  | add => rfl
-  | mul => rfl
-  | lit n => exact decode_literal n h rest
+def codeValid : List Instr → Prop
+  | [] => True
+  | i :: is => instrValid i ∧ codeValid is
+termination_by is => sizeOf is
+decreasing_by all_goals simp_wf <;> omega
+end
 
--- Count-directed decoder: exact instruction count is an explicit parameter
--- in the proof, not derived by trusting source metadata in the runtime CLI.
-def decodeN : Nat → List Nat → Option (List Instr × List Nat)
-  | 0, bytes => some ([], bytes)
-  | n+1, bytes => do
-    let (i, rest) ← decodeOne bytes
-    let (is, tail) ← decodeN n rest
-    some (i :: is, tail)
+theorem codeValid_append (as bs : List Instr) :
+    codeValid (as ++ bs) ↔ codeValid as ∧ codeValid bs := by
+  induction as with
+  | nil => simp [codeValid]
+  | cons a as ih => simp [codeValid, ih, and_assoc]
 
-theorem decode_stream_roundtrip (is : List Instr) (rest : List Nat)
-    (h : ∀ i ∈ is, instrValid i) :
-    decodeN is.length (is.flatMap encodeInstr ++ rest) = some (is, rest) := by
-  induction is generalizing rest with
-  | nil => rfl
-  | cons i is ih =>
-    have hi : instrValid i := h i (by simp)
-    have ht : ∀ j ∈ is, instrValid j := by
-      intro j hj
-      exact h j (by simp [hj])
-    have hr := ih rest ht
-    simp [List.flatMap] at hr
-    simp [List.flatMap, List.append_assoc, decodeN, decode_one_roundtrip i _ hi, hr]
-
-theorem compiled_valid (e : Expr) (h : validLiterals e) :
-    ∀ i ∈ compile e, instrValid i := by
+theorem compiled_valid (e : Expr) (h : validLiterals e) : codeValid (compile e) := by
   induction e with
-  | x => simp [compile, instrValid]
-  | y => simp [compile, instrValid]
-  | lit n => simpa [compile, instrValid, validLiterals] using h
-  | add a b ia ib =>
-    intro i hi
-    simp only [compile, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with (ha | hb) | hc
-    · exact ia h.1 i ha
-    · exact ib h.2 i hb
-    · subst i; trivial
-  | mul a b ia ib =>
-    intro i hi
-    simp only [compile, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with (ha | hb) | hc
-    · exact ia h.1 i ha
-    · exact ib h.2 i hb
-    · subst i; trivial
+  | x | y => simp [compile, codeValid, instrValid]
+  | lit n => simpa [compile, codeValid, instrValid, validLiterals] using h
+  | bool b => simp [compile, codeValid, instrValid, bit_in_range]
+  | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
+    simp [compile, codeValid_append, codeValid, instrValid, ia h.1, ib h.2]
+  | ite c a b ic ia ib =>
+    simp [compile, codeValid_append, codeValid, instrValid, ic h.1, ia h.2.1, ib h.2.2]
+
+-- The actual byte decoder identifies explicitly delimited instruction
+-- sequences. The recursively decoded arms must each reach their own marker.
+def decodeBlock (stop : Nat) : Nat → List Nat → Option (List Instr × List Nat)
+  | 0, _ => none
+  | _+1, [] => none
+  | fuel+1, b :: bytes =>
+    if b == stop then some ([], bytes)
+    else if b == 4 then do
+      let 127 :: bytes := bytes | none
+      let (yes, tail) ← decodeBlock 5 fuel bytes
+      let (no, tail) ← decodeBlock 11 fuel tail
+      let (is, tail) ← decodeBlock stop fuel tail
+      some (.branch yes no :: is, tail)
+    else do
+      let (i, rest) ← decodeOne (b :: bytes)
+      let (is, tail) ← decodeBlock stop fuel rest
+      some (i :: is, tail)
+
+theorem encodeCode_cons (i : Instr) (is : List Instr) :
+    encodeCode (i :: is) = encodeInstr i ++ encodeCode is := by simp [encodeCode]
+
+theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List Nat)
+    (hs : stop = 5 ∨ stop = 11) (hf : (encodeCode is).length < fuel)
+    (hv : codeValid is) :
+    decodeBlock stop fuel (encodeCode is ++ stop :: rest) = some (is, rest) := by
+  induction fuel generalizing is stop rest with
+  | zero => omega
+  | succ fuel ih =>
+    cases is with
+    | nil => simp [encodeCode, decodeBlock]
+    | cons i is =>
+      rw [encodeCode_cons] at hf ⊢
+      have ht : codeValid is := (codeValid.eq_2 i is ▸ hv).2
+      have hi : instrValid i := (codeValid.eq_2 i is ▸ hv).1
+      have recurse (h : (encodeCode is).length < fuel) :=
+        ih is stop rest hs h ht
+      cases i with
+      | x | y | add | mul | eq | lt =>
+        have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
+        rcases hs with rfl | rfl <;>
+          simp [encodeInstr, decodeBlock, decodeOne, recurse h]
+      | lit n =>
+        have h : (encodeCode is).length < fuel := by simp [encodeInstr, sleb32] at hf; omega
+        have hd := decode_literal n (by simpa [instrValid] using hi) (encodeCode is ++ stop :: rest)
+        rw [List.append_assoc, encodeInstr]
+        change decodeBlock stop (fuel + 1) (65 :: (sleb32 n ++ (encodeCode is ++ stop :: rest))) = _
+        simp only [encodeInstr, List.cons_append] at hd
+        rcases hs with rfl | rfl <;>
+          simp [decodeBlock, hd, recurse h]
+      | branch yes no =>
+        have hvalid : codeValid yes ∧ codeValid no := by simpa [instrValid] using hi
+        simp [encodeInstr] at hf
+        have hy : (encodeCode yes).length < fuel := by omega
+        have hn : (encodeCode no).length < fuel := by omega
+        have ht' : (encodeCode is).length < fuel := by omega
+        have dy := ih yes 5
+          (encodeCode no ++ 11 :: (encodeCode is ++ stop :: rest)) (.inl rfl) hy hvalid.1
+        have dn := ih no 11
+          (encodeCode is ++ stop :: rest) (.inr rfl) hn hvalid.2
+        rcases hs with rfl | rfl <;>
+          simp [encodeInstr, List.append_assoc, decodeBlock, dy, dn, recurse ht']
+
+def decodeUntilEnd (bytes : List Nat) : Option (List Instr) := do
+  let (is, []) ← decodeBlock 11 (bytes.length + 1) bytes | none
+  some is
+
+theorem decode_stream_roundtrip (is : List Instr) (h : codeValid is) :
+    decodeUntilEnd (encodeCode is ++ [11]) = some is := by
+  have hr := decode_block_roundtrip is 11 ((encodeCode is ++ [11]).length + 1) []
+    (.inr rfl) (by simp; omega) h
+  unfold decodeUntilEnd
+  rw [hr]
+  rfl
 
 theorem decoded_compilation_correct (e : Expr) (x y : Nat) (h : validLiterals e) :
     (do
-      let (is, rest) ← decodeN (compile e).length ((compile e).flatMap encodeInstr)
-      if rest.isEmpty then run x y is [] else none) = some [eval x y e] := by
-  have hr := decode_stream_roundtrip (compile e) [] (compiled_valid e h)
-  simp only [List.append_nil] at hr
-  simp [hr, compile_closed]
-
--- Runtime decoding uses the end marker and byte-length fuel, not an
--- expected instruction count or original expression.
-def decodeUntilEnd : Nat → List Nat → Option (List Instr)
-  | 0, _ => none
-  | fuel+1, bytes =>
-    match bytes with
-    | [11] => some []
-    | _ => do
-      let (i, rest) ← decodeOne bytes
-      let is ← decodeUntilEnd fuel rest
-      some (i :: is)
+      let is ← decodeUntilEnd (encodeCode (compile e) ++ [11])
+      run x y is []) = some [eval x y e] := by
+  simp [decode_stream_roundtrip _ (compiled_valid e h), compile_closed]
 
 -- Decode unsigned section lengths from the actual binary.
 def readULEB : Nat → Nat → List Nat → Option (Nat × List Nat)
@@ -157,11 +193,12 @@ def decodeModule (bytes : List Nat) : Option (List Instr) := do
         let (bodySize, body) ← readULEB 5 0 tail
         if bodySize != body.length then none else
           match body with
-          | 0 :: instructions => decodeUntilEnd (instructions.length+1) instructions
+          | 0 :: instructions => decodeUntilEnd instructions
           | _ => none
       | _ => none
 
 #print axioms decode_literal
+#print axioms decode_block_roundtrip
 #print axioms decode_stream_roundtrip
 #print axioms decoded_compilation_correct
 end Canonical

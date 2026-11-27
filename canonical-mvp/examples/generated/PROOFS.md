@@ -1,18 +1,25 @@
-# v0.3 proof and byte-inspection examples
+# Checked proof evidence
 
-All three [generated programs](README.md) retain their original committed source and Wasm bytes. No compiler installation is needed to inspect the source or comparison reports.
+[AXIOMS.txt](AXIOMS.txt) records the transitive dependencies of every named,
+non-internal theorem in the canonical Lean modules and CLI, including
+Lean-generated equation and injectivity lemmas. The named theorem count is
+an audit denominator, not a measure of language or specification coverage.
+[Test-time audit](../../tests/Audit.lean) rejects dependencies outside
+`propext`, `Classical.choice` and `Quot.sound` in those proofs.
 
-| Example | Mathematical input (x,y) | Expected UInt32 result |
-|---|---|---:|
-| [calc](calc/comparison.json) | 42,7 | 91 |
-| [nested](nested/comparison.json) | 42,7 | 2009 |
-| [literal](literal/comparison.json) | 42,7 | 4294967295 |
+| Lean statement | Scope |
+|---|---|
+| `token_roundtrip` | Printed typed tokens round-trip with valid literals and sufficient parser fuel. |
+| `inferred_literals_valid`, `inferred_boolean_bit` | Inferred expressions have in-range literals. Boolean expressions evaluate to 0 or 1. |
+| `accepted_source_is_canonical`, `accepted_source_typechecks` | Successful reconstruction binds the actual source text to its canonical rendering and an inferred type. |
+| `compile_correct` | Lowering preserves the IR result in the modeled stack machine for any continuation and initial stack, including selected-arm execution. |
+| `decode_block_roundtrip`, `decode_stream_roundtrip` | The CLI's instruction decoder reconstructs valid encoded instructions, including nested branch arms and their delimiters. |
+| `decoded_compilation_correct` | Decoded instruction bytes execute to the IR result in the Lean model. |
+| `python_model_correct`, `rust_model_correct`, `js_model_correct` | Independent word or integer models of arithmetic, comparisons and branch selection agree with IR evaluation on the stated domain. |
+| `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
-The formal statements live in [Grammar.lean](../../Canonical/Grammar.lean) and [Binary.lean](../../Canonical/Binary.lean).
-- token_roundtrip: parsing printed typed tokens with adequate fuel recovers every supported expression and preserves the suffix.
-- decode_literal / decode_one_roundtrip: decode canonical padded word literals and other instruction bytes.
-- decode_stream_roundtrip: decode every valid instruction stream, retaining the suffix.
-- decoded_compilation_correct: decoding encoded instructions and executing the modeled stack machine yields the IR result.
-- decodeModule: independent executable strict canonical module parser, not yet formally related to full module encoding.
-
-The CI tests reconstruct all committed outputs, then inspect actual bytes without access to the original expression, run 150 input/output checks across 30 binaries, and reject 12 malformed binaries. See [branch CI](https://github.com/dwijayuda/proofscript/actions?query=branch%3Aresearch%2Fcanonical-lean-wasm-mvp). The theorem claims are conditional on a successful Lean build; do not confuse these scoped proofs with official Wasm or native runtime certification.
+The executable module decoder checks the header and section lengths.
+Full module framing, source text completeness, native target semantics and
+a bridge to an independently mechanized Wasm specification remain open.
+The [comparison reports](README.md) and runtime tests provide empirical
+evidence, separately from these theorems.

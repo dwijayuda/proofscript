@@ -30,3 +30,24 @@ The real source parser now consumes the typed grammar in [Canonical/Grammar.lean
 
 ## v0.4: nine source targets, one canonical backend
 Adds TypeScript, PHP (64-bit), C11 (uint32_t/uint64_t), Go and Lua 5.4 (64-bit integers). The same restricted expression grammar, re-render check and Wasm backend are used; no additional general-purpose compiler is part of the canonical pipeline. [Canonical/MoreTargets.lean](Canonical/MoreTargets.lean) states word-model correspondence and PHP signed-representative bounds/residue lemmas. PHP converts to signed 32-bit representatives before multiplying to avoid integer-to-float promotion; Lua masks the low 32 bits after 64-bit wrapping. These are scoped arithmetic-model proofs, not verified native runtimes or complete language semantic bridges. See [all generated snapshots](examples/generated/README.md). CI independently executes all eight non-Lean native targets and Wasm; Lean source is elaborated. Example regeneration additionally requires tsc, PHP 8 on a 64-bit build, C11 compiler, Go, and Lua 5.4 with 64-bit integers.
+
+
+## v0.5 development slice
+
+The canonical grammar adds Boolean values `0` and `1`, word equality
+`eqw(a,b)`, unsigned word comparison `ltw(a,b)`, and lazy
+`ite(condition,yes,no)`. Bare Boolean literals are distinct from word
+literals `lit(0)` and `lit(1)`. Arithmetic and comparisons require word
+operands. The condition must be Boolean and both arms must have the same
+inferred type, including arms that will never execute. An exported Boolean
+uses the existing `(i32,i32) -> i32` ABI and returns 0 or 1. An expression
+`ite(p,q,0)` implements short-circuit conjunction on Boolean operands.
+`ite(p,1,q)` implements short-circuit disjunction.
+
+All nine adapters read actual target source and use native lazy control
+flow. Wasm lowers conditionals to structured `if (result i32)` with
+separate arm decoding. The byte and semantics proofs cover the explicit
+Lean models in the [evidence ledger](examples/generated/PROOFS.md).
+[Generated examples](examples/generated/README.md) include sources,
+executable binaries, hex and independently calculated expected outputs.
+Release gates and open obligations are tracked in [release status](RELEASE_STATUS.md).

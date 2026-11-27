@@ -1,11 +1,25 @@
 # Ready-made example outputs
 
-These snapshots are committed so you can inspect them without installing Lean or compiling anything locally. The CI snapshot test regenerates them through the actual Lean CLI, compares every byte and exercises the generated Rust/Python/JS and Wasm. See [CI runs](https://github.com/dwijayuda/proofscript/actions?query=branch%3Aresearch%2Fcanonical-lean-wasm-mvp) for evidence. Models are not complete native-runtime proofs.
+These snapshots are committed so you can inspect them without installing Lean or compiling anything locally. The CI snapshot test regenerates them through the actual Lean CLI, compares every byte and exercises the generated sources and Wasm. See [CI runs](https://github.com/dwijayuda/proofscript/actions?query=branch%3Aresearch%2Fcanonical-lean-wasm-mvp) for evidence. Models are not complete native-runtime proofs.
 
 | Example | Input formula (mod 2³²) | Canonical Wasm size | x=42, y=7 |
 |---|---|---:|---:|
 | [calc](calc/comparison.json) | 2x + y | 49 | 91 |
 | [nested](nested/comparison.json) | (x + y)(x + 2³² − 1) | 52 | 2009 |
 | [literal](literal/comparison.json) | 2³² − 1 | 43 | 4294967295 |
+| [unsigned-select](unsigned-select/comparison.json) | If x < y, select zero when x = 0 and y − 1 otherwise. Else use 2x. | 83 | 84 |
+| [boolean-result](boolean-result/comparison.json) | The 0/1 value of x < y or (x > y and y ≥ 2³¹) | 76 | 0 |
 
 Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.
+
+
+The two conditional snapshots include the exact input `source.ps`. Each
+report gives the Wasm hex, input/output cases and exact identity comparisons.
+The conditional examples each include 10 boundary cases and 32 seeded random
+cases. The ordinary Lean elaborator and evaluator check each conditional
+example in addition to the eight native runtimes and the Node Wasm engine.
+
+Reproduce with `lake build` and `python3 tests/generate_examples.py` from
+`canonical-mvp/`. Use `--check` to compare committed snapshots and
+`python3 tests/inspect_examples.py` to exercise the Lean module decoder
+and the separate real-engine trap test.

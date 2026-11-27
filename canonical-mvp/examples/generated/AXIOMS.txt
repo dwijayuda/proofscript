@@ -1,0 +1,238 @@
+Checked 237 named project theorems.
+Canonical.ConditionalSyntax.mk.inj | none
+Canonical.ConditionalSyntax.mk.injEq | propext
+Canonical.ConditionalSyntax.mk.sizeOf_spec | none
+Canonical.Expr.add.inj | none
+Canonical.Expr.add.injEq | propext
+Canonical.Expr.add.sizeOf_spec | none
+Canonical.Expr.bool.inj | none
+Canonical.Expr.bool.injEq | propext
+Canonical.Expr.bool.sizeOf_spec | none
+Canonical.Expr.eq.inj | none
+Canonical.Expr.eq.injEq | propext
+Canonical.Expr.eq.sizeOf_spec | none
+Canonical.Expr.ite.inj | none
+Canonical.Expr.ite.injEq | propext
+Canonical.Expr.ite.sizeOf_spec | none
+Canonical.Expr.lit.inj | none
+Canonical.Expr.lit.injEq | propext
+Canonical.Expr.lit.sizeOf_spec | none
+Canonical.Expr.lt.inj | none
+Canonical.Expr.lt.injEq | propext
+Canonical.Expr.lt.sizeOf_spec | none
+Canonical.Expr.mul.inj | none
+Canonical.Expr.mul.injEq | propext
+Canonical.Expr.mul.sizeOf_spec | none
+Canonical.Expr.x.sizeOf_spec | none
+Canonical.Expr.y.sizeOf_spec | none
+Canonical.Instr.add.sizeOf_spec | none
+Canonical.Instr.branch.inj | none
+Canonical.Instr.branch.injEq | propext
+Canonical.Instr.branch.sizeOf_spec | none
+Canonical.Instr.eq.sizeOf_spec | none
+Canonical.Instr.lit.inj | none
+Canonical.Instr.lit.injEq | propext
+Canonical.Instr.lit.sizeOf_spec | none
+Canonical.Instr.lt.sizeOf_spec | none
+Canonical.Instr.mul.sizeOf_spec | none
+Canonical.Instr.x.sizeOf_spec | none
+Canonical.Instr.y.sizeOf_spec | none
+Canonical.Target.c.sizeOf_spec | none
+Canonical.Target.go.sizeOf_spec | none
+Canonical.Target.js.sizeOf_spec | none
+Canonical.Target.lean.sizeOf_spec | none
+Canonical.Target.lua.sizeOf_spec | none
+Canonical.Target.php.sizeOf_spec | none
+Canonical.Target.ps.sizeOf_spec | none
+Canonical.Target.python.sizeOf_spec | none
+Canonical.Target.rust.sizeOf_spec | none
+Canonical.Target.ts.sizeOf_spec | none
+Canonical.Token.add.sizeOf_spec | none
+Canonical.Token.comma.sizeOf_spec | none
+Canonical.Token.eq.sizeOf_spec | none
+Canonical.Token.ite.sizeOf_spec | none
+Canonical.Token.lit.sizeOf_spec | none
+Canonical.Token.lp.sizeOf_spec | none
+Canonical.Token.lt.sizeOf_spec | none
+Canonical.Token.mul.sizeOf_spec | none
+Canonical.Token.num.inj | none
+Canonical.Token.num.injEq | propext
+Canonical.Token.num.sizeOf_spec | none
+Canonical.Token.rp.sizeOf_spec | none
+Canonical.Token.x.sizeOf_spec | none
+Canonical.Token.y.sizeOf_spec | none
+Canonical.Ty.bool.sizeOf_spec | none
+Canonical.Ty.ofNat_toCtorIdx | none
+Canonical.Ty.word.sizeOf_spec | none
+Canonical.accepted_python_model | Quot.sound, propext
+Canonical.accepted_source_is_canonical | Quot.sound, propext
+Canonical.accepted_source_typechecks | Quot.sound, propext
+Canonical.bit.eq_1 | none
+Canonical.bit_in_range | none
+Canonical.c_model_correct | Quot.sound, propext
+Canonical.canonical_identity | Quot.sound, propext
+Canonical.codeValid.eq_1 | Quot.sound, propext
+Canonical.codeValid.eq_2 | Quot.sound, propext
+Canonical.codeValid.eq_def | Quot.sound, propext
+Canonical.codeValid_append | Quot.sound, propext
+Canonical.compile.eq_1 | none
+Canonical.compile.eq_2 | none
+Canonical.compile.eq_3 | none
+Canonical.compile.eq_4 | none
+Canonical.compile.eq_5 | none
+Canonical.compile.eq_6 | none
+Canonical.compile.eq_7 | none
+Canonical.compile.eq_8 | none
+Canonical.compile.eq_9 | none
+Canonical.compile_closed | Quot.sound, propext
+Canonical.compile_correct | Quot.sound, propext
+Canonical.compiled_valid | Quot.sound, propext
+Canonical.decodeBlock.eq_1 | none
+Canonical.decodeBlock.eq_2 | none
+Canonical.decodeBlock.eq_3 | none
+Canonical.decodeBlock.eq_4 | none
+Canonical.decodeOne.eq_1 | none
+Canonical.decodeOne.eq_2 | none
+Canonical.decodeOne.eq_3 | none
+Canonical.decodeOne.eq_4 | none
+Canonical.decodeOne.eq_5 | none
+Canonical.decodeOne.eq_6 | none
+Canonical.decodeOne.eq_7 | none
+Canonical.decodeOne.eq_8 | none
+Canonical.decodePadded.eq_1 | none
+Canonical.decode_block_roundtrip | Classical.choice, Quot.sound, propext
+Canonical.decode_literal | Quot.sound, propext
+Canonical.decode_stream_roundtrip | Classical.choice, Quot.sound, propext
+Canonical.decoded_compilation_correct | Classical.choice, Quot.sound, propext
+Canonical.depth.eq_1 | none
+Canonical.depth.eq_2 | none
+Canonical.depth.eq_3 | none
+Canonical.depth.eq_4 | none
+Canonical.depth.eq_5 | none
+Canonical.depth.eq_6 | none
+Canonical.depth.eq_7 | none
+Canonical.depth.eq_8 | none
+Canonical.depth.eq_9 | none
+Canonical.encodeCode.eq_1 | Quot.sound, propext
+Canonical.encodeCode.eq_2 | Quot.sound, propext
+Canonical.encodeCode.eq_def | Quot.sound, propext
+Canonical.encodeCode_cons | Quot.sound, propext
+Canonical.encodeInstr.eq_1 | Quot.sound, propext
+Canonical.encodeInstr.eq_2 | Quot.sound, propext
+Canonical.encodeInstr.eq_3 | Quot.sound, propext
+Canonical.encodeInstr.eq_4 | Quot.sound, propext
+Canonical.encodeInstr.eq_5 | Quot.sound, propext
+Canonical.encodeInstr.eq_6 | Quot.sound, propext
+Canonical.encodeInstr.eq_7 | Quot.sound, propext
+Canonical.encodeInstr.eq_8 | Quot.sound, propext
+Canonical.encodeInstr.eq_def | Quot.sound, propext
+Canonical.eval.eq_1 | none
+Canonical.eval.eq_2 | none
+Canonical.eval.eq_3 | none
+Canonical.eval.eq_4 | none
+Canonical.eval.eq_5 | none
+Canonical.eval.eq_6 | none
+Canonical.eval.eq_7 | none
+Canonical.eval.eq_8 | none
+Canonical.eval.eq_9 | none
+Canonical.eval_in_range | propext
+Canonical.go_model_correct | Quot.sound, propext
+Canonical.infer.eq_1 | none
+Canonical.infer.eq_2 | none
+Canonical.infer.eq_3 | none
+Canonical.infer.eq_4 | none
+Canonical.infer.eq_5 | none
+Canonical.infer.eq_6 | none
+Canonical.infer.eq_7 | none
+Canonical.infer.eq_8 | none
+Canonical.infer.eq_9 | none
+Canonical.infer_binary_operands | none
+Canonical.infer_ite_operands | propext
+Canonical.inferred_boolean_bit | propext
+Canonical.inferred_literals_valid | propext
+Canonical.instrValid.eq_1 | Quot.sound, propext
+Canonical.instrValid.eq_2 | Quot.sound, propext
+Canonical.instrValid.eq_3 | Quot.sound, propext
+Canonical.instrValid.eq_def | Quot.sound, propext
+Canonical.jsEval.eq_1 | propext
+Canonical.jsEval.eq_2 | propext
+Canonical.jsEval.eq_3 | propext
+Canonical.jsEval.eq_4 | propext
+Canonical.jsEval.eq_5 | propext
+Canonical.jsEval.eq_6 | propext
+Canonical.jsEval.eq_7 | propext
+Canonical.jsEval.eq_8 | propext
+Canonical.jsEval.eq_9 | propext
+Canonical.jsImul.eq_1 | propext
+Canonical.jsUnsigned.eq_1 | none
+Canonical.js_add_exact_range | Quot.sound, propext
+Canonical.js_imul_model_correct | propext
+Canonical.js_model_correct | Quot.sound, propext
+Canonical.lua_model_correct | Quot.sound, propext
+Canonical.modulus.eq_1 | none
+Canonical.parseTokens.eq_1 | none
+Canonical.parseTokens.eq_2 | none
+Canonical.parseTokens.eq_3 | none
+Canonical.parseTokens.eq_4 | none
+Canonical.parseTokens.eq_5 | none
+Canonical.parseTokens.eq_6 | none
+Canonical.parseTokens.eq_7 | none
+Canonical.parseTokens.eq_8 | none
+Canonical.php_signed_bounds | Classical.choice, Quot.sound, propext
+Canonical.php_signed_residue | Quot.sound, propext
+Canonical.php_word_model_correct | Quot.sound, propext
+Canonical.printTokens.eq_1 | none
+Canonical.printTokens.eq_10 | none
+Canonical.printTokens.eq_2 | none
+Canonical.printTokens.eq_3 | none
+Canonical.printTokens.eq_4 | none
+Canonical.printTokens.eq_5 | none
+Canonical.printTokens.eq_6 | none
+Canonical.printTokens.eq_7 | none
+Canonical.printTokens.eq_8 | none
+Canonical.printTokens.eq_9 | none
+Canonical.pythonEval.eq_1 | none
+Canonical.pythonEval.eq_2 | none
+Canonical.pythonEval.eq_3 | none
+Canonical.pythonEval.eq_4 | none
+Canonical.pythonEval.eq_5 | none
+Canonical.pythonEval.eq_6 | none
+Canonical.pythonEval.eq_7 | none
+Canonical.pythonEval.eq_8 | none
+Canonical.pythonEval.eq_9 | none
+Canonical.python_model_correct | Quot.sound, propext
+Canonical.reconstruct.eq_1 | propext
+Canonical.run.eq_1 | Quot.sound, propext
+Canonical.run.eq_10 | Quot.sound, propext
+Canonical.run.eq_2 | Quot.sound, propext
+Canonical.run.eq_3 | Quot.sound, propext
+Canonical.run.eq_4 | Quot.sound, propext
+Canonical.run.eq_5 | Quot.sound, propext
+Canonical.run.eq_6 | Quot.sound, propext
+Canonical.run.eq_7 | Quot.sound, propext
+Canonical.run.eq_8 | Quot.sound, propext
+Canonical.run.eq_9 | Quot.sound, propext
+Canonical.run.eq_def | Quot.sound, propext
+Canonical.rustEval.eq_1 | propext
+Canonical.rustEval.eq_2 | propext
+Canonical.rustEval.eq_3 | propext
+Canonical.rustEval.eq_4 | propext
+Canonical.rustEval.eq_5 | propext
+Canonical.rustEval.eq_6 | propext
+Canonical.rustEval.eq_7 | propext
+Canonical.rustEval.eq_8 | propext
+Canonical.rustEval.eq_9 | propext
+Canonical.rust_model_correct | Quot.sound, propext
+Canonical.sleb32.eq_1 | none
+Canonical.token_roundtrip | Quot.sound, propext
+Canonical.ts_model_correct | Quot.sound, propext
+Canonical.validLiterals.eq_1 | none
+Canonical.validLiterals.eq_2 | none
+Canonical.validLiterals.eq_3 | none
+Canonical.validLiterals.eq_4 | none
+Canonical.validLiterals.eq_5 | none
+Canonical.validLiterals.eq_6 | none
+Canonical.validLiterals.eq_7 | none
+Canonical.validLiterals.eq_8 | none
+Canonical.validLiterals.eq_9 | none
+Canonical.word_eq_toNat | Quot.sound, propext

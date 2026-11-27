@@ -32,6 +32,29 @@ with tempfile.TemporaryDirectory() as tmp:
         witness = out/"bad.wasm"
         result = subprocess.run([str(exe),"verify","python",str(bad),str(ref),str(witness)],cwd=root)
         assert result.returncode != 0 and not witness.exists()
+    # Syntax can parse while the type checker still refuses the expression.
+    for body in [
+        "add(0,y)", "ltw(1,x)", "ite(x,x,y)", "ite(1,x,0)",
+        "ite(1,x)", "ite(1,x,ite(0,0,lit(4294967296)))",
+    ]:
+        ill_typed = out / "invalid.ps"
+        ill_typed.write_text(f"def calc(x,y) = {body}\n")
+        dest = out / "invalid"
+        result = subprocess.run([str(exe), "build", str(ill_typed), str(dest)], cwd=root)
+        assert result.returncode != 0 and not dest.exists()
+    reference_source = root / "examples/unsigned-select.ps"
+    branch_out = out / "branch"
+    run(str(exe), "build", str(reference_source), str(branch_out))
+    # Alter the actual control expression, leaving its helper/header intact.
+    native = branch_out / "calc.mjs"
+    original = native.read_text()
+    for edited in [original.replace("!= 0 ?", "== 0 ?"),
+                   original.replace("ltw(x,y)", "eqw(x,y)")]:
+        assert edited != original
+        native.write_text(edited)
+        result = subprocess.run([str(exe), "verify", "js", str(native),
+                                 str(reference_source), str(out/"mutated.wasm")], cwd=root)
+        assert result.returncode != 0 and not (out/"mutated.wasm").exists()
     spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
