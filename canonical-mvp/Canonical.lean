@@ -63,8 +63,10 @@ def render : Expr → String
   | .mul a b => "mul(" ++ render a ++ "," ++ render b ++ ")"
 
 def tokens (s : String) : List String :=
-  let separated := ((s.replace "(" " ( ").replace ")" " ) ").replace "," " , ")
-  (separated.splitOn " ").filter (fun t => !t.isEmpty)
+  let a := s.replace "(" " ( "
+  let b := a.replace ")" " ) "
+  let c := b.replace "," " , "
+  (c.splitOn " ").filter (fun t => !t.isEmpty)
 
 -- Fuel bounds parser recursion; unsupported or oversized input fails closed.
 def parseExpr : Nat → List String → Option (Expr × List String)
