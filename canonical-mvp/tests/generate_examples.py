@@ -3,6 +3,7 @@ No external compiler contributes to canonical Wasm; ordinary runtimes supply
 separate empirical evidence. Run from any working directory.
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import random
@@ -26,6 +27,7 @@ EXTENDED_EXAMPLES = {
     "pair-search": lambda x,y: 1 if y == 42 else (0 if x == 42 else 2**32-1),
     "bounded-sum": lambda x,y: (x+y) % 2**32,
     "lean-scaled": lambda x,y: (17*x+y) % 2**32,
+    "optimized-calc": lambda x,y: (x+y) % 2**32,
 }
 
 
@@ -48,9 +50,64 @@ def extract_lean(out):
     return source
 
 
+def check_attestation(out, profile, source, reference_wasm):
+    candidate = out/"calc.mjs"
+    candidate_wasm = out/"js.wasm"
+    manifest = out/(profile + "-attestation.json")
+    inputs = [profile, "js", source, candidate, reference_wasm, candidate_wasm, ROOT]
+    run(EXE, "attest", *inputs, manifest)
+    run(EXE, "check-attestation", *inputs, manifest)
+    data = json.loads(manifest.read_bytes())
+    assert data["validation"]["irIdentity"] == (profile != "performance")
+    assert bool(data["proofDependencies"]) == (profile != "compatible")
+    assert data["artifacts"] == {
+        field: hashlib.sha256(path.read_bytes()).hexdigest()
+        for field, path in zip(
+            ["referenceSourceSha256", "candidateSourceSha256", "referenceWasmSha256", "candidateWasmSha256"],
+            [source, candidate, reference_wasm, candidate_wasm],
+        )
+    }
+    assert all(hashlib.sha256((ROOT/file).read_bytes()).hexdigest() == digest
+               for file, digest in data["specificationFiles"].items())
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = pathlib.Path(tmp)
+
+        def reject(args, path):
+            result = subprocess.run([str(EXE), "check-attestation", *map(str,args), str(path)],
+                                    cwd=ROOT, capture_output=True)
+            assert result.returncode != 0
+
+        forged = scratch/"forged.json"
+        data["assurance"] = "certified"
+        forged.write_text(json.dumps(data))
+        reject(inputs, forged)
+        modified_source = scratch/"modified.mjs"
+        modified_source.write_bytes(candidate.read_bytes() + b"\n")
+        different_source = list(inputs)
+        different_source[3] = modified_source
+        reject(different_source, manifest)
+        modified_binary = scratch/"modified.wasm"
+        modified_binary.write_bytes(candidate_wasm.read_bytes() + b"\x00")
+        different_binary = list(inputs)
+        different_binary[5] = modified_binary
+        reject(different_binary, manifest)
+        wrong_profile = list(inputs)
+        wrong_profile[0] = "certified"
+        reject(wrong_profile, manifest)
+
+
 def generate(name, model, out):
     source = extract_lean(out) if name == "lean-scaled" else ROOT/"examples"/(name + ".ps")
-    run(EXE, "build", source, out)
+    if name == "optimized-calc":
+        run(EXE, "build-performance", source, out)
+        with tempfile.TemporaryDirectory() as tmp:
+            run(EXE, "build", source, tmp)
+            unoptimized = pathlib.Path(tmp)/"reference.wasm"
+            (out/"unoptimized.wasm").write_bytes(unoptimized.read_bytes())
+        verifier_source = out/"normalized.ps"
+    else:
+        run(EXE, "build", source, out)
+        verifier_source = source
     cases = list(BOUNDARY_CASES)
     if name in EXTENDED_EXAMPLES:
         if source != out/"source.ps":
@@ -62,8 +119,15 @@ def generate(name, model, out):
             cases += [(42,0), (0,42), (42,42)]
     reference = (out/"reference.wasm").read_bytes()
     for target, filename in TARGETS:
-        run(EXE, "verify", target, out/filename, source, out/(target+".wasm"))
+        run(EXE, "verify", target, out/filename, verifier_source, out/(target+".wasm"))
         assert (out/(target+".wasm")).read_bytes() == reference
+    if name == "optimized-calc":
+        unoptimized = out/"unoptimized.wasm"
+        assert unoptimized.read_bytes() != reference
+        check_attestation(out, "performance", source, unoptimized)
+    elif name == "unsigned-select":
+        for profile in ("model", "compatible"):
+            check_attestation(out, profile, source, out/"reference.wasm")
     expected = [model(x,y) for x,y in cases]
     report = {
         "example": name,
@@ -74,6 +138,15 @@ def generate(name, model, out):
         "cases": [{"x":x,"y":y,"expected":v} for (x,y),v in zip(cases,expected)],
         "assurance": "canonical identity and modeled semantics; native runtimes and official Wasm semantics not formally certified",
     }
+    if name == "optimized-calc":
+        report["unoptimized_wasm_hex"] = unoptimized.read_bytes().hex()
+        report["deviations"] = "neutral operation elision changes machine code; see performance attestation"
+        run("node", "-e",
+            "const b=require('node:fs').readFileSync(process.argv[1]);"
+            "const calc=new WebAssembly.Instance(new WebAssembly.Module(b)).exports.calc;"
+            "const cases="+json.dumps(cases)+"; const expected="+json.dumps(expected)+";"
+            "for(let i=0;i<cases.length;i++)if((calc(...cases[i])>>>0)!==expected[i])process.exit(1)",
+            unoptimized)
     (out/"comparison.json").write_text(json.dumps(report,indent=2)+"\n")
     # Test the actual generated source and Wasm for all three examples.
     run("lake","env","lean",out/"Calc.lean")
@@ -129,7 +202,7 @@ def generate(name, model, out):
             original=(out/filename).read_text()
             bad=scratch/("bad-"+filename)
             bad.write_text(original+"\n")
-            result=subprocess.run([str(EXE),"verify",target,str(bad),str(source),str(scratch/"bad.wasm")],capture_output=True)
+            result=subprocess.run([str(EXE),"verify",target,str(bad),str(verifier_source),str(scratch/"bad.wasm")],capture_output=True)
             assert result.returncode != 0 and not (scratch/"bad.wasm").exists()
 
 

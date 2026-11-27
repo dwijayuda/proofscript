@@ -122,3 +122,38 @@ upstream dependency for this extraction slice is `propext`.
 See the [checked extraction example](examples/generated/lean-scaled).
 Branch extraction, helper dependency unfolding and Lean/Wasm engine
 runtime correspondence remain open.
+
+
+## v0.9 development slice
+
+Artifact attestations recompute SHA-256 over the exact ProofScript
+reference, candidate source, both supplied Wasm files and the canonical
+compiler specification files. The CLI reparses both sources, checks the
+selected IR relationship, recompiles both Wasm artifacts and checks
+module decoding. It derives model proof dependencies from Lean's build
+environment. The verifier recomputes the entire document before
+comparing it to the supplied manifest. GNU `sha256sum` hashes the byte
+buffers already used by validation.
+
+```sh
+lake exe canonical attest model js source.ps calc.mjs reference.wasm js.wasm . manifest.json
+lake exe canonical check-attestation model js source.ps calc.mjs reference.wasm js.wasm . manifest.json
+```
+
+| Profile | Scope |
+|---|---|
+| `model` | Identical canonical IR and Wasm, with Lean model proof dependencies. |
+| `compatible` | Identical canonical artifacts, with an identity-only assurance field. |
+| `performance` | Exact IR from the checked neutral-operation optimizer, with each Wasm bound to its own IR. |
+
+Use `build-performance` to produce normalized candidate source and Wasm.
+It emits `normalized.ps` for ordinary candidate validation. The Lean
+optimizer theorem covers elimination of addition by zero and
+multiplication by one. The performance manifest records possible code
+and IR differences. Local runtime and size measurements remain empirical
+evidence. All manifests are unsigned, and their assumptions identify
+the trusted toolchain and digest implementation. They carry no release
+certification.
+
+See the [model and compatible attestations](examples/generated/unsigned-select)
+and the [performance comparison](examples/generated/optimized-calc).

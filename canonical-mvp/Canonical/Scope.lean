@@ -428,3 +428,11 @@ theorem accepted_program_executes (source : String) (e : Expr) (x y : Nat)
   | some p => exact ⟨p, rfl, lowered_program_executes p x y e (by simpa [reconstruct, hp] using h)⟩
 
 end Canonical.Scope
+
+namespace Canonical
+
+def reconstructSource (t : Target) (source : String) : Option Expr :=
+  if let .ps := t then reconstruct t source <|> Scope.reconstruct source
+  else reconstruct t source
+
+end Canonical

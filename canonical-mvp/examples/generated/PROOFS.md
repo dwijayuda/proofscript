@@ -19,6 +19,7 @@ an audit denominator, not a measure of language or specification coverage.
 | `Scope.eval_substitute`, `Scope.lower_program_correct`, `Scope.accepted_program_executes` | Pure lexical bindings and acyclic helper calls normalize to the canonical IR. The source evaluator uses lexical value environments and earlier function closures. |
 | `Scope.runSteps_refines` | Every successful unrolling of a statically bounded loop agrees with the corresponding iteration of its source-model step function. |
 | `Extract.definition_correct` | A kernel proof equating a UInt32 definition to the word model of its extracted IR implies equality with the IR evaluator on all inputs. The extractor checks this equality before writing source. |
+| `Certificate.optimize_correct` | Eliding addition by zero and multiplication by one preserves evaluation in the canonical IR model. The performance profile independently checks that relation’s exact candidate and both artifacts. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 The executable module decoder checks the header and section lengths.

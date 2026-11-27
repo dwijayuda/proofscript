@@ -1,14 +1,12 @@
 import Canonical.Binary
 import Canonical.MoreTargets
-import Canonical.Scope
+import Canonical.Certificate
 
 open Canonical
 
 def readExpr (target : Target) (path : String) : IO Expr := do
   let s ← IO.FS.readFile path
-  let parsed := if let .ps := target then reconstruct target s <|> Scope.reconstruct s
-    else reconstruct target s
-  match parsed with
+  match reconstructSource target s with
   | some e => return e
   | none => throw (IO.userError ("unsupported/noncanonical source: " ++ path))
 
@@ -17,11 +15,17 @@ def writeWasm (path : String) (e : Expr) : IO Unit :=
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | ["build", source, out] =>
-    let e ← readExpr .ps source
+  | [command, source, out] =>
+    unless command == "build" || command == "build-performance" do
+      throw (IO.userError "unknown source generation command")
+    let p ← readExpr .ps source
+    let e := if command == "build-performance" then Certificate.optimize p else p
+    unless infer e == infer p do throw (IO.userError "generation changed the result type")
     IO.FS.createDirAll out
     for (t, name) in [(Target.lean,"Calc.lean"),(.rust,"calc.rs"),(.python,"calc.py"),(.js,"calc.mjs"),(.ts,"calc.ts"),(.php,"calc.php"),(.c,"calc.c"),(.go,"calc.go"),(.lua,"calc.lua")] do
       IO.FS.writeFile (out ++ "/" ++ name) (emit t e)
+    if command == "build-performance" then
+      IO.FS.writeFile (out ++ "/normalized.ps") (emit .ps e)
     writeWasm (out ++ "/reference.wasm") e
     IO.println "generated (not certified): Lean, Rust, Python, JS, TS, PHP, C, Go, Lua, reference Wasm"
     return 0
@@ -44,6 +48,20 @@ def main (args : List String) : IO UInt32 := do
     match run x y is [] with
     | some [v] => IO.println v; return 0
     | _ => throw (IO.userError "invalid stack result")
+  | [command, profile, target, reference, candidate, referenceWasm, candidateWasm, specification, output] =>
+    unless command == "attest" || command == "check-attestation" do
+      throw (IO.userError "unknown command")
+    let some profile := Certificate.Profile.parse profile |
+      throw (IO.userError "unsupported attestation profile (use model, compatible or performance)")
+    let fresh ← Certificate.manifest profile target specification reference candidate referenceWasm candidateWasm
+    if command == "attest" then
+      IO.FS.writeFile output fresh
+    else
+      let stored ← IO.FS.readBinFile output
+      unless stored.data == fresh.toUTF8.data do throw (IO.userError "attestation does not match")
+      IO.println "attestation verified"
+    return 0
   | _ =>
-    IO.eprintln "usage: canonical build SOURCE.ps OUTDIR | canonical verify TARGET SOURCE REFERENCE.ps OUT.wasm | canonical inspect FILE.wasm X Y"
+    IO.eprintln "usage: canonical (build|build-performance) SOURCE.ps OUTDIR | canonical verify TARGET SOURCE REFERENCE.ps OUT.wasm | canonical inspect FILE.wasm X Y"
+    IO.eprintln "       canonical (attest|check-attestation) (model|compatible|performance) TARGET REFERENCE.ps CANDIDATE REFERENCE.wasm CANDIDATE.wasm SPEC_DIR MANIFEST"
     return 2

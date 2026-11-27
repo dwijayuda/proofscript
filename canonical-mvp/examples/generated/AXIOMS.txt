@@ -1,4 +1,14 @@
-Checked 350 named project theorems.
+Checked 360 named project theorems.
+Canonical.Certificate.Profile.compatible.sizeOf_spec | none
+Canonical.Certificate.Profile.model.sizeOf_spec | none
+Canonical.Certificate.Profile.performance.sizeOf_spec | none
+Canonical.Certificate.optimize.eq_1 | none
+Canonical.Certificate.optimize.eq_2 | none
+Canonical.Certificate.optimize.eq_3 | none
+Canonical.Certificate.optimize.eq_4 | none
+Canonical.Certificate.optimize.eq_5 | none
+Canonical.Certificate.optimize.eq_6 | none
+Canonical.Certificate.optimize_correct | Quot.sound, propext
 Canonical.ConditionalSyntax.mk.inj | none
 Canonical.ConditionalSyntax.mk.injEq | propext
 Canonical.ConditionalSyntax.mk.sizeOf_spec | none

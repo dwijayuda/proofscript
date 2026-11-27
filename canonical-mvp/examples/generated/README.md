@@ -13,6 +13,7 @@ These snapshots are committed so you can inspect them without installing Lean or
 | [pair-search](pair-search/comparison.json) | Last index of 42 in [x,y], or 2³² − 1 when absent | 167 | 0 |
 | [bounded-sum](bounded-sum/comparison.json) | Sum the two cells with zero fallback for two out-of-bounds indices | 225 | 49 |
 | [lean-scaled](lean-scaled/comparison.json) | 17x + y extracted from an elaborated Lean definition | 49 | 721 |
+| [optimized-calc](optimized-calc/comparison.json) | x + y after eliminating neutral arithmetic | 42 | 49 |
 
 Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.
 
@@ -29,3 +30,5 @@ Reproduce with `lake build` and `python3 tests/generate_examples.py` from
 and the separate real-engine trap test.
 
 The extracted example includes its [Lean input and proof command](lean-scaled/Extraction.lean) and the [kernel proof statement and audit](lean-scaled/extraction-proof.txt).
+
+The optimized example includes a 56-byte unoptimized module, the 42-byte optimized module, and an [artifact attestation](optimized-calc/performance-attestation.json) specifying the IR relationship and its assumptions.
