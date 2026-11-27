@@ -26,6 +26,11 @@ an audit denominator, not a measure of language or specification coverage.
 | `WasmSpec.extracted_definition_executes`, `WasmSpec.extracted_definition_result` | The Lean kernel equality for an extracted definition determines execution of its emitted bytes in that relation. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
+Two generated Lean examples have additional algorithm theorems. The
+[packing proof](packed-sort/Proof.lean) establishes sorted UInt16
+packing without overflow. The [budget proof](budget-approval/Proof.lean)
+establishes the exact approval predicate for the emitted function.
+
 The executable module decoder checks exact framing and both operand-stack
 branches. The remaining release obligations include independent native
 language specification bridges, an official Wasm specification bridge,

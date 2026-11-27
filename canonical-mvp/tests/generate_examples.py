@@ -29,6 +29,44 @@ EXTENDED_EXAMPLES = {
     "bounded-sum": lambda x,y: (x+y) % 2**32,
     "lean-scaled": lambda x,y: (17*x+y) % 2**32,
     "optimized-calc": lambda x,y: (x+y) % 2**32,
+    "packed-sort": lambda x,y: (min(x,y)+65536*max(x,y)) % 2**32,
+    "budget-approval": lambda x,y: int(0 < x <= y),
+}
+
+
+ALGORITHM_PROOFS = {
+    "packed-sort": """
+-- The low 16 bits hold the smaller input, the high 16 bits the larger.
+theorem packed_sorted_pair (x y : Nat) (hx : x < 65536) (hy : y < 65536) :
+    calculate x y = min x y + 65536 * max x y := by
+  by_cases h : x < y
+  · have hxy : x ≤ y := Nat.le_of_lt h
+    have hm : y * 65536 < 4294967296 := by omega
+    have ha : x + y * 65536 < 4294967296 := by omega
+    simp [calculate, ltw, h, add, mul, lit, Nat.mod_eq_of_lt hm,
+      Nat.mod_eq_of_lt ha, Nat.min_eq_left hxy, Nat.max_eq_right hxy] <;> omega
+  · have hyx : y ≤ x := by omega
+    have hm : x * 65536 < 4294967296 := by omega
+    have ha : y + x * 65536 < 4294967296 := by omega
+    simp [calculate, ltw, h, add, mul, lit, Nat.mod_eq_of_lt hm,
+      Nat.mod_eq_of_lt ha, Nat.min_eq_right hyx, Nat.max_eq_left hyx] <;> omega
+
+#print axioms packed_sorted_pair
+""",
+    "budget-approval": """
+-- x is a requested amount and y is the available budget, both unsigned.
+theorem approves_positive_affordable_request (x y : Nat) :
+    calculate x y = (if 0 < x ∧ x ≤ y then 1 else 0) := by
+  by_cases hx : x = 0
+  · simp [calculate, eqw, ltw, lit, hx]
+  · by_cases h : y < x
+    · have h' : ¬(0 < x ∧ x ≤ y) := by omega
+      simp [calculate, eqw, ltw, lit, hx, h, h']
+    · have h' : 0 < x ∧ x ≤ y := by omega
+      simp [calculate, eqw, ltw, lit, hx, h, h']
+
+#print axioms approves_positive_affordable_request
+""",
 }
 
 
@@ -143,6 +181,10 @@ def generate(name, model, out):
         cases += [(rng.randrange(2**32),rng.randrange(2**32)) for _ in range(32)]
         if name == "pair-search":
             cases += [(42,0), (0,42), (42,42)]
+        elif name == "packed-sort":
+            cases += [(65535,0), (0,65535), (65535,65535), (23,4), (4,23)]
+        elif name == "budget-approval":
+            cases += [(0,42), (42,0), (42,42), (43,42)]
     reference = (out/"reference.wasm").read_bytes()
     for target, filename in TARGETS:
         run(EXE, "verify", target, out/filename, verifier_source, out/(target+".wasm"))
@@ -176,6 +218,10 @@ def generate(name, model, out):
     (out/"comparison.json").write_text(json.dumps(report,indent=2)+"\n")
     # Test the actual generated source and Wasm for all three examples.
     run("lake","env","lean",out/"Calc.lean")
+    if name in ALGORITHM_PROOFS:
+        proof = out/"Proof.lean"
+        proof.write_text((out/"Calc.lean").read_text() + ALGORITHM_PROOFS[name])
+        run("lake","env","lean",proof)
     if name in EXTENDED_EXAMPLES:
         # Lean evaluates the actual emitted definition against the same oracle.
         with tempfile.TemporaryDirectory() as tmp:

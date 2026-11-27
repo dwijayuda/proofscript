@@ -96,7 +96,11 @@ that each checked expansion preserves the corresponding source-model
 iteration. The existing scope and stack theorems apply to the result.
 
 The generated examples include [last-match search](examples/generated/pair-search)
-and [bounded aggregation](examples/generated/bounded-sum). Dynamic linear
+[bounded aggregation](examples/generated/bounded-sum),
+[packed two-element sorting](examples/generated/packed-sort), and
+[budget approval](examples/generated/budget-approval). The sorting and
+budget examples include Lean proofs for the emitted definitions.
+Dynamic linear
 memory, traps on out-of-bounds access and Wasm loop instructions remain open.
 
 
