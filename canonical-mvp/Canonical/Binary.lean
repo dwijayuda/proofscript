@@ -26,9 +26,10 @@ theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
     decodeOne (encodeInstr (.lit n) ++ rest) = some (.lit n, rest) := by
   have hn : n % modulus = n := Nat.mod_eq_of_lt h
   simp only [encodeInstr, sleb32, hn, List.cons_append, List.nil_append, decodeOne]
+  clear hn
   unfold decodePadded
   unfold modulus at h
-  split <;> simp_all <;> omega
+  split <;> simp_all [modulus] <;> omega
 
 def instrValid : Instr → Prop
   | .lit n => n < modulus
@@ -62,7 +63,9 @@ theorem decode_stream_roundtrip (is : List Instr) (rest : List Nat)
     have ht : ∀ j ∈ is, instrValid j := by
       intro j hj
       exact h j (by simp [hj])
-    simp [List.flatMap, List.append_assoc, decodeN, decode_one_roundtrip i _ hi, ih rest ht]
+    have hr := ih rest ht
+    simp [List.flatMap] at hr
+    simp [List.flatMap, List.append_assoc, decodeN, decode_one_roundtrip i _ hi, hr]
 
 theorem compiled_valid (e : Expr) (h : validLiterals e) :
     ∀ i ∈ compile e, instrValid i := by
@@ -72,14 +75,14 @@ theorem compiled_valid (e : Expr) (h : validLiterals e) :
   | lit n => simpa [compile, instrValid, validLiterals] using h
   | add a b ia ib =>
     intro i hi
-    simp [compile] at hi
+    simp only [compile, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with (ha | hb) | hc
     · exact ia h.1 i ha
     · exact ib h.2 i hb
     · subst i; trivial
   | mul a b ia ib =>
     intro i hi
-    simp [compile] at hi
+    simp only [compile, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with (ha | hb) | hc
     · exact ia h.1 i ha
     · exact ib h.2 i hb
