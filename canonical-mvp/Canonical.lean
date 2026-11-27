@@ -63,7 +63,8 @@ def render : Expr → String
   | .mul a b => "mul(" ++ render a ++ "," ++ render b ++ ")"
 
 def tokens (s : String) : List String :=
-  ((((s.replace "(" " ( ").replace ")" " ) ").replace "," " , ").splitOn " ").filter (fun t => !t.isEmpty))
+  let separated := ((s.replace "(" " ( ").replace ")" " ) ").replace "," " , ")
+  (separated.splitOn " ").filter (fun t => !t.isEmpty)
 
 -- Fuel bounds parser recursion; unsupported or oversized input fails closed.
 def parseExpr : Nat → List String → Option (Expr × List String)
@@ -157,16 +158,16 @@ def encodeInstr : Instr → List Nat
   | .add => [106]
   | .mul => [108]
 
-def section (id : Nat) (payload : List Nat) : List Nat :=
+def wasmSection (id : Nat) (payload : List Nat) : List Nat :=
   [id] ++ unsigned payload.length ++ payload
 
 def wasm (e : Expr) : List Nat :=
   let body := [0] ++ (compile e).flatMap encodeInstr ++ [11]
   [0,97,115,109,1,0,0,0] ++
-  section 1 [1,96,2,127,127,1,127] ++
-  section 3 [1,0] ++
-  section 7 [1,4,99,97,108,99,0,0] ++
-  section 10 ([1] ++ unsigned body.length ++ body)
+  wasmSection 1 [1,96,2,127,127,1,127] ++
+  wasmSection 3 [1,0] ++
+  wasmSection 7 [1,4,99,97,108,99,0,0] ++
+  wasmSection 10 ([1] ++ unsigned body.length ++ body)
 
 def wasmBytes (e : Expr) : ByteArray :=
   ByteArray.mk ((wasm e).map UInt8.ofNat |>.toArray)
