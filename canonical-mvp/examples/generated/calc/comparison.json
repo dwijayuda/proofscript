@@ -1,0 +1,40 @@
+{
+  "example": "calc",
+  "source": "def calc(x,y) = add(mul(x,lit(2)),y)",
+  "wasm_bytes": 49,
+  "wasm_hex": "0061736d0100000001070160027f7f017f030201000708010463616c6300000a10010e0020004182808080006c20016a0b",
+  "identity": {
+    "lean": true,
+    "rust": true,
+    "python": true,
+    "js": true
+  },
+  "cases": [
+    {
+      "x": 0,
+      "y": 0,
+      "expected": 0
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "expected": 4
+    },
+    {
+      "x": 42,
+      "y": 7,
+      "expected": 91
+    },
+    {
+      "x": 4294967295,
+      "y": 10,
+      "expected": 8
+    },
+    {
+      "x": 4294967295,
+      "y": 4294967295,
+      "expected": 4294967293
+    }
+  ],
+  "assurance": "canonical identity and modeled semantics; native runtimes and official Wasm semantics not formally certified"
+}

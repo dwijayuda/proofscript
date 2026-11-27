@@ -1,4 +1,4 @@
-import Canonical
+import Canonical.Semantics
 
 open Canonical
 

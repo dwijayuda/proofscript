@@ -21,3 +21,6 @@ Requirements: pinned Lean via elan, Python 3, Node and rustc for tests. No exter
 - Test source: reconstruction/byte equality for four outputs, negative mutation tests, runtime checks and high-bit literal test.
 - OPEN: general parser/printer round-trip theorem; formal target-language semantics and bridges; Lean-term extraction; formal Wasm decoder/encoder and official operational-semantics correspondence; certificate provenance; actual runtime/compiler correctness.
 - Claim ceiling: experimental source and test implementation, NOT certified transpilation. Local Lean build was unavailable during initial authoring. See CI for actual execution evidence.
+
+## v0.2: arithmetic semantic models and ready-made examples
+See [examples/generated](examples/generated/README.md) for source code, actual Wasm binaries and comparison JSON. Reproduce snapshots with `python3 tests/generate_examples.py`; CI runs `--check` and rejects any byte drift. See [Canonical/Semantics.lean](Canonical/Semantics.lean) for the Python Nat, Rust BitVec and JS word-operation model theorems. These concern explicit abstract models, not a formalization of full native language or runtime semantics. The general text parser/printer round-trip, official Wasm semantics and Lean-term extraction remain open. CI is the authority for proof-checking and executable results.

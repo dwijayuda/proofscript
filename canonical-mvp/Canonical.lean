@@ -130,7 +130,7 @@ def emit (t : Target) (e : Expr) : String :=
 
 -- Read the actual code. The entire wrapper and canonical re-render must agree.
 -- No IR sidecar, comments or original expression is used by this parser.
-def reconstruct (t : Target) (s : String) : Option Expr := do
+def parseCandidate (t : Target) (s : String) : Option Expr := do
   if s.length > 16384 then none else
     match s.splitOn (header t) with
     | ["", body] =>
@@ -139,9 +139,24 @@ def reconstruct (t : Target) (s : String) : Option Expr := do
       match body.splitOn (footer t) with
       | [expression, ""] =>
         let (e, remaining) ← parseExpr 128 (tokens expression)
-        if remaining.isEmpty && emit t e == s then some e else none
+        if remaining.isEmpty then some e else none
       | _ => none
     | _ => none
+
+def reconstruct (t : Target) (s : String) : Option Expr := do
+  let e ← parseCandidate t s
+  if emit t e == s then some e else none
+
+-- Successful reconstruction binds the actual source text, not a sidecar.
+theorem accepted_source_is_canonical (t : Target) (s : String) (e : Expr)
+    (h : reconstruct t s = some e) : emit t e = s := by
+  cases hc : parseCandidate t s with
+  | none => simp [reconstruct, hc] at h
+  | some p =>
+    by_cases hp : emit t p = s
+    · have he : p = e := by simpa [reconstruct, hc, hp] using h
+      simpa [← he] using hp
+    · simp [reconstruct, hc, hp] at h
 
 -- Deterministic Wasm binary writer for exactly one (i32,i32)->i32 export.
 -- Encoder correctness against the official binary grammar is still OPEN.
@@ -193,5 +208,6 @@ example : eval 4294967295 10 sample = 8 := by decide
 #print axioms compile_correct
 #print axioms compile_closed
 #print axioms canonical_identity
+#print axioms accepted_source_is_canonical
 
 end Canonical
