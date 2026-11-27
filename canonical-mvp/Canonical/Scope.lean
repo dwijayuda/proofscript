@@ -324,56 +324,74 @@ theorem lowered_program_executes (p : Program) (x y : Nat) (e : Expr)
   rw [lower_program_correct p x y e h, compile_closed]
   rfl
 
-inductive Lexeme where
-  | core (t : Token) | bind | localRef | call | readPair | boundedLoop
+def take (text : String) (input : List Char) : Option (List Char) :=
+  consume text.toList input
 
-def lex : String → Option Lexeme
-  | "let" => some .bind
-  | "var" => some .localRef
-  | "call" => some .call
-  | "pairAt" => some .readPair
-  | "repeat" => some .boundedLoop
-  | s => (lexToken s).map .core
+def numeral (input : List Char) : Option (Nat × List Char) := do
+  let value ← parseDecimal (input.takeWhile Char.isDigit)
+  some (value, input.dropWhile Char.isDigit)
 
-def parse : Nat → List Lexeme → Option (Term × List Lexeme)
+def parseAtom (input : List Char) : Option (Term × List Char) :=
+  match input with
+  | 'x' :: tail => some (.x, tail)
+  | 'y' :: tail => some (.y, tail)
+  | '0' :: tail => some (.bool false, tail)
+  | '1' :: tail => some (.bool true, tail)
+  | _ => none
+
+def parseBodyStep (subparse : List Char → Option (Term × List Char))
+    (input : List Char) : Option (Term × List Char) :=
+  let atom (name : String) (make : Nat → Term) : Option (Term × List Char) := do
+    let chars ← take name input
+    let (n, chars) ← numeral chars
+    let tail ← take ")" chars
+    some (make n, tail)
+  let arg (separator : String) (chars : List Char) := do
+    let (term, chars) ← subparse chars
+    let tail ← take separator chars
+    some (term, tail)
+  let counted (name : String) (make : Nat → Term → Term → Term) :
+      Option (Term × List Char) := do
+    let chars ← take name input
+    let (n, chars) ← numeral chars
+    let chars ← take "," chars
+    let (first, chars) ← arg "," chars
+    let (second, tail) ← arg ")" chars
+    some (make n first second, tail)
+  let binary (name : String) (make : Term → Term → Term) : Option (Term × List Char) := do
+    let chars ← take name input
+    let (first, chars) ← arg "," chars
+    let (second, tail) ← arg ")" chars
+    some (make first second, tail)
+  let conditional : Option (Term × List Char) := do
+    let chars ← take "ite(" input
+    let (test, chars) ← arg "," chars
+    let (yes, chars) ← arg "," chars
+    let (no, tail) ← arg ")" chars
+    some (.ite test yes no, tail)
+  let pair : Option (Term × List Char) := do
+    let chars ← take "pairAt(" input
+    let (index, chars) ← arg "," chars
+    let (first, chars) ← arg "," chars
+    let (second, chars) ← arg "," chars
+    let (fallback, tail) ← arg ")" chars
+    some (.readPair index first second fallback, tail)
+  parseAtom input <|> atom "lit(" .word <|> atom "var(" .localRef <|>
+    binary "add(" .add <|> binary "mul(" .mul <|> binary "eqw(" .eq <|>
+    binary "ltw(" .lt <|> binary "let(" .bind <|> conditional <|>
+    counted "call(" .call <|> counted "repeat(" .boundedLoop <|> pair
+
+def parseBody : Nat → List Char → Option (Term × List Char)
   | 0, _ => none
-  | fuel+1, ts =>
-    match ts with
-    | .core .x :: rest => some (.x, rest)
-    | .core .y :: rest => some (.y, rest)
-    | .core (.num 0) :: rest => some (.bool false, rest)
-    | .core (.num 1) :: rest => some (.bool true, rest)
-    | .core .lit :: .core .lp :: .core (.num n) :: .core .rp :: rest => some (.word n, rest)
-    | .localRef :: .core .lp :: .core (.num n) :: .core .rp :: rest =>
-      some (.localRef n, rest)
-    | .call :: .core .lp :: .core (.num n) :: .core .comma :: rest => do
-      let (a, .core .comma :: rest) ← parse fuel rest | none
-      let (b, .core .rp :: rest) ← parse fuel rest | none
-      some (.call n a b, rest)
-    | .boundedLoop :: .core .lp :: .core (.num n) :: .core .comma :: rest => do
-      let (initial, .core .comma :: rest) ← parse fuel rest | none
-      let (step, .core .rp :: rest) ← parse fuel rest | none
-      some (.boundedLoop n initial step, rest)
-    | .readPair :: .core .lp :: rest => do
-      let (i, .core .comma :: rest) ← parse fuel rest | none
-      let (a, .core .comma :: rest) ← parse fuel rest | none
-      let (b, .core .comma :: rest) ← parse fuel rest | none
-      let (fallback, .core .rp :: rest) ← parse fuel rest | none
-      some (.readPair i a b fallback, rest)
-    | op :: .core .lp :: rest => do
-      let (a, .core .comma :: rest) ← parse fuel rest | none
-      let (b, rest) ← parse fuel rest
-      match op, rest with
-      | .core .add, .core .rp :: tail => some (.add a b, tail)
-      | .core .mul, .core .rp :: tail => some (.mul a b, tail)
-      | .core .eq, .core .rp :: tail => some (.eq a b, tail)
-      | .core .lt, .core .rp :: tail => some (.lt a b, tail)
-      | .bind, .core .rp :: tail => some (.bind a b, tail)
-      | .core .ite, .core .comma :: rest => do
-        let (c, .core .rp :: tail) ← parse fuel rest | none
-        some (.ite a b c, tail)
-      | _, _ => none
-    | _ => none
+  | fuel+1, chars => parseBodyStep (parseBody fuel) chars
+
+def depth : Term → Nat
+  | .x | .y | .word _ | .bool _ | .localRef _ => 1
+  | .add a b | .mul a b | .eq a b | .lt a b | .bind a b | .call _ a b | .boundedLoop _ a b =>
+    max (depth a) (depth b) + 1
+  | .ite c a b => max (depth c) (max (depth a) (depth b)) + 1
+  | .readPair index a b fallback =>
+    max (depth index) (max (depth a) (max (depth b) (depth fallback))) + 1
 
 def render : Term → String
   | .x => "x"
@@ -394,26 +412,38 @@ def render : Term → String
 
 def signature (name : String) : String := "def " ++ name ++ "(x,y) = "
 
-def parseLine (name line : String) : Option Term := do
-  let [ "", body ] := line.splitOn (signature name) | none
-  let ts ← (tokens body).mapM lex
-  let (term, []) ← parse 128 ts | none
-  if render term == body then some term else none
+def emitDefinition (name : String) (term : Term) : String :=
+  signature name ++ render term ++ "\n"
 
-def parseHelpers (index : Nat) : List String → Option (List Term)
-  | [] => some []
-  | line :: rest => do
-    let term ← parseLine ("f" ++ toString index) line
-    let terms ← parseHelpers (index + 1) rest
-    some (term :: terms)
+def emitDefinitions (index : Nat) (entry : Term) : List Term → String
+  | [] => emitDefinition "calc" entry
+  | term :: rest =>
+    emitDefinition ("f" ++ toString index) term ++ emitDefinitions (index+1) entry rest
+
+def emitProgram (p : Program) : String := emitDefinitions 0 p.entry p.helpers
+
+def parseDefinition (name : String) (chars : List Char) : Option (Term × List Char) := do
+  let body ← take (signature name) chars
+  let (term, tail) ← parseBody 128 body
+  let tail ← take "\n" tail
+  some (term, tail)
+
+def parseDefinitions (index : Nat) : Nat → List Char → Option Program
+  | fuel, chars =>
+      (do
+        let (entry, []) ← parseDefinition "calc" chars | none
+        some ⟨[], entry⟩) <|>
+      (match fuel with
+        | 0 => none
+        | remaining+1 => do
+          let (term, tail) ← parseDefinition ("f" ++ toString index) chars
+          let p ← parseDefinitions (index+1) remaining tail
+          some ⟨term :: p.helpers, p.entry⟩)
 
 def parseProgram (source : String) : Option Program := do
   if source.length > 16384 then none else
-    let "" :: main :: helpers := (source.splitOn "\n").reverse | none
-    if helpers.length > 32 then none else
-      let entry ← parseLine "calc" main
-      let helpers ← parseHelpers 0 helpers.reverse
-      some ⟨helpers, entry⟩
+    let p ← parseDefinitions 0 32 source.toList
+    if emitProgram p == source then some p else none
 
 def reconstruct (source : String) : Option Expr := do
   let p ← parseProgram source

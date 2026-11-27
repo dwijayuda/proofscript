@@ -17,6 +17,7 @@ def eval (x y : Nat) : Expr → Nat
 
 inductive Instr where
   | x | y | lit (n : Nat) | add | mul | eq | lt
+  | localGet (index : Nat) | localSet (index : Nat) | call (index : Nat)
   | branch (yes no : List Instr)
   deriving Repr
 
@@ -346,6 +347,9 @@ def encodeInstr : Instr → List Nat
   | .mul => [108]
   | .eq => [70]
   | .lt => [73]
+  | .localGet index => [32, index]
+  | .localSet index => [33, index]
+  | .call index => [16, index]
   | .branch yes no => [4,127] ++ encodeCode yes ++ [5] ++ encodeCode no ++ [11]
 termination_by i => sizeOf i
 decreasing_by all_goals simp_wf <;> omega
@@ -360,16 +364,36 @@ end
 def wasmSection (id : Nat) (payload : List Nat) : List Nat :=
   [id] ++ unsigned payload.length ++ payload
 
-def wasm (e : Expr) : List Nat :=
-  let body := [0] ++ encodeCode (compile e) ++ [11]
-  [0,97,115,109,1,0,0,0] ++
-  wasmSection 1 [1,96,2,127,127,1,127] ++
-  wasmSection 3 [1,0] ++
-  wasmSection 7 [1,4,99,97,108,99,0,0] ++
-  wasmSection 10 ([1] ++ unsigned body.length ++ body)
+structure FunctionBody where
+  locals : Nat
+  code : List Instr
+  deriving Repr
 
-def wasmBytes (e : Expr) : ByteArray :=
-  ByteArray.mk ((wasm e).map UInt8.ofNat |>.toArray)
+def wasmMagic : List Nat := [0,97,115,109,1,0,0,0]
+
+def wasmScalarType : List Nat := [1,96,2,127,127,1,127]
+
+def encodeBody (function : FunctionBody) : List Nat :=
+  (if function.locals = 0 then [0] else [1] ++ unsigned function.locals ++ [127]) ++
+    encodeCode function.code ++ [11]
+
+def encodeSized (payload : List Nat) : List Nat :=
+  unsigned payload.length ++ payload
+
+-- All functions use the same two-word signature and are ordered by source
+-- declaration. Only the entry index is exported.
+def encodeModule (functions : List FunctionBody) (entry : Nat) : List Nat :=
+  wasmMagic ++ wasmSection 1 wasmScalarType ++
+  wasmSection 3 (unsigned functions.length ++ functions.map (fun _ => 0)) ++
+  wasmSection 7 ([1,4,99,97,108,99,0] ++ unsigned entry) ++
+  wasmSection 10 (unsigned functions.length ++ functions.flatMap (encodeSized ∘ encodeBody))
+
+def bytesOf (bytes : List Nat) : ByteArray :=
+  ByteArray.mk (bytes.map UInt8.ofNat |>.toArray)
+
+def wasm (e : Expr) : List Nat := encodeModule [⟨0, compile e⟩] 0
+
+def wasmBytes (e : Expr) : ByteArray := bytesOf (wasm e)
 
 theorem canonical_identity (t : Target) (s : String) (e : Expr)
     (h : reconstruct t s = some e) :

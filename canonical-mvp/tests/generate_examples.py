@@ -196,6 +196,10 @@ def generate(name, model, out):
     elif name == "unsigned-select":
         for profile in ("model", "compatible"):
             check_attestation(out, profile, source, out/"reference.wasm")
+    if name in ("scoped-score", "pair-search", "bounded-sum"):
+        framed = out/"framed.wasm"
+        run(EXE, "build-framed", source, framed)
+        assert framed.read_bytes() != reference
     expected = [model(x,y) for x,y in cases]
     report = {
         "example": name,
@@ -215,6 +219,15 @@ def generate(name, model, out):
             "const cases="+json.dumps(cases)+"; const expected="+json.dumps(expected)+";"
             "for(let i=0;i<cases.length;i++)if((calc(...cases[i])>>>0)!==expected[i])process.exit(1)",
             unoptimized)
+    if name in ("scoped-score", "pair-search", "bounded-sum"):
+        report["framed_wasm_hex"] = framed.read_bytes().hex()
+        report["framed_model"] = "two-word function example with lexical locals and earlier-only calls"
+        run("node", "-e",
+            "const b=require('node:fs').readFileSync(process.argv[1]);"
+            "const calc=new WebAssembly.Instance(new WebAssembly.Module(b)).exports.calc;"
+            "const cases="+json.dumps(cases)+"; const expected="+json.dumps(expected)+";"
+            "for(let i=0;i<cases.length;i++)if((calc(...cases[i])>>>0)!==expected[i])process.exit(1)",
+            framed)
     (out/"comparison.json").write_text(json.dumps(report,indent=2)+"\n")
     # Test the actual generated source and Wasm for all three examples.
     run("lake","env","lean",out/"Calc.lean")

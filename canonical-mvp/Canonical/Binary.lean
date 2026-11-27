@@ -15,6 +15,9 @@ def decodePadded (a b c d e : Nat) : Option Nat :=
 def decodeOne : List Nat → Option (Instr × List Nat)
   | 32 :: 0 :: rest => some (.x, rest)
   | 32 :: 1 :: rest => some (.y, rest)
+  | 32 :: index :: rest => if 2 ≤ index ∧ index < 128 then some (.localGet index, rest) else none
+  | 33 :: index :: rest => if 2 ≤ index ∧ index < 128 then some (.localSet index, rest) else none
+  | 16 :: index :: rest => if index < 128 then some (.call index, rest) else none
   | 65 :: a :: b :: c :: d :: e :: rest => do
     let n ← decodePadded a b c d e
     some (.lit n, rest)
@@ -58,6 +61,8 @@ theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
 mutual
 def instrValid : Instr → Prop
   | .lit n => n < modulus
+  | .localGet index | .localSet index => 2 ≤ index ∧ index < 128
+  | .call index => index < 128
   | .branch yes no => codeValid yes ∧ codeValid no
   | _ => True
 termination_by i => sizeOf i
@@ -127,6 +132,18 @@ theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List 
         have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
         rcases hs with rfl | rfl <;>
           simp [encodeInstr, decodeBlock, decodeOne, recurse h]
+      | localGet index | localSet index =>
+        have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
+        have hi' : 2 ≤ index ∧ index < 128 := by simpa [instrValid] using hi
+        have hn0 : index ≠ 0 := by omega
+        have hn1 : index ≠ 1 := by omega
+        rcases hs with rfl | rfl <;>
+          simp [encodeInstr, decodeBlock, decodeOne, hi', hn0, hn1, recurse h]
+      | call index =>
+        have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
+        have hi' : index < 128 := by simpa [instrValid] using hi
+        rcases hs with rfl | rfl <;>
+          simp [encodeInstr, decodeBlock, decodeOne, hi', recurse h]
       | lit n =>
         have h : (encodeCode is).length < fuel := by simp [encodeInstr, sleb32] at hf; omega
         have hd := decode_literal n (by simpa [instrValid] using hi) (encodeCode is ++ stop :: rest)
@@ -204,30 +221,42 @@ def decodeFramedModule (bytes : List Nat) : Option (List Instr) := do
 
 -- A branch arm starts at its own operand-stack boundary and must
 -- supply exactly one i32 result. Validate both arms before execution.
-def stackEffect : List Instr → Nat → Option Nat
+def stackEffectWith (locals calls : Nat) : List Instr → Nat → Option Nat
   | [], height => some height
   | .x :: rest, height | .y :: rest, height | .lit _ :: rest, height =>
-    stackEffect rest (height+1)
+    stackEffectWith locals calls rest (height+1)
   | .add :: rest, height+2 | .mul :: rest, height+2
-  | .eq :: rest, height+2 | .lt :: rest, height+2 => stackEffect rest (height+1)
+  | .eq :: rest, height+2 | .lt :: rest, height+2 => stackEffectWith locals calls rest (height+1)
+  | .localGet index :: rest, height =>
+    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls rest (height+1) else none
+  | .localSet index :: rest, height+1 =>
+    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls rest height else none
+  | .call index :: rest, height+2 =>
+    if index < calls then stackEffectWith locals calls rest (height+1) else none
   | .branch yes no :: rest, height+1 =>
-    if stackEffect yes 0 = some 1 ∧ stackEffect no 0 = some 1 then
-      stackEffect rest (height+1)
+    if stackEffectWith locals calls yes 0 = some 1 ∧ stackEffectWith locals calls no 0 = some 1 then
+      stackEffectWith locals calls rest (height+1)
     else none
   | _, _ => none
 termination_by code _ => sizeOf code
 decreasing_by all_goals simp_wf <;> omega
 
-theorem compiled_stack_effect (e : Expr) (tail : List Instr) (height : Nat) :
-    stackEffect (compile e ++ tail) height = stackEffect tail (height+1) := by
+theorem compiled_stack_effect_with (locals calls : Nat) (e : Expr) (tail : List Instr) (height : Nat) :
+    stackEffectWith locals calls (compile e ++ tail) height = stackEffectWith locals calls tail (height+1) := by
   induction e generalizing tail height with
-  | x | y | lit _ | bool _ => simp [compile, stackEffect]
+  | x | y | lit _ | bool _ => simp [compile, stackEffectWith]
   | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
-    simp [compile, List.append_assoc, ia, ib, stackEffect, Nat.succ_eq_add_one]
+    simp [compile, List.append_assoc, ia, ib, stackEffectWith, Nat.succ_eq_add_one]
   | ite c a b ic ia ib =>
-    have yes : stackEffect (compile a) 0 = some 1 := by simpa [stackEffect] using ia [] 0
-    have no : stackEffect (compile b) 0 = some 1 := by simpa [stackEffect] using ib [] 0
-    simp [compile, List.append_assoc, ic, stackEffect, yes, no]
+    have yes : stackEffectWith locals calls (compile a) 0 = some 1 := by simpa [stackEffectWith] using ia [] 0
+    have no : stackEffectWith locals calls (compile b) 0 = some 1 := by simpa [stackEffectWith] using ib [] 0
+    simp [compile, List.append_assoc, ic, stackEffectWith, yes, no]
+
+def stackEffect : List Instr → Nat → Option Nat := stackEffectWith 0 0
+
+theorem compiled_stack_effect (e : Expr) (tail : List Instr) (height : Nat) :
+    stackEffect (compile e ++ tail) height = stackEffect tail (height+1) :=
+  compiled_stack_effect_with 0 0 e tail height
 
 def decodeModule (bytes : List Nat) : Option (List Instr) := do
   let code ← decodeFramedModule bytes

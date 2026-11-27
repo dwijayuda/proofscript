@@ -48,19 +48,19 @@ private theorem digits_properties (fuel n : Nat) (h : n ≤ fuel) :
       rw [decimalStep, hv]
       omega
 
-private theorem repr_scans (n : Nat) (rest : List Char) :
-    ((toString n).toList ++ ')' :: rest).takeWhile Char.isDigit = (toString n).toList ∧
-    ((toString n).toList ++ ')' :: rest).dropWhile Char.isDigit = ')' :: rest ∧
+theorem repr_scans (n : Nat) (stop : Char) (rest : List Char) (hs : stop.isDigit = false) :
+    ((toString n).toList ++ stop :: rest).takeWhile Char.isDigit = (toString n).toList ∧
+    ((toString n).toList ++ stop :: rest).dropWhile Char.isDigit = stop :: rest ∧
     parseDecimal (toString n).toList = some n := by
   have ⟨hall, hne, hfold⟩ := digits_properties n n (Nat.le_refl n)
   change (Nat.toDigits 10 n).all Char.isDigit = true at hall
   change Nat.toDigits 10 n ≠ [] at hne
   change (Nat.toDigits 10 n).foldl decimalStep 0 = n at hfold
   have scan (cs : List Char) (h : cs.all Char.isDigit = true) :
-      (cs ++ ')' :: rest).takeWhile Char.isDigit = cs ∧
-      (cs ++ ')' :: rest).dropWhile Char.isDigit = ')' :: rest := by
+      (cs ++ stop :: rest).takeWhile Char.isDigit = cs ∧
+      (cs ++ stop :: rest).dropWhile Char.isDigit = stop :: rest := by
     induction cs with
-    | nil => exact ⟨rfl, rfl⟩
+    | nil => simp [List.takeWhile, List.dropWhile, hs]
     | cons c cs ih =>
       simp only [List.all_cons, Bool.and_eq_true] at h
       simp [List.takeWhile, List.dropWhile, h.1, (ih h.2).1, (ih h.2).2]
@@ -91,7 +91,7 @@ theorem body_roundtrip (t : Target) (e : Expr) (fuel : Nat) (rest : List Char)
     cases fuel with
     | zero => simp [depth] at hf
     | succ f =>
-      have ⟨take, drop, parse⟩ := repr_scans n rest
+      have ⟨take, drop, parse⟩ := repr_scans n ')' rest rfl
       simp only [String.toList] at take drop parse
       have hr : ¬ n ≥ modulus := Nat.not_le.mpr hl
       cases t <;> simp [render, String.toList, String.data_append, List.append_assoc, parseBody, parseBodyStep,

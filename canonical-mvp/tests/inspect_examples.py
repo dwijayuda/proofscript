@@ -10,7 +10,10 @@ module_checks = executions = rejections = 0
 for directory in sorted((root/"examples/generated").iterdir()):
     if not directory.is_dir(): continue
     report=json.loads((directory/"comparison.json").read_text())
-    for name in ("reference",*report["identity"].keys()):
+    names = ["reference", *report["identity"].keys()]
+    if "framed_wasm_hex" in report:
+        names.append("framed")
+    for name in names:
         file=directory/(name+".wasm")
         module_checks += 1
         for case in report["cases"]:
@@ -80,3 +83,23 @@ with tempfile.TemporaryDirectory() as tmp:
     assert subprocess.run([str(exe), "inspect", str(path), "42", "7"],
                           capture_output=True).returncode != 0
 print("PASS: strict decoder rejected a padded code-section length accepted by the Wasm engine")
+
+# The scoped profile has its own checked call graph and local-index bounds.
+with tempfile.TemporaryDirectory() as tmp:
+    data = (root/"examples/generated/scoped-score/framed.wasm").read_bytes()
+    call = data.index(b"\x10\x00")
+    local_set = data.index(b"\x21\x02", call)
+    mutations = [
+        ("self-call", data[:call+1] + b"\x01" + data[call+2:], True),
+        ("bad-local", data[:local_set+1] + b"\x7f" + data[local_set+2:], False),
+    ]
+    for name, contents, legal_wasm in mutations:
+        path = pathlib.Path(tmp)/(name+".wasm")
+        path.write_bytes(contents)
+        assert subprocess.run([str(exe), "inspect", str(path), "42", "7"],
+                              capture_output=True).returncode != 0
+        subprocess.run(["node", "-e",
+            "const b=require('node:fs').readFileSync(process.argv[1]);"
+            "if(WebAssembly.validate(b)!==(process.argv[2]==='true'))process.exit(1)",
+            str(path), str(legal_wasm).lower()], check=True)
+print("PASS: framed decoder rejected self-calls and invalid local indices")

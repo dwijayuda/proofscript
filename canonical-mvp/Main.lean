@@ -1,6 +1,8 @@
 import Canonical.Binary
 import Canonical.MoreTargets
 import Canonical.Certificate
+import Canonical.FrameCorrectness
+import Canonical.ScopeText
 
 open Canonical
 
@@ -13,6 +15,12 @@ def writeWasm (path : String) (e : Expr) : IO Unit :=
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["build-framed", source, out] =>
+    let source ← IO.FS.readFile source
+    let some bytes := Frames.build source |
+      throw (IO.userError "unsupported or ill-typed framed source")
+    IO.FS.writeBinFile out bytes
+    return 0
   | [command, source, out] =>
     unless command == "build" || command == "build-performance" do
       throw (IO.userError "unknown source generation command")
@@ -41,11 +49,17 @@ def main (args : List String) : IO UInt32 := do
     let some y := ys.toNat? | throw (IO.userError "invalid y")
     if x >= modulus || y >= modulus then throw (IO.userError "input outside UInt32")
     let bytes ← IO.FS.readBinFile source
-    let some is := decodeModule (bytes.data.toList.map UInt8.toNat) |
-      throw (IO.userError "unsupported/malformed canonical Wasm")
-    match run x y is [] with
-    | some [v] => IO.println v; return 0
-    | _ => throw (IO.userError "invalid stack result")
+    let input := bytes.data.toList.map UInt8.toNat
+    let result := match decodeModule input with
+      | some code => do
+        let [v] ← run x y code [] | none
+        some v
+      | none => do
+        let functions ← Frames.decode input
+        Frames.runModule functions x y
+    match result with
+    | some v => IO.println v; return 0
+    | _ => throw (IO.userError "unsupported/malformed canonical Wasm or invalid execution")
   | [command, profile, target, reference, candidate, referenceWasm, candidateWasm, specification, output] =>
     unless command == "attest" || command == "check-attestation" do
       throw (IO.userError "unknown command")
@@ -62,4 +76,5 @@ def main (args : List String) : IO UInt32 := do
   | _ =>
     IO.eprintln "usage: canonical (build|build-performance) SOURCE.ps OUTDIR | canonical verify TARGET SOURCE REFERENCE.ps OUT.wasm | canonical inspect FILE.wasm X Y"
     IO.eprintln "       canonical (attest|check-attestation) (model|compatible|performance) TARGET REFERENCE.ps CANDIDATE REFERENCE.wasm CANDIDATE.wasm SPEC_DIR MANIFEST"
+    IO.eprintln "       canonical build-framed SOURCE.ps OUT.wasm"
     return 2

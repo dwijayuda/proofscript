@@ -74,8 +74,9 @@ at most 512 nodes and depth 64.
 correspondence between source evaluation with lexical environments and
 normalized lowering. Normalization is sound for this pure, total slice.
 Native outputs and the shared Wasm backend receive the normalized IR;
-the module still has one exported function at index 0. Dedicated Wasm
-local slots and separate function call frames remain open.
+the module still has one exported function at index 0. The framed
+Wasm profile preserves helpers and lexical locals through the same
+deterministic module encoder. See [Framed Wasm](#framed-wasm).
 
 
 ## v0.7 development slice
@@ -182,3 +183,21 @@ of the original Lean definition in this model.
 
 [Release status](RELEASE_STATUS.md) records supported targets,
 assumptions and the remaining release obligations.
+
+
+## Framed Wasm
+
+`lake exe canonical build-framed SOURCE.ps OUT.wasm` assigns helper
+indices in declaration order, allocates lexical local slots and exports
+the last function as `calc`. The CLI validates bounded local indices,
+both arms of each branch and calls to earlier functions. The frame
+semantics gives each call its own zero-initialized locals. The scalar
+adapter pipeline retains its normalized output. Both profiles share
+the instruction and module encoder.
+
+[ScopeText.lean](Canonical/ScopeText.lean) proves the scoped text
+round-trip within the source, helper-count and depth limits.
+[FrameCorrectness.lean](Canonical/FrameCorrectness.lean) proves compiled
+frame execution preserves the lexical source semantics. Its byte-level
+theorem states explicit local, stack, instruction and section bounds.
+The examples include separately executable [framed modules](examples/generated/README.md).

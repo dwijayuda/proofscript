@@ -15,7 +15,8 @@ run_cmd do
   let env ← getEnv
   let modules := #[`Canonical, `Canonical.Grammar, `Canonical.Semantics,
                    `Canonical.Binary, `Canonical.MoreTargets, `Canonical.Scope, `Canonical.Extract, `Canonical.Certificate,
-                   `Canonical.Framing, `Canonical.WasmSpec, `Canonical.SourceProof, `Main]
+                   `Canonical.Framing, `Canonical.WasmSpec, `Canonical.SourceProof, `Canonical.ScopeText,
+                   `Canonical.Frames, `Canonical.FrameProof, `Canonical.FrameCorrectness, `Main]
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
   let declarations := env.constants.toList.filter fun (name, _) =>
     match env.getModuleIdxFor? name with

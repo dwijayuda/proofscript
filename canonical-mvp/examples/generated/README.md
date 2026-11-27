@@ -36,3 +36,5 @@ The extracted example includes its [Lean input and proof command](lean-scaled/Ex
 The optimized example includes a 56-byte unoptimized module, the 42-byte optimized module, and an [artifact attestation](optimized-calc/performance-attestation.json) specifying the IR relationship and its assumptions.
 
 The [packed-sort proof](packed-sort/Proof.lean) proves exact packing for UInt16 inputs. The [budget proof](budget-approval/Proof.lean) proves the policy for all natural-number inputs to its generated Lean function.
+
+The scoped score, bounded sum and pair search examples include a separate `framed.wasm` built directly from the scoped source and checked by the real Wasm engine and the Lean framed decoder.

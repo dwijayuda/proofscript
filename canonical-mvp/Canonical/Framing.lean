@@ -52,7 +52,8 @@ def codePayload (e : Expr) : List Nat :=
 
 theorem module_parts (e : Expr) :
     wasm e = modulePrefix ++ (unsigned (codePayload e).length ++ codePayload e) := by
-  simp [wasm, modulePrefix, wasmSection, codePayload, functionBody, List.append_assoc]
+  simp [wasm, encodeModule, wasmMagic, wasmScalarType, encodeSized, encodeBody,
+    modulePrefix, wasmSection, codePayload, functionBody, unsigned, uleb, List.append_assoc]
 
 theorem decode_framed_module_roundtrip (e : Expr) (he : validLiterals e)
     (hb : (functionBody e).length < modulus) (hp : (codePayload e).length < modulus) :
@@ -74,7 +75,7 @@ theorem decode_module_roundtrip (e : Expr) (he : validLiterals e)
     (hb : (functionBody e).length < modulus) (hp : (codePayload e).length < modulus) :
     decodeModule (wasm e) = some (compile e) := by
   have hs : stackEffect (compile e) 0 = some 1 := by
-    simpa [stackEffect] using compiled_stack_effect e [] 0
+    simpa [stackEffect, stackEffectWith] using compiled_stack_effect_with 0 0 e [] 0
   simp [decodeModule, decode_framed_module_roundtrip e he hb hp, hs]
 
 theorem framed_compilation_correct (e : Expr) (x y : Nat) (he : validLiterals e)
@@ -111,49 +112,59 @@ theorem padded_bytes (n : Nat) : ByteList (sleb32 n) := by
   exact ⟨by omega, by omega, by omega, by omega, hb⟩
 
 mutual
-theorem instruction_bytes (i : Instr) : ByteList (encodeInstr i) := by
+theorem instruction_bytes (i : Instr) (h : instrValid i) : ByteList (encodeInstr i) := by
   cases i with
   | x | y | add | mul | eq | lt => simp [encodeInstr, bytes_cons, bytes_nil]
   | lit n => simp [encodeInstr, bytes_cons, padded_bytes]
+  | localGet index | localSet index =>
+    have hi : 2 ≤ index ∧ index < 128 := by simpa [instrValid] using h
+    have hb : index < 256 := by omega
+    simp [encodeInstr, bytes_cons, bytes_nil, hb]
+  | call index =>
+    have hi : index < 128 := by simpa [instrValid] using h
+    have hb : index < 256 := by omega
+    simp [encodeInstr, bytes_cons, bytes_nil, hb]
   | branch yes no =>
-    have hy := instruction_list_bytes yes
-    have hn := instruction_list_bytes no
+    have arms : codeValid yes ∧ codeValid no := by simpa [instrValid] using h
+    have hy := instruction_list_bytes yes arms.1
+    have hn := instruction_list_bytes no arms.2
     simp [encodeInstr, bytes_append, bytes_cons, bytes_nil, hy, hn]
 termination_by sizeOf i
-decreasing_by all_goals simp_wf <;> omega
+decreasing_by all_goals (subst_vars; simp_wf; omega)
 
-theorem instruction_list_bytes (code : List Instr) : ByteList (encodeCode code) := by
+theorem instruction_list_bytes (code : List Instr) (h : codeValid code) : ByteList (encodeCode code) := by
   cases code with
   | nil => simp [encodeCode, ByteList]
   | cons i is =>
     rw [encodeCode_cons]
-    exact (bytes_append _ _).2 ⟨instruction_bytes i, instruction_list_bytes is⟩
+    have both : instrValid i ∧ codeValid is := by simpa [codeValid] using h
+    exact (bytes_append _ _).2 ⟨instruction_bytes i both.1, instruction_list_bytes is both.2⟩
 termination_by sizeOf code
-decreasing_by all_goals simp_wf <;> omega
+decreasing_by all_goals (subst_vars; simp_wf; omega)
 end
 
-theorem module_bytes (e : Expr) : ByteList (wasm e) := by
+theorem module_bytes (e : Expr) (h : validLiterals e) : ByteList (wasm e) := by
   have headerBytes : ByteList modulePrefix := by
     simp [modulePrefix, wasmSection, unsigned, uleb, bytes_append, bytes_cons, bytes_nil]
   rw [module_parts]
   simp only [codePayload, functionBody, bytes_append, bytes_cons, unsigned, unsigned_bytes,
-    headerBytes, instruction_list_bytes, bytes_nil]
+    headerBytes, instruction_list_bytes _ (compiled_valid e h), bytes_nil]
   decide
 
-theorem wasmBytes_toNat (e : Expr) :
+theorem wasmBytes_toNat (e : Expr) (h : validLiterals e) :
     (wasmBytes e).data.toList.map UInt8.toNat = wasm e := by
-  simp only [wasmBytes, List.toList_toArray, List.map_map]
+  simp only [wasmBytes, bytesOf, List.toList_toArray, List.map_map]
   calc
     _ = (wasm e).map id := by
       apply List.map_congr_left
       intro b hb
-      exact UInt8.toNat_ofNat_of_lt' (module_bytes e b hb)
+      exact UInt8.toNat_ofNat_of_lt' (module_bytes e h b hb)
     _ = _ := List.map_id _
 
 theorem decoded_bytes_roundtrip (e : Expr) (he : validLiterals e)
     (hb : (functionBody e).length < modulus) (hp : (codePayload e).length < modulus) :
     decodeModule ((wasmBytes e).data.toList.map UInt8.toNat) = some (compile e) := by
-  rw [wasmBytes_toNat, decode_module_roundtrip e he hb hp]
+  rw [wasmBytes_toNat e he, decode_module_roundtrip e he hb hp]
 
 theorem normalized_bytes_correct (p : Scope.Program) (e : Expr) (x y : Nat)
     (hlower : Scope.lowerProgram p = some e) (htype : ∃ ty, infer e = some ty)

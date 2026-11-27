@@ -241,5 +241,7 @@
       "expected": 1
     }
   ],
-  "assurance": "canonical identity and modeled semantics; native runtimes and official Wasm semantics not formally certified"
+  "assurance": "canonical identity and modeled semantics; native runtimes and official Wasm semantics not formally certified",
+  "framed_wasm_hex": "0061736d0100000001070160027f7f017f030201000708010463616c6300000a8b0101880101027f41ffffffff7f21034180808080002102200241808080800046047f200005200241818080800046047f2001054180808080000b0b41aa8080800046047f20020520030b21034181808080002102200241808080800046047f200005200241818080800046047f2001054180808080000b0b41aa8080800046047f20020520030b210320030b",
+  "framed_model": "two-word function example with lexical locals and earlier-only calls"
 }

@@ -24,6 +24,8 @@ an audit denominator, not a measure of language or specification coverage.
 | `compiled_stack_effect`, `decoded_bytes_roundtrip` | A compiled function leaves exactly one result. The actual ByteArray converts losslessly to framed bytes and decodes to the compiled instructions. |
 | `WasmSpec.execution_deterministic`, `WasmSpec.compiled_bytes_result` | The independent project-local Wasm instruction relation has a unique result and emitted modules execute to the canonical scalar value under the stated framing bounds. |
 | `WasmSpec.extracted_definition_executes`, `WasmSpec.extracted_definition_result` | The Lean kernel equality for an extracted definition determines execution of its emitted bytes in that relation. |
+| `Scope.program_roundtrip`, `Scope.parsed_program_binds_text` | Complete round-trips for scoped source within the explicit depth, helper-count and source-length limits. |
+| `Frames.framed_bytes_preserve` | Scoped normalization, real function frames, lexical local slots and bounded unrolling agree under the validated byte-framing conditions. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 Two generated Lean examples have additional algorithm theorems. The
@@ -34,6 +36,6 @@ establishes the exact approval predicate for the emitted function.
 The executable module decoder checks exact framing and both operand-stack
 branches. The remaining release obligations include independent native
 language specification bridges, an official Wasm specification bridge,
-and text completeness for the extra scoped source syntax. The
+and semantics for linear-memory effects. The
 [comparison reports](README.md) and runtime tests provide empirical
 evidence separately from these theorems.
