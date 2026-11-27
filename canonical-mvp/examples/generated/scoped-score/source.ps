@@ -1,0 +1,3 @@
+def f0(x,y) = add(mul(x,lit(3)),y)
+def f1(x,y) = let(call(0,x,y),let(ltw(var(0),y),ite(var(0),y,var(1))))
+def calc(x,y) = let(call(1,x,y),let(y,add(var(0),var(1))))

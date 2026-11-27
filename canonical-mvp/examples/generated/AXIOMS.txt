@@ -1,4 +1,4 @@
-Checked 237 named project theorems.
+Checked 330 named project theorems.
 Canonical.ConditionalSyntax.mk.inj | none
 Canonical.ConditionalSyntax.mk.injEq | propext
 Canonical.ConditionalSyntax.mk.sizeOf_spec | none
@@ -37,6 +37,99 @@ Canonical.Instr.lt.sizeOf_spec | none
 Canonical.Instr.mul.sizeOf_spec | none
 Canonical.Instr.x.sizeOf_spec | none
 Canonical.Instr.y.sizeOf_spec | none
+Canonical.Scope.Function.mk.inj | none
+Canonical.Scope.Function.mk.injEq | propext
+Canonical.Scope.Function.mk.sizeOf_spec | none
+Canonical.Scope.Lexeme.bind.sizeOf_spec | none
+Canonical.Scope.Lexeme.call.sizeOf_spec | none
+Canonical.Scope.Lexeme.core.inj | none
+Canonical.Scope.Lexeme.core.injEq | propext
+Canonical.Scope.Lexeme.core.sizeOf_spec | none
+Canonical.Scope.Lexeme.localRef.sizeOf_spec | none
+Canonical.Scope.Program.mk.inj | none
+Canonical.Scope.Program.mk.injEq | propext
+Canonical.Scope.Program.mk.sizeOf_spec | none
+Canonical.Scope.Term.add.inj | none
+Canonical.Scope.Term.add.injEq | propext
+Canonical.Scope.Term.add.sizeOf_spec | none
+Canonical.Scope.Term.bind.inj | none
+Canonical.Scope.Term.bind.injEq | propext
+Canonical.Scope.Term.bind.sizeOf_spec | none
+Canonical.Scope.Term.bool.inj | none
+Canonical.Scope.Term.bool.injEq | propext
+Canonical.Scope.Term.bool.sizeOf_spec | none
+Canonical.Scope.Term.call.inj | none
+Canonical.Scope.Term.call.injEq | propext
+Canonical.Scope.Term.call.sizeOf_spec | none
+Canonical.Scope.Term.eq.inj | none
+Canonical.Scope.Term.eq.injEq | propext
+Canonical.Scope.Term.eq.sizeOf_spec | none
+Canonical.Scope.Term.ite.inj | none
+Canonical.Scope.Term.ite.injEq | propext
+Canonical.Scope.Term.ite.sizeOf_spec | none
+Canonical.Scope.Term.localRef.inj | none
+Canonical.Scope.Term.localRef.injEq | propext
+Canonical.Scope.Term.localRef.sizeOf_spec | none
+Canonical.Scope.Term.lt.inj | none
+Canonical.Scope.Term.lt.injEq | propext
+Canonical.Scope.Term.lt.sizeOf_spec | none
+Canonical.Scope.Term.mul.inj | none
+Canonical.Scope.Term.mul.injEq | propext
+Canonical.Scope.Term.mul.sizeOf_spec | none
+Canonical.Scope.Term.word.inj | none
+Canonical.Scope.Term.word.injEq | propext
+Canonical.Scope.Term.word.sizeOf_spec | none
+Canonical.Scope.Term.x.sizeOf_spec | none
+Canonical.Scope.Term.y.sizeOf_spec | none
+Canonical.Scope.accepted_program_executes | Quot.sound, propext
+Canonical.Scope.checkFunction.eq_1 | none
+Canonical.Scope.check_eq | propext
+Canonical.Scope.denote.eq_1 | none
+Canonical.Scope.denote.eq_10 | none
+Canonical.Scope.denote.eq_11 | none
+Canonical.Scope.denote.eq_12 | none
+Canonical.Scope.denote.eq_2 | none
+Canonical.Scope.denote.eq_3 | none
+Canonical.Scope.denote.eq_4 | none
+Canonical.Scope.denote.eq_5 | none
+Canonical.Scope.denote.eq_6 | none
+Canonical.Scope.denote.eq_7 | none
+Canonical.Scope.denote.eq_8 | none
+Canonical.Scope.denote.eq_9 | none
+Canonical.Scope.denoteProgram.eq_1 | none
+Canonical.Scope.eval_substitute | Quot.sound, propext
+Canonical.Scope.functionModels.eq_1 | none
+Canonical.Scope.helper_models | Quot.sound, propext
+Canonical.Scope.lower.eq_1 | none
+Canonical.Scope.lower.eq_10 | none
+Canonical.Scope.lower.eq_11 | none
+Canonical.Scope.lower.eq_12 | none
+Canonical.Scope.lower.eq_2 | none
+Canonical.Scope.lower.eq_3 | none
+Canonical.Scope.lower.eq_4 | none
+Canonical.Scope.lower.eq_5 | none
+Canonical.Scope.lower.eq_6 | none
+Canonical.Scope.lower.eq_7 | none
+Canonical.Scope.lower.eq_8 | none
+Canonical.Scope.lower.eq_9 | none
+Canonical.Scope.lowerHelpers.eq_1 | none
+Canonical.Scope.lowerHelpers.eq_2 | none
+Canonical.Scope.lowerProgram.eq_1 | none
+Canonical.Scope.lower_correct | Quot.sound, propext
+Canonical.Scope.lower_program_correct | Quot.sound, propext
+Canonical.Scope.lowered_program_executes | Quot.sound, propext
+Canonical.Scope.reconstruct.eq_1 | propext
+Canonical.Scope.sourceFunctions.eq_1 | none
+Canonical.Scope.sourceFunctions.eq_2 | none
+Canonical.Scope.substitute.eq_1 | none
+Canonical.Scope.substitute.eq_2 | none
+Canonical.Scope.substitute.eq_3 | none
+Canonical.Scope.substitute.eq_4 | none
+Canonical.Scope.substitute.eq_5 | none
+Canonical.Scope.substitute.eq_6 | none
+Canonical.Scope.substitute.eq_7 | none
+Canonical.Scope.substitute.eq_8 | none
+Canonical.Scope.substitute.eq_9 | none
 Canonical.Target.c.sizeOf_spec | none
 Canonical.Target.go.sizeOf_spec | none
 Canonical.Target.js.sizeOf_spec | none

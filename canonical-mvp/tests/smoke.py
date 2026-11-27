@@ -55,6 +55,24 @@ with tempfile.TemporaryDirectory() as tmp:
         result = subprocess.run([str(exe), "verify", "js", str(native),
                                  str(reference_source), str(out/"mutated.wasm")], cwd=root)
         assert result.returncode != 0 and not (out/"mutated.wasm").exists()
+    # Reject escape from a lexical scope and prefixes of the call graph
+    # that refer to an as-yet undefined function, even when unused.
+    for source_text in [
+        "def calc(x,y) = var(0)\n",
+        "def calc(x,y) = let(x,var(1))\n",
+        "def calc(x,y) = let(var(0),x)\n",
+        "def calc(x,y) = let(add(1,x),x)\n",
+        "def f0(x,y) = call(0,x,y)\ndef calc(x,y) = x\n",
+        "def f0(x,y) = call(1,x,y)\ndef f1(x,y) = x\ndef calc(x,y) = x\n",
+        "def f1(x,y) = x\ndef calc(x,y) = x\n",
+        "def f0(x,y) = x\ndef calc(x,y) = call(0,1,y)\n",
+        "def f0(x,y) = x\ndef calc(x,y) = call(0,x)\n",
+        "def f0(x,y) = x\ndef calc(x,y) = call(0,x,y,1)\n",
+    ]:
+        invalid = out/"invalid-scope.ps"
+        invalid.write_text(source_text)
+        result = subprocess.run([str(exe), "build", str(invalid), str(out/"invalid")], cwd=root)
+        assert result.returncode != 0 and not (out/"invalid").exists()
     spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

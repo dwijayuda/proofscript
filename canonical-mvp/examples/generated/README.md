@@ -9,11 +9,12 @@ These snapshots are committed so you can inspect them without installing Lean or
 | [literal](literal/comparison.json) | 2³² − 1 | 43 | 4294967295 |
 | [unsigned-select](unsigned-select/comparison.json) | If x < y, select zero when x = 0 and y − 1 otherwise. Else use 2x. | 83 | 84 |
 | [boolean-result](boolean-result/comparison.json) | The 0/1 value of x < y or (x > y and y ≥ 2³¹) | 76 | 0 |
+| [scoped-score](scoped-score/comparison.json) | y + max(y, (3x + y) mod 2³²), with nested bindings and helper calls | 73 | 140 |
 
 Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.
 
 
-The two conditional snapshots include the exact input `source.ps`. Each
+The conditional and scoped snapshots include the exact input `source.ps`. Each
 report gives the Wasm hex, input/output cases and exact identity comparisons.
 The conditional examples each include 10 boundary cases and 32 seeded random
 cases. The ordinary Lean elaborator and evaluator check each conditional

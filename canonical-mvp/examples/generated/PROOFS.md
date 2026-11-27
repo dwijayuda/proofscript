@@ -16,6 +16,7 @@ an audit denominator, not a measure of language or specification coverage.
 | `decode_block_roundtrip`, `decode_stream_roundtrip` | The CLI's instruction decoder reconstructs valid encoded instructions, including nested branch arms and their delimiters. |
 | `decoded_compilation_correct` | Decoded instruction bytes execute to the IR result in the Lean model. |
 | `python_model_correct`, `rust_model_correct`, `js_model_correct` | Independent word or integer models of arithmetic, comparisons and branch selection agree with IR evaluation on the stated domain. |
+| `Scope.eval_substitute`, `Scope.lower_program_correct`, `Scope.accepted_program_executes` | Pure lexical bindings and acyclic helper calls normalize to the canonical IR. The source evaluator uses lexical value environments and earlier function closures. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 The executable module decoder checks the header and section lengths.

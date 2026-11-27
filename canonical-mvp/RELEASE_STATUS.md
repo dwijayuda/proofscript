@@ -7,8 +7,8 @@ typed conditionals and a structured instruction decoder. See the
 
 | Gate | Evidence or remaining obligation |
 |---|---|
-| v0.5 typed expressions and structured branches | Implemented for the two-word scalar ABI and all nine restricted adapters. Lean checks typing consequences, continuation-preserving lowering and instruction decoding. Native and Wasm engines exercise concrete examples separately. |
-| v0.6 immutable locals and functions | Requires lexical binding and substitution, an acyclic typed call graph, deterministic Wasm function and local indices, and lowering correspondence. |
+| v0.5 typed expressions and structured branches | Implemented for the two-word scalar ABI and all nine restricted adapters. Lean checks typing consequences, continuation-preserving lowering and instruction decoding. Native and Wasm engines exercise concrete examples separately. [GitHub Actions passed for commit 404f4dd](https://github.com/dwijayuda/proofscript/actions/runs/46063416491). |
+| v0.6 immutable locals and functions | Lexical bindings and an acyclic, typed helper graph are implemented and proved for pure normalization. Separate Wasm function indices, local slots and native helper preservation are open. |
 | v0.7 bounded arrays and loops | Requires a pinned layout, trap and step semantics, and correspondence proofs for actual memory accesses and bounded control flow. |
 | v0.8 Lean extraction | Requires kernel-elaborated executable terms, dependency checking and a theorem relating accepted computational terms to the canonical IR. |
 | v0.9 artifact certificates | Requires deterministic certificates that bind actual artifact bytes, proof dependencies and the exact semantic and toolchain scope. |

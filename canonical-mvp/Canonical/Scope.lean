@@ -1,0 +1,312 @@
+import Canonical.Semantics
+
+namespace Canonical.Scope
+
+-- Surface syntax for sequential, nonrecursive definitions. Variables are
+-- de Bruijn indices; x and y are the current function's word parameters.
+inductive Term where
+  | x | y | word (n : Nat) | bool (b : Bool)
+  | add (a b : Term) | mul (a b : Term) | eq (a b : Term) | lt (a b : Term)
+  | ite (c a b : Term)
+  | localRef (index : Nat)
+  | bind (value body : Term)
+  | call (index : Nat) (a b : Term)
+  deriving Repr
+
+def substitute (left right : Expr) : Expr → Expr
+  | .x => left
+  | .y => right
+  | .lit n => .lit n
+  | .bool b => .bool b
+  | .add a b => .add (substitute left right a) (substitute left right b)
+  | .mul a b => .mul (substitute left right a) (substitute left right b)
+  | .eq a b => .eq (substitute left right a) (substitute left right b)
+  | .lt a b => .lt (substitute left right a) (substitute left right b)
+  | .ite c a b =>
+    .ite (substitute left right c) (substitute left right a) (substitute left right b)
+
+theorem eval_substitute (e left right : Expr) (x y : Nat) :
+    eval x y (substitute left right e) = eval (eval x y left) (eval x y right) e := by
+  induction e with
+  | x => exact (Nat.mod_eq_of_lt (eval_in_range left x y)).symm
+  | y => exact (Nat.mod_eq_of_lt (eval_in_range right x y)).symm
+  | lit n => rfl
+  | bool b => rfl
+  | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
+    simp [substitute, eval, ia, ib]
+  | ite c a b ic ia ib => simp [substitute, eval, ic, ia, ib]
+
+def nodes : Expr → Nat
+  | .x | .y | .lit _ | .bool _ => 1
+  | .add a b | .mul a b | .eq a b | .lt a b => nodes a + nodes b + 1
+  | .ite c a b => nodes c + nodes a + nodes b + 1
+
+-- Bound expansion at each source node. At a call, each already-checked
+-- argument and the callee template are individually bounded.
+def check (e : Expr) : Option Expr := do
+  if nodes e > 512 || depth e > 64 then none else
+    let _ ← infer e
+    some e
+
+theorem check_eq (e r : Expr) (h : check e = some r) : e = r := by
+  unfold check at h
+  split at h
+  · contradiction
+  · cases he : infer e <;> simp_all
+
+structure Function where
+  body : Expr
+  result : Ty
+
+def checkFunction (e : Expr) : Option Function := do
+  let result ← infer e
+  some ⟨e, result⟩
+
+def lower (fs : List Function) (locals : List Expr) : Term → Option Expr
+  | .x => some .x
+  | .y => some .y
+  | .word n => check (.lit n)
+  | .bool b => some (.bool b)
+  | .add a b => do check (.add (← lower fs locals a) (← lower fs locals b))
+  | .mul a b => do check (.mul (← lower fs locals a) (← lower fs locals b))
+  | .eq a b => do check (.eq (← lower fs locals a) (← lower fs locals b))
+  | .lt a b => do check (.lt (← lower fs locals a) (← lower fs locals b))
+  | .ite c a b => do
+    check (.ite (← lower fs locals c) (← lower fs locals a) (← lower fs locals b))
+  | .localRef index => locals[index]?
+  | .bind value body => do
+    let e ← lower fs locals value
+    lower fs (e :: locals) body
+  | .call index a b => do
+    let f ← fs[index]?
+    let left ← lower fs locals a
+    let right ← lower fs locals b
+    if infer left != some .word || infer right != some .word then none else
+      let result ← check (substitute left right f.body)
+      if infer result == some f.result then some result else none
+
+-- Separate source evaluation: lexical environments contain values, and
+-- calling a function evaluates each argument in the caller's environment.
+def denote (fs : List (Nat → Nat → Option Nat)) (locals : List Nat) (x y : Nat) :
+    Term → Option Nat
+  | .x => some (x % modulus)
+  | .y => some (y % modulus)
+  | .word n => some (n % modulus)
+  | .bool b => some (bit b)
+  | .add a b => do pure (((← denote fs locals x y a) + (← denote fs locals x y b)) % modulus)
+  | .mul a b => do pure (((← denote fs locals x y a) * (← denote fs locals x y b)) % modulus)
+  | .eq a b => do pure (bit ((← denote fs locals x y a) == (← denote fs locals x y b)))
+  | .lt a b => do pure (bit ((← denote fs locals x y a) < (← denote fs locals x y b)))
+  | .ite c a b => do
+    let condition ← denote fs locals x y c
+    if condition != 0 then denote fs locals x y a else denote fs locals x y b
+  | .localRef index => locals[index]?
+  | .bind value body => do
+    let v ← denote fs locals x y value
+    denote fs (v :: locals) x y body
+  | .call index a b => do
+    let f ← fs[index]?
+    let left ← denote fs locals x y a
+    let right ← denote fs locals x y b
+    f left right
+
+def functionModels (fs : List Function) : List (Nat → Nat → Option Nat) :=
+  fs.map fun f x y => some (eval x y f.body)
+
+theorem lower_correct (t : Term) (fs : List Function) (locals : List Expr) (x y : Nat)
+    (e : Expr) (h : lower fs locals t = some e) :
+    denote (functionModels fs) (locals.map (eval x y)) x y t = some (eval x y e) := by
+  induction t generalizing locals e with
+  | x | y | bool _ => simpa [lower, denote, eval] using congrArg (Option.map (eval x y)) h
+  | word n =>
+    have he := check_eq _ _ h
+    simp [he.symm, denote, eval]
+  | localRef n =>
+    simpa [lower, denote, List.getElem?_map] using congrArg (Option.map (eval x y)) h
+  | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
+    cases ha : lower fs locals a <;> cases hb : lower fs locals b <;>
+      simp [lower, ha, hb] at h
+    rename_i aa bb
+    have he := check_eq _ _ h
+    simp [he.symm, denote, eval, ia _ _ ha, ib _ _ hb]
+  | ite c a b ic ia ib =>
+    cases hc : lower fs locals c <;> cases ha : lower fs locals a <;>
+      cases hb : lower fs locals b <;> simp [lower, hc, ha, hb] at h
+    rename_i cc aa bb
+    have he := check_eq _ _ h
+    simp [he.symm, denote, eval, ic _ _ hc, ia _ _ ha, ib _ _ hb]
+    split <;> rfl
+  | bind value body iv ib =>
+    cases hv : lower fs locals value with
+    | none => simp [lower, hv] at h
+    | some v =>
+      have hh : lower fs (v :: locals) body = some e := by simpa [lower, hv] using h
+      simp [denote, iv _ _ hv, ← List.map_cons, ib _ _ hh]
+  | call n a b ia ib =>
+    cases hf : fs[n]? <;> cases ha : lower fs locals a <;> cases hb : lower fs locals b <;>
+      simp [lower, hf, ha, hb] at h
+    all_goals try contradiction
+    rename_i f l r
+    obtain ⟨_, h⟩ := h
+    cases hc : check (substitute l r f.body) with
+    | none => simp [hc] at h
+    | some result =>
+      simp [hc] at h
+      obtain ⟨_, rfl⟩ := h
+      have he := check_eq _ _ hc
+      have hf' : (functionModels fs)[n]? = some (fun x y => some (eval x y f.body)) := by
+        simp [functionModels, List.getElem?_map, hf]
+      simp [denote, hf', ia _ _ ha, ib _ _ hb, ← he, eval_substitute]
+
+structure Program where
+  helpers : List Term
+  entry : Term
+
+def lowerHelpers (fs : List Function) : List Term → Option (List Function)
+  | [] => some fs
+  | term :: rest => do
+    let e ← lower fs [] term
+    let f ← checkFunction e
+    lowerHelpers (fs ++ [f]) rest
+
+def sourceFunctions (fs : List (Nat → Nat → Option Nat)) :
+    List Term → List (Nat → Nat → Option Nat)
+  | [] => fs
+  | term :: rest => sourceFunctions (fs ++ [fun x y => denote fs [] x y term]) rest
+
+theorem helper_models (terms : List Term) (initial fs : List Function)
+    (h : lowerHelpers initial terms = some fs) :
+    sourceFunctions (functionModels initial) terms = functionModels fs := by
+  induction terms generalizing initial with
+  | nil => simpa [lowerHelpers, sourceFunctions] using congrArg (Option.map functionModels) h
+  | cons term rest ih =>
+    cases he : lower initial [] term with
+    | none => simp [lowerHelpers, he] at h
+    | some e =>
+      cases ht : infer e with
+      | none => simp [lowerHelpers, he, checkFunction, ht] at h
+      | some ty =>
+        have hrec : lowerHelpers (initial ++ [⟨e, ty⟩]) rest = some fs := by
+          simpa [lowerHelpers, he, checkFunction, ht] using h
+        have hm : (fun x y => denote (functionModels initial) [] x y term) =
+            (fun x y => some (eval x y e)) := by
+          funext x y
+          exact lower_correct term initial [] x y e he
+        have hmap : functionModels (initial ++ [⟨e, ty⟩]) =
+            functionModels initial ++ [fun x y => some (eval x y e)] := by
+          simp [functionModels, List.map_append]
+        rw [sourceFunctions, hm, ← hmap]
+        exact ih (initial ++ [⟨e, ty⟩]) hrec
+
+def lowerProgram (p : Program) : Option Expr := do
+  let fs ← lowerHelpers [] p.helpers
+  lower fs [] p.entry
+
+def denoteProgram (p : Program) (x y : Nat) : Option Nat :=
+  denote (sourceFunctions [] p.helpers) [] x y p.entry
+
+theorem lower_program_correct (p : Program) (x y : Nat) (e : Expr)
+    (h : lowerProgram p = some e) :
+    denoteProgram p x y = some (eval x y e) := by
+  cases hf : lowerHelpers [] p.helpers with
+  | none => simp [lowerProgram, hf] at h
+  | some fs =>
+    have he : lower fs [] p.entry = some e := by simpa [lowerProgram, hf] using h
+    have hm := helper_models p.helpers [] fs hf
+    simp only [functionModels, List.map_nil] at hm
+    simpa [denoteProgram, hm] using lower_correct p.entry fs [] x y e he
+
+theorem lowered_program_executes (p : Program) (x y : Nat) (e : Expr)
+    (h : lowerProgram p = some e) :
+    run x y (compile e) [] = (denoteProgram p x y).map (fun n => [n]) := by
+  rw [lower_program_correct p x y e h, compile_closed]
+  rfl
+
+inductive Lexeme where
+  | core (t : Token) | bind | localRef | call
+
+def lex : String → Option Lexeme
+  | "let" => some .bind
+  | "var" => some .localRef
+  | "call" => some .call
+  | s => (lexToken s).map .core
+
+def parse : Nat → List Lexeme → Option (Term × List Lexeme)
+  | 0, _ => none
+  | fuel+1, ts =>
+    match ts with
+    | .core .x :: rest => some (.x, rest)
+    | .core .y :: rest => some (.y, rest)
+    | .core (.num 0) :: rest => some (.bool false, rest)
+    | .core (.num 1) :: rest => some (.bool true, rest)
+    | .core .lit :: .core .lp :: .core (.num n) :: .core .rp :: rest => some (.word n, rest)
+    | .localRef :: .core .lp :: .core (.num n) :: .core .rp :: rest =>
+      some (.localRef n, rest)
+    | .call :: .core .lp :: .core (.num n) :: .core .comma :: rest => do
+      let (a, .core .comma :: rest) ← parse fuel rest | none
+      let (b, .core .rp :: rest) ← parse fuel rest | none
+      some (.call n a b, rest)
+    | op :: .core .lp :: rest => do
+      let (a, .core .comma :: rest) ← parse fuel rest | none
+      let (b, rest) ← parse fuel rest
+      match op, rest with
+      | .core .add, .core .rp :: tail => some (.add a b, tail)
+      | .core .mul, .core .rp :: tail => some (.mul a b, tail)
+      | .core .eq, .core .rp :: tail => some (.eq a b, tail)
+      | .core .lt, .core .rp :: tail => some (.lt a b, tail)
+      | .bind, .core .rp :: tail => some (.bind a b, tail)
+      | .core .ite, .core .comma :: rest => do
+        let (c, .core .rp :: tail) ← parse fuel rest | none
+        some (.ite a b c, tail)
+      | _, _ => none
+    | _ => none
+
+def render : Term → String
+  | .x => "x"
+  | .y => "y"
+  | .word n => "lit(" ++ toString n ++ ")"
+  | .bool b => if b then "1" else "0"
+  | t@(.add a b) | t@(.mul a b) | t@(.eq a b) | t@(.lt a b) | t@(.bind a b) =>
+    let name := match t with
+      | .add .. => "add" | .mul .. => "mul" | .eq .. => "eqw" | .lt .. => "ltw" | _ => "let"
+    name ++ "(" ++ render a ++ "," ++ render b ++ ")"
+  | .ite c a b => "ite(" ++ render c ++ "," ++ render a ++ "," ++ render b ++ ")"
+  | .localRef n => "var(" ++ toString n ++ ")"
+  | .call n a b => "call(" ++ toString n ++ "," ++ render a ++ "," ++ render b ++ ")"
+
+def signature (name : String) : String := "def " ++ name ++ "(x,y) = "
+
+def parseLine (name line : String) : Option Term := do
+  let [ "", body ] := line.splitOn (signature name) | none
+  let ts ← (tokens body).mapM lex
+  let (term, []) ← parse 128 ts | none
+  if render term == body then some term else none
+
+def parseHelpers (index : Nat) : List String → Option (List Term)
+  | [] => some []
+  | line :: rest => do
+    let term ← parseLine ("f" ++ toString index) line
+    let terms ← parseHelpers (index + 1) rest
+    some (term :: terms)
+
+def parseProgram (source : String) : Option Program := do
+  if source.length > 16384 then none else
+    let "" :: main :: helpers := (source.splitOn "\n").reverse | none
+    if helpers.length > 32 then none else
+      let entry ← parseLine "calc" main
+      let helpers ← parseHelpers 0 helpers.reverse
+      some ⟨helpers, entry⟩
+
+def reconstruct (source : String) : Option Expr := do
+  let p ← parseProgram source
+  lowerProgram p
+
+theorem accepted_program_executes (source : String) (e : Expr) (x y : Nat)
+    (h : reconstruct source = some e) :
+    ∃ p, parseProgram source = some p ∧
+      run x y (compile e) [] = (denoteProgram p x y).map (fun n => [n]) := by
+  cases hp : parseProgram source with
+  | none => simp [reconstruct, hp] at h
+  | some p => exact ⟨p, rfl, lowered_program_executes p x y e (by simpa [reconstruct, hp] using h)⟩
+
+end Canonical.Scope

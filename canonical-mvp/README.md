@@ -51,3 +51,28 @@ Lean models in the [evidence ledger](examples/generated/PROOFS.md).
 [Generated examples](examples/generated/README.md) include sources,
 executable binaries, hex and independently calculated expected outputs.
 Release gates and open obligations are tracked in [release status](RELEASE_STATUS.md).
+
+
+## v0.6 development slice
+
+The ProofScript adapter accepts sequential helper definitions
+`def f0(x,y) = ...`, `def f1(x,y) = ...`, followed by `def calc(x,y) = ...`.
+A call `call(0,a,b)` passes two word operands to `f0`. Helper bodies can
+reference only earlier helpers, so self-calls, forward calls and cycles
+are rejected. Return types are inferred. All definitions are checked,
+including unused ones.
+
+`let(value,body)` creates an immutable lexical binding. In its body,
+`var(0)` refers to that binding, `var(1)` to the next outer binding, and
+so on. Arguments `x,y` refer to the current function's parameters. A
+binding's scope excludes its initializer. Ill-typed and out-of-scope
+references are rejected before reduction. The adapter limits inputs to
+32 helpers, a source parse depth of 128, and normalized expressions with
+at most 512 nodes and depth 64.
+
+[Scope.lean](Canonical/Scope.lean) proves substitution and the
+correspondence between source evaluation with lexical environments and
+normalized lowering. Normalization is sound for this pure, total slice.
+Native outputs and the shared Wasm backend receive the normalized IR;
+the module still has one exported function at index 0. Dedicated Wasm
+local slots and separate function call frames remain open.

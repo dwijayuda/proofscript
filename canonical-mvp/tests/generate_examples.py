@@ -19,9 +19,10 @@ EXAMPLES = {
     "literal": lambda x,y: 4294967295,
 }
 
-BRANCH_EXAMPLES = {
+EXTENDED_EXAMPLES = {
     "unsigned-select": lambda x,y: (0 if x == 0 else y - 1) if x < y else (2*x) % 2**32,
     "boolean-result": lambda x,y: int(x < y or (x > y and 2147483647 < y)),
+    "scoped-score": lambda x,y: (y + max(y,(3*x+y)%2**32)) % 2**32,
 }
 
 
@@ -32,7 +33,7 @@ def generate(name, model, out):
     source = ROOT / "examples" / (name + ".ps")
     run(EXE, "build", source, out)
     cases = list(BOUNDARY_CASES)
-    if name in BRANCH_EXAMPLES:
+    if name in EXTENDED_EXAMPLES:
         (out/"source.ps").write_bytes(source.read_bytes())
         cases += [(0,1),(2,1),(1,1),(2**31-1,2**31),(2**32-1,2**31)]
         rng = random.Random(42)
@@ -54,7 +55,7 @@ def generate(name, model, out):
     (out/"comparison.json").write_text(json.dumps(report,indent=2)+"\n")
     # Test the actual generated source and Wasm for all three examples.
     run("lake","env","lean",out/"Calc.lean")
-    if name in BRANCH_EXAMPLES:
+    if name in EXTENDED_EXAMPLES:
         # Lean evaluates the actual emitted definition against the same oracle.
         with tempfile.TemporaryDirectory() as tmp:
             checked = pathlib.Path(tmp)/"Checked.lean"
@@ -120,7 +121,7 @@ def main():
         assert audit == audit_path.read_bytes(), "proof audit snapshot mismatch"
     else:
         audit_path.write_bytes(audit)
-    for name, model in (EXAMPLES | BRANCH_EXAMPLES).items():
+    for name, model in (EXAMPLES | EXTENDED_EXAMPLES).items():
         committed=ROOT/"examples"/"generated"/name
         with tempfile.TemporaryDirectory() as tmp:
             fresh=pathlib.Path(tmp)/name

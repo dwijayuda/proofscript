@@ -1,11 +1,14 @@
 import Canonical.Binary
 import Canonical.MoreTargets
+import Canonical.Scope
 
 open Canonical
 
 def readExpr (target : Target) (path : String) : IO Expr := do
   let s ← IO.FS.readFile path
-  match reconstruct target s with
+  let parsed := if let .ps := target then reconstruct target s <|> Scope.reconstruct s
+    else reconstruct target s
+  match parsed with
   | some e => return e
   | none => throw (IO.userError ("unsupported/noncanonical source: " ++ path))
 
