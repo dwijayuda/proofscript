@@ -1,0 +1,3 @@
+'extractedCorrect' depends on axioms: [propext]
+extractedCorrect :
+  scaled = Canonical.Extract.wordModel ((Canonical.Expr.x.mul (Canonical.Expr.lit 17)).add Canonical.Expr.y)

@@ -12,11 +12,12 @@ These snapshots are committed so you can inspect them without installing Lean or
 | [scoped-score](scoped-score/comparison.json) | y + max(y, (3x + y) mod 2³²), with nested bindings and helper calls | 73 | 140 |
 | [pair-search](pair-search/comparison.json) | Last index of 42 in [x,y], or 2³² − 1 when absent | 167 | 0 |
 | [bounded-sum](bounded-sum/comparison.json) | Sum the two cells with zero fallback for two out-of-bounds indices | 225 | 49 |
+| [lean-scaled](lean-scaled/comparison.json) | 17x + y extracted from an elaborated Lean definition | 49 | 721 |
 
 Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.
 
 
-The conditional, scoped and bounded snapshots include the exact input `source.ps`. Each
+The conditional, scoped, bounded and extracted snapshots include the exact input `source.ps`. Each
 report gives the Wasm hex, input/output cases and exact identity comparisons.
 The conditional examples each include 10 boundary cases and 32 seeded random
 cases. The ordinary Lean elaborator and evaluator check each conditional
@@ -26,3 +27,5 @@ Reproduce with `lake build` and `python3 tests/generate_examples.py` from
 `canonical-mvp/`. Use `--check` to compare committed snapshots and
 `python3 tests/inspect_examples.py` to exercise the Lean module decoder
 and the separate real-engine trap test.
+
+The extracted example includes its [Lean input and proof command](lean-scaled/Extraction.lean) and the [kernel proof statement and audit](lean-scaled/extraction-proof.txt).

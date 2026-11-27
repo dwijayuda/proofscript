@@ -9,8 +9,8 @@ typed conditionals and a structured instruction decoder. See the
 |---|---|
 | v0.5 typed expressions and structured branches | Implemented for the two-word scalar ABI and all nine restricted adapters. Lean checks typing consequences, continuation-preserving lowering and instruction decoding. Native and Wasm engines exercise concrete examples separately. [GitHub Actions passed for commit 404f4dd](https://github.com/dwijayuda/proofscript/actions/runs/46063416491). |
 | v0.6 immutable locals and functions | Lexical bindings and an acyclic, typed helper graph are implemented and proved for pure normalization. Separate Wasm function indices, local slots and native helper preservation are open. [GitHub Actions passed for commit 4a8be32](https://github.com/dwijayuda/proofscript/actions/runs/46064103700). |
-| v0.7 bounded arrays and loops | Two immutable scalar cells and statically bounded unrolling have checked source-model preservation. Linear memory, trapping accesses and non-unrolled loops remain open. |
-| v0.8 Lean extraction | Requires kernel-elaborated executable terms, dependency checking and a theorem relating accepted computational terms to the canonical IR. |
+| v0.7 bounded arrays and loops | Two immutable scalar cells and statically bounded unrolling have checked source-model preservation. Linear memory, trapping accesses and non-unrolled loops remain open. [GitHub Actions passed for commit 0f8ce42](https://github.com/dwijayuda/proofscript/actions/runs/46064469920). |
+| v0.8 Lean extraction | Kernel-elaborated UInt32 arithmetic and lets have per-definition kernel-checked equality, a general IR semantic bridge and explicit dependency checks. Extraction of branches, helper calls and wider Lean fragments remains open. |
 | v0.9 artifact certificates | Requires deterministic certificates that bind actual artifact bytes, proof dependencies and the exact semantic and toolchain scope. |
 | v1.0 scoped certification | Requires complete text round-trips, independent source semantic binding, extraction correctness and execution preservation through full module framing against an identified mechanized Wasm semantics. |
 

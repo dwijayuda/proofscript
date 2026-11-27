@@ -1,5 +1,6 @@
 """Executable evidence, not a formal semantic correspondence proof."""
 import importlib.util
+import json
 import pathlib
 import random
 import subprocess
@@ -86,6 +87,33 @@ with tempfile.TemporaryDirectory() as tmp:
         value = run(str(exe), "inspect", str(dest/"reference.wasm"), str(2**32-1), "0",
                     capture_output=True)
         assert int(value.stdout) == (2**32-1+count) % 2**32
+    # Each rejected kernel term must fail before writing a ProofScript artifact.
+    for decls, error in [
+        ("opaque f : UInt32 → UInt32 → UInt32 := fun x y => x",
+         "requires a transparent definition"),
+        ("opaque hidden : UInt32 := 9\ndef f (x y : UInt32) := x + hidden",
+         "unsupported Lean kernel term"),
+        ("axiom hidden : UInt32\ndef f (x y : UInt32) := x + hidden",
+         "unapproved axiom dependencies"),
+        ("noncomputable def f (x y : UInt32) := x + y",
+         "requires a computable definition"),
+        ("def f (x y : UInt32) := x - y",
+         "unsupported Lean operation"),
+        ("def f (x y : UInt32) : UInt32 := 4294967296",
+         "literal outside the range"),
+        ("def f (x y : Nat) : Nat := x",
+         "expected UInt32"),
+        ("def f (x y : UInt32) : UInt32 := by sorry",
+         "unapproved axiom dependencies"),
+    ]:
+        program = out/"Reject.lean"
+        result_path = out/"reject.ps"
+        program.write_text("import Canonical.Extract\n" + decls +
+                           "\n#proofscript_extract f as rejected to " +
+                           json.dumps(str(result_path)) + "\n")
+        result = subprocess.run(["lake", "env", "lean", str(program)], cwd=root,
+                                text=True, capture_output=True)
+        assert result.returncode != 0 and error in result.stdout and not result_path.exists(), result.stdout
     spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -95,7 +123,6 @@ with tempfile.TemporaryDirectory() as tmp:
     expected = [(2*x+y)%2**32 for x,y in cases]
     assert [module.calc(x,y) for x,y in cases] == expected
     # Execute actual JS and actual Wasm binary in Node.
-    import json
     (out/"check.mjs").write_text("""
 import {calc} from './calc.mjs';
 import {readFileSync} from 'node:fs';
@@ -120,4 +147,4 @@ for (let i=0;i<cases.length;i++) {
     edgeout = out/"edge"
     run(str(exe),"build",str(edge),str(edgeout))
     run("node","-e","const fs=require('fs'); WebAssembly.instantiate(fs.readFileSync(process.argv[1])).then(({instance})=>{if((instance.exports.calc(0,0)>>>0)!==4294967295)process.exit(1)})",str(edgeout/"reference.wasm"))
-    print("PASS: four reconstructions, byte identity, negative tests, native Python/JS/Rust and Wasm (131 inputs), high-bit literal")
+    print("PASS: four reconstructions, byte identity, negative source/type/scope/loop/extraction checks, native Python/JS/Rust and Wasm (131 inputs), high-bit literal")

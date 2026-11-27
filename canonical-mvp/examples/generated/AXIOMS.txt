@@ -1,4 +1,4 @@
-Checked 348 named project theorems.
+Checked 350 named project theorems.
 Canonical.ConditionalSyntax.mk.inj | none
 Canonical.ConditionalSyntax.mk.injEq | propext
 Canonical.ConditionalSyntax.mk.sizeOf_spec | none
@@ -25,6 +25,8 @@ Canonical.Expr.mul.injEq | propext
 Canonical.Expr.mul.sizeOf_spec | none
 Canonical.Expr.x.sizeOf_spec | none
 Canonical.Expr.y.sizeOf_spec | none
+Canonical.Extract.definition_correct | Quot.sound, propext
+Canonical.Extract.wordModel_correct | Quot.sound, propext
 Canonical.Instr.add.sizeOf_spec | none
 Canonical.Instr.branch.inj | none
 Canonical.Instr.branch.injEq | propext

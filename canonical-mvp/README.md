@@ -98,3 +98,27 @@ iteration. The existing scope and stack theorems apply to the result.
 The generated examples include [last-match search](examples/generated/pair-search)
 and [bounded aggregation](examples/generated/bounded-sum). Dynamic linear
 memory, traps on out-of-bounds access and Wasm loop instructions remain open.
+
+
+## v0.8 development slice
+
+`import Canonical.Extract` adds a Lean command that reads a definition's
+kernel-elaborated body. It accepts transparent, computable, safe
+definitions of type `UInt32 → UInt32 → UInt32` using the parameters,
+in-range literals, UInt32 addition and multiplication, and typed
+UInt32 let bindings. The recognized built-ins use the pinned upstream
+instances. Opaque and noncomputable definitions, other operations and
+unapproved axiom dependencies are rejected.
+
+```lean
+#proofscript_extract scaled as extractedCorrect to "scaled.ps"
+```
+
+The command checks a theorem equating the original definition to the
+word model of the actual IR before emitting `.ps`. The
+`Extract.definition_correct` theorem relates that equality to
+canonical IR evaluation for every pair of UInt32 inputs. The permitted
+upstream dependency for this extraction slice is `propext`.
+See the [checked extraction example](examples/generated/lean-scaled).
+Branch extraction, helper dependency unfolding and Lean/Wasm engine
+runtime correspondence remain open.

@@ -25,18 +25,36 @@ EXTENDED_EXAMPLES = {
     "scoped-score": lambda x,y: (y + max(y,(3*x+y)%2**32)) % 2**32,
     "pair-search": lambda x,y: 1 if y == 42 else (0 if x == 42 else 2**32-1),
     "bounded-sum": lambda x,y: (x+y) % 2**32,
+    "lean-scaled": lambda x,y: (17*x+y) % 2**32,
 }
 
 
 def run(*args):
     subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
 
+def extract_lean(out):
+    out.mkdir()
+    original = (ROOT/"examples"/"LeanScaled.lean").read_text()
+    command = "#proofscript_extract scaled as extractedCorrect"
+    proof = "\n#print axioms extractedCorrect\n#check extractedCorrect\n"
+    (out/"Extraction.lean").write_text(original + "\n" + command + "\n" + proof)
+    source = out/"source.ps"
+    with tempfile.TemporaryDirectory() as tmp:
+        driver = pathlib.Path(tmp)/"Extract.lean"
+        driver.write_text(original + "\n" + command + " to " + json.dumps(str(source)) + "\n" + proof)
+        evidence = subprocess.check_output(["lake", "env", "lean", str(driver)], cwd=ROOT)
+    assert b"'extractedCorrect' depends on axioms: [propext]" in evidence
+    (out/"extraction-proof.txt").write_bytes(evidence)
+    return source
+
+
 def generate(name, model, out):
-    source = ROOT / "examples" / (name + ".ps")
+    source = extract_lean(out) if name == "lean-scaled" else ROOT/"examples"/(name + ".ps")
     run(EXE, "build", source, out)
     cases = list(BOUNDARY_CASES)
     if name in EXTENDED_EXAMPLES:
-        (out/"source.ps").write_bytes(source.read_bytes())
+        if source != out/"source.ps":
+            (out/"source.ps").write_bytes(source.read_bytes())
         cases += [(0,1),(2,1),(1,1),(2**31-1,2**31),(2**32-1,2**31)]
         rng = random.Random(42)
         cases += [(rng.randrange(2**32),rng.randrange(2**32)) for _ in range(32)]
