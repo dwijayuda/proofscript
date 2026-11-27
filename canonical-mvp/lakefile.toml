@@ -1,0 +1,10 @@
+name = "canonical_mvp"
+version = "0.1.0"
+defaultTargets = ["Canonical", "canonical"]
+
+[[lean_lib]]
+name = "Canonical"
+
+[[lean_exe]]
+name = "canonical"
+root = "Main"

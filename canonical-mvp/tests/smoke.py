@@ -1,0 +1,69 @@
+"""Executable evidence, not a formal semantic correspondence proof."""
+import importlib.util
+import pathlib
+import random
+import subprocess
+import tempfile
+
+root = pathlib.Path(__file__).resolve().parents[1]
+ref = root / "examples/calc.ps"
+
+def run(*args, **kw):
+    return subprocess.run(args, cwd=root, check=True, text=True, **kw)
+
+with tempfile.TemporaryDirectory() as tmp:
+    out = pathlib.Path(tmp)
+    exe = root / ".lake/build/bin/canonical"
+    run(str(exe), "build", str(ref), str(out))
+    reference = (out / "reference.wasm").read_bytes()
+    for target, filename in [("lean","Calc.lean"),("rust","calc.rs"),("python","calc.py"),("js","calc.mjs")]:
+        candidate = out / (target + ".wasm")
+        run(str(exe), "verify", target, str(out/filename), str(ref), str(candidate))
+        assert candidate.read_bytes() == reference
+    # Check generated Lean source with the real Lean elaborator.
+    run("lake", "env", "lean", str(out/"Calc.lean"))
+    # Mutations: changed expression, altered helper, suffix, malformed syntax.
+    original = (out/"calc.py").read_text()
+    for text in [original.replace("lit(2)", "lit(3)"),
+                 original.replace("a+b", "a-b"),
+                 original + "# extra\n", original.replace("lit(2)", "lit(4294967296)")]:
+        bad = out/"bad.py"
+        bad.write_text(text)
+        witness = out/"bad.wasm"
+        result = subprocess.run([str(exe),"verify","python",str(bad),str(ref),str(witness)],cwd=root)
+        assert result.returncode != 0 and not witness.exists()
+    spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rng = random.Random(42)
+    cases = [(0,0),(4294967295,10),(4294967295,4294967295)]
+    cases += [(rng.randrange(2**32),rng.randrange(2**32)) for _ in range(128)]
+    expected = [(2*x+y)%2**32 for x,y in cases]
+    assert [module.calc(x,y) for x,y in cases] == expected
+    # Execute actual JS and actual Wasm binary in Node.
+    import json
+    (out/"check.mjs").write_text("""
+import {calc} from './calc.mjs';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {instance} = await WebAssembly.instantiate(readFileSync(new URL('./reference.wasm',import.meta.url)));
+const cases = """+json.dumps(cases)+""";
+const expected = """+json.dumps(expected)+""";
+for (let i=0;i<cases.length;i++) {
+  assert.equal(calc(...cases[i]), expected[i]);
+  assert.equal(instance.exports.calc(...cases[i]) >>> 0, expected[i]);
+}
+""")
+    run("node", str(out/"check.mjs"))
+    # Compile generated Rust as ordinary Rust and execute the same cases.
+    (out/"runner.rs").write_text('mod calc;\nfn main() {\n' +
+        '\n'.join(f'assert_eq!(calc::calc({x}u32,{y}u32),{v}u32);' for (x,y),v in zip(cases,expected)) + '\n}\n')
+    run("rustc", "--edition=2021", str(out/"runner.rs"), "-o", str(out/"runner"))
+    run(str(out/"runner"))
+    # Literal signed LEB boundary: all bits set.
+    edge = out/"edge.ps"
+    edge.write_text("def calc(x,y) = lit(4294967295)\n")
+    edgeout = out/"edge"
+    run(str(exe),"build",str(edge),str(edgeout))
+    run("node","-e","const fs=require('fs'); WebAssembly.instantiate(fs.readFileSync(process.argv[1])).then(({instance})=>{if((instance.exports.calc(0,0)>>>0)!==4294967295)process.exit(1)})",str(edgeout/"reference.wasm"))
+    print("PASS: four reconstructions, byte identity, negative tests, native Python/JS/Rust and Wasm (131 inputs), high-bit literal")
