@@ -105,7 +105,7 @@ def Target.ofString : String → Option Target
 def header : Target → String
   | .ps => "def calc(x,y) = "
   | .lean =>
-    "def lit (n : Nat) : Nat := n % 4294967296\ndef add (p : Nat × Nat) : Nat := (p.1 + p.2) % 4294967296\ndef mul (p : Nat × Nat) : Nat := (p.1 * p.2) % 4294967296\ndef calc (x y : Nat) : Nat := "
+    "def lit (n : Nat) : Nat := n % 4294967296\ndef add (p : Nat × Nat) : Nat := (p.1 + p.2) % 4294967296\ndef mul (p : Nat × Nat) : Nat := (p.1 * p.2) % 4294967296\ndef calculate (x y : Nat) : Nat := "
   | .rust =>
     "fn lit(n: u32) -> u32 { n }\nfn add(a: u32, b: u32) -> u32 { a.wrapping_add(b) }\nfn mul(a: u32, b: u32) -> u32 { a.wrapping_mul(b) }\npub fn calc(x: u32, y: u32) -> u32 {\n    "
   | .python =>
@@ -118,8 +118,15 @@ def footer : Target → String
   | .js => ";\n}\n"
   | _ => "\n"
 
+def renderLean : Expr → String
+  | .x => "x"
+  | .y => "y"
+  | .lit n => "lit (" ++ toString n ++ ")"
+  | .add a b => "add (" ++ renderLean a ++ ", " ++ renderLean b ++ ")"
+  | .mul a b => "mul (" ++ renderLean a ++ ", " ++ renderLean b ++ ")"
+
 def emit (t : Target) (e : Expr) : String :=
-  header t ++ render e ++ footer t
+  header t ++ (match t with | .lean => renderLean e | _ => render e) ++ footer t
 
 -- Read the actual code. The entire wrapper and canonical re-render must agree.
 -- No IR sidecar, comments or original expression is used by this parser.
