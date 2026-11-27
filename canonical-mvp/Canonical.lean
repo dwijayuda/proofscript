@@ -1,15 +1,6 @@
-import Lean
+import Canonical.Grammar
 
 namespace Canonical
-
-def modulus : Nat := 4294967296
-
-inductive Expr where
-  | x | y
-  | lit (n : Nat)
-  | add (a b : Expr)
-  | mul (a b : Expr)
-  deriving Repr, BEq, DecidableEq
 
 def eval (x y : Nat) : Expr → Nat
   | .x => x % modulus
@@ -68,27 +59,10 @@ def tokens (s : String) : List String :=
   let c := b.replace "," " , "
   (c.splitOn " ").filter (fun t => !t.isEmpty)
 
--- Fuel bounds parser recursion; unsupported or oversized input fails closed.
-def parseExpr : Nat → List String → Option (Expr × List String)
-  | 0, _ => none
-  | fuel + 1, ts =>
-    match ts with
-    | "x" :: rest => some (.x, rest)
-    | "y" :: rest => some (.y, rest)
-    | "lit" :: "(" :: n :: ")" :: rest => do
-      let v ← n.toNat?
-      if v < modulus then some (.lit v, rest) else none
-    | op :: "(" :: rest => do
-      if op != "add" && op != "mul" then none else
-        let (a, rest) ← parseExpr fuel rest
-        match rest with
-        | "," :: rest => do
-          let (b, rest) ← parseExpr fuel rest
-          match rest with
-          | ")" :: rest => some (if op == "add" then .add a b else .mul a b, rest)
-          | _ => none
-        | _ => none
-    | _ => none
+-- The actual text pipeline uses the typed, verified token grammar.
+def parseExpr (fuel : Nat) (ts : List String) : Option (Expr × List Token) := do
+  let typed ← ts.mapM lexToken
+  parseTokens fuel typed
 
 inductive Target where
   | ps | lean | rust | python | js

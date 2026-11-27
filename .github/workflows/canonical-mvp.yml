@@ -25,9 +25,11 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build and check theorem declarations
         run: |
-          if grep -nE '(^|[[:space:]])(sorry|admit)([[:space:]]|$)' Canonical.lean Main.lean Canonical/Semantics.lean; then exit 1; fi
+          if grep -nE '(^|[[:space:]])(sorry|admit)([[:space:]]|$)' Canonical.lean Main.lean Canonical/Semantics.lean Canonical/Grammar.lean Canonical/Binary.lean; then exit 1; fi
           lake build
       - name: Cross-language execution and canonical identity
         run: python3 tests/smoke.py
       - name: Check generated example snapshots
         run: python3 tests/generate_examples.py --check
+      - name: Independent canonical byte decoder
+        run: python3 tests/inspect_examples.py

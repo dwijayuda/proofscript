@@ -1,4 +1,4 @@
-import Canonical.Semantics
+import Canonical.Binary
 
 open Canonical
 
@@ -30,6 +30,16 @@ def main (args : List String) : IO UInt32 := do
     writeWasm out candidate
     IO.println "canonical IR match; Wasm emitted; target semantic bridge not certified"
     return 0
+  | ["inspect", source, xs, ys] =>
+    let some x := xs.toNat? | throw (IO.userError "invalid x")
+    let some y := ys.toNat? | throw (IO.userError "invalid y")
+    if x >= modulus || y >= modulus then throw (IO.userError "input outside UInt32")
+    let bytes ← IO.FS.readBinFile source
+    let some is := decodeModule (bytes.data.toList.map UInt8.toNat) |
+      throw (IO.userError "unsupported/malformed canonical Wasm")
+    match run x y is [] with
+    | some [v] => IO.println v; return 0
+    | _ => throw (IO.userError "invalid stack result")
   | _ =>
-    IO.eprintln "usage: canonical build SOURCE.ps OUTDIR | canonical verify TARGET SOURCE REFERENCE.ps OUT.wasm"
+    IO.eprintln "usage: canonical build SOURCE.ps OUTDIR | canonical verify TARGET SOURCE REFERENCE.ps OUT.wasm | canonical inspect FILE.wasm X Y"
     return 2
