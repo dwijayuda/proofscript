@@ -1,6 +1,8 @@
 name: Canonical Lean MVP
 on:
   push:
+    branches: ['**']
+    tags: ['canonical-v1.0.0']
     paths:
       - 'canonical-mvp/**'
       - '.github/workflows/canonical-mvp.yml'
@@ -56,3 +58,26 @@ jobs:
         run: |
           elan toolchain install leanprover/lean4:v4.36.0
           elan run leanprover/lean4:v4.36.0 python3 talos-bridge/check.py --check
+  publish:
+    if: github.event_name == 'push' && github.repository == 'dwijayuda/proofscript' && github.ref == 'refs/tags/canonical-v1.0.0'
+    needs: [check, talos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the checked source and generated artifacts
+        run: |
+          git archive --format=zip --prefix=canonical-proofscript-v1.0.0/ \
+            --output "$RUNNER_TEMP/canonical-proofscript-v1.0.0.zip" HEAD \
+            LICENSE canonical-mvp docs/CANONICAL_LEAN_WASM_ARCHITECTURE.md docs/WASM_WITNESS_SOUNDNESS.md
+          unzip -tq "$RUNNER_TEMP/canonical-proofscript-v1.0.0.zip"
+      - name: Publish the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed -E "s@\]\(([a-zA-Z_][a-zA-Z0-9_./-]*)\)@](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/canonical-mvp/\1)@g" \
+            canonical-mvp/RELEASE_NOTES_V1.md > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "Canonical ProofScript v1.0.0" --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "$RUNNER_TEMP/canonical-proofscript-v1.0.0.zip#Source, Wasm and proof evidence"
