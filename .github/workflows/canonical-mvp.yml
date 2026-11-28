@@ -40,3 +40,17 @@ jobs:
         run: python3 tests/generate_examples.py --check
       - name: Independent canonical byte decoder
         run: python3 tests/inspect_examples.py
+  talos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: canonical-mvp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Talos proof toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check actual Wasm in independent semantics
+        run: elan run leanprover/lean4:v4.36.0 python3 talos-bridge/check.py --check
