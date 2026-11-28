@@ -1,5 +1,5 @@
 import Canonical.Binary
-import Canonical.MoreTargets
+import Canonical.NativePrimitives
 import Canonical.WasmSpec
 import Canonical.SourceProof
 import Canonical.ScopeText
@@ -104,7 +104,9 @@ elab "canonical_proof_ledger%" : term => do
     ``Certified.checked_extraction_executes,
     ``python_model_correct, ``rust_model_correct, ``js_model_correct,
     ``ts_model_correct, ``c_model_correct, ``go_model_correct, ``lua_model_correct,
-    ``php_word_model_correct, ``php_signed_bounds, ``php_signed_residue, ``optimize_correct]
+    ``php_word_model_correct, ``php_signed_bounds, ``php_signed_residue,
+    ``NativePrimitives.accepted_js_preserves, ``NativePrimitives.accepted_php_preserves,
+    ``NativePrimitives.signed_product_fits, ``NativePrimitives.low_mask, ``optimize_correct]
   let entries ← names.mapM fun name => do
     let axioms ← Lean.collectAxioms name
     unless axioms.all (fun a => a == `propext || a == `Classical.choice || a == `Quot.sound) do
@@ -121,7 +123,7 @@ def sourceFiles : List String :=
    "Canonical/Framing.lean", "Canonical/WasmSpec.lean", "Canonical/SourceProof.lean",
    "Canonical/Certificate.lean", "Canonical/ScopeText.lean", "Canonical/Frames.lean",
    "Canonical/FrameProof.lean", "Canonical/FrameCorrectness.lean",
-   "Canonical/MemorySpec.lean", "Canonical/Certified.lean"]
+   "Canonical/MemorySpec.lean", "Canonical/Certified.lean", "Canonical/NativePrimitives.lean"]
 
 def specificationFiles (root : System.FilePath) : IO Json := do
   let hashes ← sourceFiles.mapM fun path => do
@@ -181,6 +183,16 @@ def manifest (profile : Profile) (targetLabel : String)
       ("freshWasmMatch", toJson true), ("canonicalModuleDecode", toJson true),
       ("nativeRuntime", toJson "unmeasured by this command"),
       ("officialWasmCorrespondence", toJson "open")]),
+    ("obligations", Json.mkObj [
+      ("sourceBinding", toJson "actual accepted source and IR checked"),
+      ("sourceRoundTrip", toJson "Lean scalar text theorem"),
+      ("targetSemantics", toJson (match profile, target with
+        | .compatible, _ => "compatible profile records identity"
+        | _, .js | _, .php => "pinned integer helper models and compositional preservation"
+        | _, _ => "project-local target models")),
+      ("wasmSemantics", toJson "project-local scalar Wasm theorem"),
+      ("nativeConformance", toJson "runtime and host assumptions"),
+      ("artifactBinding", toJson "source, specification and Wasm bytes recomputed")]),
     ("assumptions", toJson [
       "Verifier built with the supplied specification and pinned Lean toolchain.",
       "The local SHA-256 implementation and input file reads are trusted.",

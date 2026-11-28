@@ -1,4 +1,4 @@
-Checked 653 named project theorems.
+Checked 689 named project theorems.
 Canonical.ByteList.eq_1 | none
 Canonical.Certificate.Profile.compatible.sizeOf_spec | none
 Canonical.Certificate.Profile.model.sizeOf_spec | none
@@ -163,6 +163,42 @@ Canonical.MemorySpec.loads_just_stored_word | Classical.choice, Quot.sound, prop
 Canonical.MemorySpec.page_overflow_traps | propext
 Canonical.MemorySpec.store.eq_1 | none
 Canonical.MemorySpec.write_preserves_outside | Quot.sound, propext
+Canonical.NativePrimitives.Primitives.mk.inj | none
+Canonical.NativePrimitives.Primitives.mk.injEq | propext
+Canonical.NativePrimitives.Primitives.mk.sizeOf_spec | none
+Canonical.NativePrimitives.accepted_js_preserves | Quot.sound, propext
+Canonical.NativePrimitives.accepted_parses | Quot.sound, propext
+Canonical.NativePrimitives.accepted_php_preserves | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.evaluate.eq_1 | none
+Canonical.NativePrimitives.evaluate.eq_2 | none
+Canonical.NativePrimitives.evaluate.eq_3 | none
+Canonical.NativePrimitives.evaluate.eq_4 | none
+Canonical.NativePrimitives.evaluate.eq_5 | none
+Canonical.NativePrimitives.evaluate.eq_6 | none
+Canonical.NativePrimitives.evaluate.eq_7 | none
+Canonical.NativePrimitives.evaluate.eq_8 | none
+Canonical.NativePrimitives.evaluate.eq_9 | none
+Canonical.NativePrimitives.evaluate_correct | Quot.sound, propext
+Canonical.NativePrimitives.imulSigned.eq_1 | none
+Canonical.NativePrimitives.jsAdd.eq_1 | none
+Canonical.NativePrimitives.jsLiteral.eq_1 | none
+Canonical.NativePrimitives.jsMul.eq_1 | none
+Canonical.NativePrimitives.js_add | Quot.sound, propext
+Canonical.NativePrimitives.js_literal | Quot.sound, propext
+Canonical.NativePrimitives.js_mul | Quot.sound, propext
+Canonical.NativePrimitives.low_mask | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.numberInteger.eq_1 | none
+Canonical.NativePrimitives.phpAdd.eq_1 | Quot.sound, propext
+Canonical.NativePrimitives.phpLiteral.eq_1 | Quot.sound, propext
+Canonical.NativePrimitives.phpLong.eq_1 | none
+Canonical.NativePrimitives.phpMask.eq_1 | Quot.sound, propext
+Canonical.NativePrimitives.phpMul.eq_1 | Quot.sound, propext
+Canonical.NativePrimitives.php_add | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.php_literal | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.php_mul | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.signed_product_fits | Classical.choice, Quot.sound, propext
+Canonical.NativePrimitives.toUint32.eq_1 | none
+Canonical.NativePrimitives.unsigned_nat | none
 Canonical.Scope.Function.mk.inj | none
 Canonical.Scope.Function.mk.injEq | propext
 Canonical.Scope.Function.mk.sizeOf_spec | none

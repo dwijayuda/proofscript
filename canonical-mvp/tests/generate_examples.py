@@ -31,6 +31,7 @@ EXTENDED_EXAMPLES = {
     "optimized-calc": lambda x,y: (x+y) % 2**32,
     "packed-sort": lambda x,y: (min(x,y)+65536*max(x,y)) % 2**32,
     "budget-approval": lambda x,y: int(0 < x <= y),
+    "word-product": lambda x,y: x*y % 2**32,
 }
 
 
@@ -75,7 +76,7 @@ def run(*args):
 
 def extract_lean(out):
     out.mkdir()
-    original = (ROOT/"examples"/"LeanScaled.lean").read_text()
+    original = "import Canonical.Certified\n\n" + (ROOT/"examples"/"LeanScaled.lean").read_text()
     command = "#proofscript_extract scaled as extractedCorrect"
     proof = """
 def extractedIR : Canonical.Expr := .add (.mul .x (.lit 17)) .y
@@ -163,6 +164,33 @@ def check_attestation(out, profile, source, reference_wasm):
         wrong_profile = list(inputs)
         wrong_profile[0] = "certified"
         reject(wrong_profile, manifest)
+
+
+def check_word_primitives(source, out, scratch):
+    # Ordinary Number multiplication rounds; the integer-only PHP path
+    # promotes to float when invoked without signed32 operands.
+    run("node", "--input-type=module", "-e",
+        "import {pathToFileURL} from 'node:url';"
+        "const {calc}=await import(pathToFileURL(process.argv[1]));"
+        "const top=4294967295;"
+        "if(calc(top,top)!==1||(top*top>>>0)!==0)process.exit(1)",
+        out/"calc.mjs")
+    run("php", "-r",
+        "require $argv[1];$top=4294967295;"
+        "if(calc($top,$top)!==1||!is_float($top*$top))exit(1);",
+        out/"calc.php")
+    for target, filename, original, replacement in [
+        ("js", "calc.mjs", "Math.imul(a,b)", "(a*b)"),
+        ("php", "calc.php", "signed32($a)*signed32($b)", "$a*$b"),
+    ]:
+        text = (out/filename).read_text()
+        assert original in text
+        mutated = scratch/("tampered-" + filename)
+        mutated.write_text(text.replace(original, replacement))
+        dest = scratch/"tampered-word.wasm"
+        failure = subprocess.run([str(EXE), "verify", target, str(mutated), str(source), str(dest)],
+                                 cwd=ROOT, capture_output=True)
+        assert failure.returncode != 0 and not dest.exists()
 
 
 def generate(name, model, out):
@@ -289,6 +317,8 @@ def generate(name, model, out):
         luatest.write_text('assert(math.maxinteger == 9223372036854775807)\nlocal calc=dofile(arg[1])\n'+
             '\n'.join(f'assert(calc({x},{y}) == {v})' for (x,y),v in zip(cases,expected))+'\n')
         run("lua5.4",luatest,out/"calc.lua")
+        if name == "word-product":
+            check_word_primitives(source, out, scratch)
         # Independently mutate each new adapter's actual source body.
         for target,filename in TARGETS[4:]:
             original=(out/filename).read_text()

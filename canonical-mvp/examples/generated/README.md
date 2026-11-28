@@ -16,6 +16,7 @@ These snapshots are committed so you can inspect them without installing Lean or
 | [optimized-calc](optimized-calc/comparison.json) | x + y after eliminating neutral arithmetic | 42 | 49 |
 | [packed-sort](packed-sort/comparison.json) | Pack two sorted UInt16 values, with the smaller word in the low 16 bits | 70 | 2752519 |
 | [budget-approval](budget-approval/comparison.json) | Return 1 when the requested amount is positive and at most the available budget | 77 | 0 |
+| [word-product](word-product/comparison.json) | xy, including the maximum-word inputs that distinguish JavaScript floating multiplication and Zend overflow promotion | 42 | 294 |
 
 Each folder contains Calc.lean, calc.rs, calc.py, calc.mjs, calc.ts, calc.php, calc.c, calc.go, calc.lua, reference.wasm, nine candidate Wasm binaries and comparison.json. Each candidate is byte-identical to the reference in the committed snapshots; CI independently regenerates each file and tests the eight native languages and Wasm. Lean source is elaborated. Native compilers are used only for empirical checks, not canonical bytes.
 

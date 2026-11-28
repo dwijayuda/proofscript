@@ -16,6 +16,7 @@ an audit denominator, not a measure of language or specification coverage.
 | `decode_block_roundtrip`, `decode_stream_roundtrip` | The CLI's instruction decoder reconstructs valid encoded instructions, including nested branch arms and their delimiters. |
 | `decoded_compilation_correct` | Decoded instruction bytes execute to the IR result in the Lean model. |
 | `python_model_correct`, `rust_model_correct`, `js_model_correct` | Independent word or integer models of arithmetic, comparisons and branch selection agree with IR evaluation on the stated domain. |
+| `NativePrimitives.accepted_js_preserves`, `NativePrimitives.accepted_php_preserves` | Parsed scalar source preserves word evaluation under the separately defined integer primitive models. The proof checks binary64 exactness for word addition, ECMAScript coercions, signed Zend product range and low-word masking. |
 | `Scope.eval_substitute`, `Scope.lower_program_correct`, `Scope.accepted_program_executes` | Pure lexical bindings and acyclic helper calls normalize to the canonical IR. The source evaluator uses lexical value environments and earlier function closures. |
 | `Scope.runSteps_refines` | Every successful unrolling of a statically bounded loop agrees with the corresponding iteration of its source-model step function. |
 | `Extract.definition_correct` | A kernel proof equating a UInt32 definition to the word model of its extracted IR implies equality with the IR evaluator on all inputs. The extractor checks this equality before writing source. |

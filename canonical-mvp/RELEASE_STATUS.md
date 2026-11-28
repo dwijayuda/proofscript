@@ -8,7 +8,7 @@ below keep the project in prerelease.
 |---|---|---|
 | v0.5 typed scalar control | Word arithmetic, Boolean values, equality, unsigned comparison and lazy conditionals. All nine target templates and one deterministic Wasm backend. Lean proofs cover lowering and decoding. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46063416491) | Independent native-language semantics. |
 | v0.6 lexical scope | Immutable bindings and acyclic, sequential helpers with two word arguments and inferred result types. Lean proves normalization preserves evaluation with lexical and function environments. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064103700) | The framed Wasm profile assigns function indices in declaration order and allocates lexical local slots. Lean proves frame and call preservation and decoding of emitted modules under the stated bounds. Native adapters use the proved scalar projection. |
-| v0.7 bounded computation | Two immutable scalar cells with an explicit out-of-bounds fallback and literal-count loop unrolling up to 16 steps. Lean proves indexed selection and iteration refinement. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064469920) | The framed profile defines a private fixed one-page layout with two little-endian i32 cells and emits real stores, loads and guard traps. Lean proves the fixed cell round-trip and the out-of-range root access rule. Runtime `loop` instructions and arbitrary memory effects are outside this slice. |
+| v0.7 bounded computation | Two immutable scalar cells with explicit fallback or traps, and literal-count loop unrolling up to 16 steps. The framed profile emits a private one-page layout with two little-endian i32 cells, real stores, loads and guard traps. Lean proves indexed selection, iteration refinement, the fixed cell round-trip and the out-of-range root access rule. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46093779436) | Runtime `loop` instructions and arbitrary memory effects are outside this slice. |
 | v0.8 extraction | Transparent computable Lean definitions of type `UInt32 → UInt32 → UInt32`, literal words, addition, multiplication and typed lets. Each accepted definition gets a checked equality with the IR word model. The direct Wasm command checks a theorem for the exact emitted bytes before writing them. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46064898863) | Extract typed branches and independently checked helper dependencies. |
 | v0.9 attestations | Deterministic SHA-256 binding of actual reference and candidate source and Wasm, a specification bundle, ABI, Lean version and checked proof dependencies. Model, compatible and performance profiles state their claims separately. [CI](https://github.com/dwijayuda/proofscript/actions/runs/46065471768) | The verifier trusts the supplied specification/build pairing and external digest executable. Attestations are unsigned. |
 | v1.0 release gates | Lean proofs cover complete scalar text round-trips for the exact templates, strict frame and stack validation of emitted Wasm, and execution preservation in the independent project-local scalar Wasm instruction relation. The Lean extraction example ties a kernel equality to that byte-level model. | Scoped ProofScript text now has a complete round-trip proof within its declared limits. Connect claimed native subsets to independent language specifications. Relate the project-local Wasm model and the emitted module format to an independent mechanization of the WebAssembly standard. Close the function-frame and memory obligations above. |
@@ -32,6 +32,22 @@ length at most 16,384 characters. The proof models target accepted
 template operations. Native empirical execution assumes the usual
 toolchains, unsigned word inputs, and the stated PHP and Lua word sizes.
 The axiom ledger identifies ordinary Lean axioms used by each theorem.
+
+## ECMAScript and Zend integer primitives
+
+`Canonical.NativePrimitives` proves composition over all typed scalar
+expressions parsed from accepted JavaScript and PHP source. The ECMAScript
+model checks binary64 exactness for word addition and follows `Math.imul`,
+`ToUint32` and unsigned right shift. The Zend integer model proves that
+the signed-representative product fits inside a signed 64-bit long and
+that masking preserves its low 32 bits. The reference pins are
+[ECMA-262 `7cff4af`](https://github.com/tc39/ecma262/blob/7cff4afe1dd8ee44d877de8dd7e6853f71cf1fd1/spec.html)
+and [Zend `aa58018`](https://github.com/php/php-src/blob/aa58018e5a2d69f3c497aa22a085fc897b5c3df8/Zend/zend_operators.c)
+(`fast_long_add`, `ZEND_SIGNED_MULTIPLY_LONG`, `bitwise_and_function`).
+Both are manually modeled primitive subsets. Runtime conformance of the
+generated source remains an open native obligation. The `word-product`
+example exercises maximum operands and rejects mutated native sources
+that give different results under real runtimes.
 
 ## External semantics investigation
 

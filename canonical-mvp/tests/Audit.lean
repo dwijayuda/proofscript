@@ -1,5 +1,5 @@
 import Canonical.Binary
-import Canonical.MoreTargets
+import Canonical.NativePrimitives
 import Canonical.Scope
 import Canonical.Extract
 import Canonical.Certificate
@@ -17,7 +17,7 @@ run_cmd do
                    `Canonical.Binary, `Canonical.MoreTargets, `Canonical.Scope, `Canonical.Extract, `Canonical.Certificate,
                    `Canonical.Framing, `Canonical.WasmSpec, `Canonical.SourceProof, `Canonical.ScopeText,
                    `Canonical.Frames, `Canonical.FrameProof, `Canonical.FrameCorrectness,
-                   `Canonical.MemorySpec, `Canonical.Certified, `Main]
+                   `Canonical.MemorySpec, `Canonical.Certified, `Canonical.NativePrimitives, `Main]
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
   let declarations := env.constants.toList.filter fun (name, _) =>
     match env.getModuleIdxFor? name with
