@@ -2,6 +2,8 @@ import Canonical.Semantics
 
 namespace Canonical
 
+set_option maxHeartbeats 2000000
+
 -- Independent decoder for the canonical five-byte signed LEB32 fragment.
 -- Result is a word bit pattern, not a signed host integer.
 def decodePadded (a b c d e : Nat) : Option Nat :=
@@ -12,21 +14,31 @@ def decodePadded (a b c d e : Nat) : Option Nat :=
       2097152 * (d % 128) + 268435456 * (e % 16))
   else none
 
-def decodeOne : List Nat → Option (Instr × List Nat)
-  | 32 :: 0 :: rest => some (.x, rest)
-  | 32 :: 1 :: rest => some (.y, rest)
-  | 32 :: index :: rest => if 2 ≤ index ∧ index < 128 then some (.localGet index, rest) else none
-  | 33 :: index :: rest => if 2 ≤ index ∧ index < 128 then some (.localSet index, rest) else none
-  | 16 :: index :: rest => if index < 128 then some (.call index, rest) else none
-  | 65 :: a :: b :: c :: d :: e :: rest => do
+def decodeOne (bytes : List Nat) : Option (Instr × List Nat) := do
+  let opcode :: rest := bytes | none
+  if opcode = 32 then
+    let index :: tail := rest | none
+    if index = 0 then some (.x, tail)
+    else if index = 1 then some (.y, tail)
+    else if 2 ≤ index ∧ index < 128 then some (.localGet index, tail) else none
+  else if opcode = 33 then
+    let index :: tail := rest | none
+    if 2 ≤ index ∧ index < 128 then some (.localSet index, tail) else none
+  else if opcode = 16 then
+    let index :: tail := rest | none
+    if index < 128 then some (.call index, tail) else none
+  else if opcode = 65 then
+    let a :: b :: c :: d :: e :: tail := rest | none
     let n ← decodePadded a b c d e
-    some (.lit n, rest)
-  | 106 :: rest => some (.add, rest)
-  | 108 :: rest => some (.mul, rest)
-  | 70 :: rest => some (.eq, rest)
-  | 73 :: rest => some (.lt, rest)
-  | _ => none
+    some (.lit n, tail)
+  else if opcode = 106 then some (.add, rest)
+  else if opcode = 108 then some (.mul, rest)
+  else if opcode = 70 then some (.eq, rest)
+  else if opcode = 73 then some (.lt, rest)
+  else if opcode = 0 then some (.trap, rest)
+  else none
 
+set_option maxHeartbeats 1500000 in
 theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
     decodeOne (encodeInstr (.lit n) ++ rest) = some (.lit n, rest) := by
   have hn : n % modulus = n := Nat.mod_eq_of_lt h
@@ -54,9 +66,7 @@ theorem decode_literal (n : Nat) (h : n < modulus) (rest : List Nat) :
       simp [decodePadded, hs, ha, hb, hc, hd, hl, hu, h1, h2, h3, h4, he, hsum]
     · have hl : n / 268435456 < 8 := by omega
       simp [decodePadded, hs, ha, hb, hc, hd, hl, h1, h2, h3, h4, hm, hsum]
-  simp only [encodeInstr, sleb32, hn, hm, List.cons_append, List.nil_append, decodeOne]
-  rw [hp]
-  rfl
+  simp [encodeInstr, sleb32, hn, hm, decodeOne, hp]
 
 mutual
 def instrValid : Instr → Prop
@@ -64,6 +74,7 @@ def instrValid : Instr → Prop
   | .localGet index | .localSet index => 2 ≤ index ∧ index < 128
   | .call index => index < 128
   | .branch yes no => codeValid yes ∧ codeValid no
+  | .memoryCell _ body => codeValid body
   | _ => True
 termination_by i => sizeOf i
 decreasing_by all_goals simp_wf <;> omega
@@ -91,6 +102,25 @@ theorem compiled_valid (e : Expr) (h : validLiterals e) : codeValid (compile e) 
   | ite c a b ic ia ib =>
     simp [compile, codeValid_append, codeValid, instrValid, ic h.1, ia h.2.1, ib h.2.2]
 
+def stripBytes (expected bytes : List Nat) : Option (List Nat) :=
+  if bytes.take expected.length = expected then some (bytes.drop expected.length) else none
+
+theorem strip_bytes_prefix (expected bytes : List Nat) :
+    stripBytes expected (expected ++ bytes) = some bytes := by
+  simp [stripBytes, List.take_left, List.drop_left]
+
+def readCellHeader (input : List Nat) : Option (Bool × List Nat) :=
+  (stripBytes (cellHeader false) input).map (fun tail => (false, tail)) <|>
+    (stripBytes (cellHeader true) input).map (fun tail => (true, tail))
+
+theorem cell_header_roundtrip (second : Bool) (tail : List Nat) :
+    readCellHeader (cellHeader second ++ tail) = some (second, tail) := by
+  cases second
+  · simp [readCellHeader, strip_bytes_prefix]
+  · have unequal : stripBytes (cellHeader false) (cellHeader true ++ tail) = none := by
+      rfl
+    simp [readCellHeader, unequal, strip_bytes_prefix]
+
 -- The actual byte decoder identifies explicitly delimited instruction
 -- sequences. The recursively decoded arms must each reach their own marker.
 def decodeBlock (stop : Nat) : Nat → List Nat → Option (List Instr × List Nat)
@@ -98,6 +128,12 @@ def decodeBlock (stop : Nat) : Nat → List Nat → Option (List Instr × List N
   | _+1, [] => none
   | fuel+1, b :: bytes =>
     if b == stop then some ([], bytes)
+    else if b == 2 then do
+      let (second, body) ← readCellHeader bytes
+      let (cell, remainder) ← decodeBlock 54 fuel body
+      let tail ← stripBytes (memoryCellTail second) remainder
+      let (code, tail) ← decodeBlock stop fuel tail
+      some (.memoryCell second cell :: code, tail)
     else if b == 4 then do
       let 127 :: bytes := bytes | none
       let (yes, tail) ← decodeBlock 5 fuel bytes
@@ -112,8 +148,9 @@ def decodeBlock (stop : Nat) : Nat → List Nat → Option (List Instr × List N
 theorem encodeCode_cons (i : Instr) (is : List Instr) :
     encodeCode (i :: is) = encodeInstr i ++ encodeCode is := by simp [encodeCode]
 
+set_option maxHeartbeats 2000000 in
 theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List Nat)
-    (hs : stop = 5 ∨ stop = 11) (hf : (encodeCode is).length < fuel)
+    (hs : stop = 5 ∨ stop = 11 ∨ stop = 54) (hf : (encodeCode is).length < fuel)
     (hv : codeValid is) :
     decodeBlock stop fuel (encodeCode is ++ stop :: rest) = some (is, rest) := by
   induction fuel generalizing is stop rest with
@@ -128,21 +165,21 @@ theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List 
       have recurse (h : (encodeCode is).length < fuel) :=
         ih is stop rest hs h ht
       cases i with
-      | x | y | add | mul | eq | lt =>
+      | x | y | add | mul | eq | lt | trap =>
         have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
-        rcases hs with rfl | rfl <;>
+        rcases hs with rfl | rfl | rfl <;>
           simp [encodeInstr, decodeBlock, decodeOne, recurse h]
       | localGet index | localSet index =>
         have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
         have hi' : 2 ≤ index ∧ index < 128 := by simpa [instrValid] using hi
         have hn0 : index ≠ 0 := by omega
         have hn1 : index ≠ 1 := by omega
-        rcases hs with rfl | rfl <;>
+        rcases hs with rfl | rfl | rfl <;>
           simp [encodeInstr, decodeBlock, decodeOne, hi', hn0, hn1, recurse h]
       | call index =>
         have h : (encodeCode is).length < fuel := by simp [encodeInstr] at hf; omega
         have hi' : index < 128 := by simpa [instrValid] using hi
-        rcases hs with rfl | rfl <;>
+        rcases hs with rfl | rfl | rfl <;>
           simp [encodeInstr, decodeBlock, decodeOne, hi', recurse h]
       | lit n =>
         have h : (encodeCode is).length < fuel := by simp [encodeInstr, sleb32] at hf; omega
@@ -150,7 +187,7 @@ theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List 
         rw [List.append_assoc, encodeInstr]
         change decodeBlock stop (fuel + 1) (65 :: (sleb32 n ++ (encodeCode is ++ stop :: rest))) = _
         simp only [encodeInstr, List.cons_append] at hd
-        rcases hs with rfl | rfl <;>
+        rcases hs with rfl | rfl | rfl <;>
           simp [decodeBlock, hd, recurse h]
       | branch yes no =>
         have hvalid : codeValid yes ∧ codeValid no := by simpa [instrValid] using hi
@@ -161,9 +198,25 @@ theorem decode_block_roundtrip (is : List Instr) (stop fuel : Nat) (rest : List 
         have dy := ih yes 5
           (encodeCode no ++ 11 :: (encodeCode is ++ stop :: rest)) (.inl rfl) hy hvalid.1
         have dn := ih no 11
-          (encodeCode is ++ stop :: rest) (.inr rfl) hn hvalid.2
-        rcases hs with rfl | rfl <;>
+          (encodeCode is ++ stop :: rest) (.inr (.inl rfl)) hn hvalid.2
+        rcases hs with rfl | rfl | rfl <;>
           simp [encodeInstr, List.append_assoc, decodeBlock, dy, dn, recurse ht']
+
+      | memoryCell second body =>
+        have hvalid : codeValid body := by simpa [instrValid] using hi
+        have hsize : 1 ≤ (memoryCellTail second).length := by cases second <;> decide
+        have hbody : (encodeCode body).length < fuel := by
+          simp [encodeInstr] at hf
+          omega
+        have hrest : (encodeCode is).length < fuel := by
+          simp [encodeInstr] at hf
+          omega
+        have hread := ih body 54 (memoryCellTail second ++ (encodeCode is ++ stop :: rest))
+          (.inr (.inr rfl)) hbody hvalid
+        have htail := strip_bytes_prefix (memoryCellTail second) (encodeCode is ++ stop :: rest)
+        rcases hs with rfl | rfl | rfl <;>
+          simp [encodeInstr, List.append_assoc, decodeBlock, cell_header_roundtrip, hread, htail,
+            recurse hrest]
 
 def decodeUntilEnd (bytes : List Nat) : Option (List Instr) := do
   let (is, []) ← decodeBlock 11 (bytes.length + 1) bytes | none
@@ -172,7 +225,7 @@ def decodeUntilEnd (bytes : List Nat) : Option (List Instr) := do
 theorem decode_stream_roundtrip (is : List Instr) (h : codeValid is) :
     decodeUntilEnd (encodeCode is ++ [11]) = some is := by
   have hr := decode_block_roundtrip is 11 ((encodeCode is ++ [11]).length + 1) []
-    (.inr rfl) (by simp; omega) h
+    (.inr (.inl rfl)) (by simp; omega) h
   unfold decodeUntilEnd
   rw [hr]
   rfl
@@ -221,42 +274,47 @@ def decodeFramedModule (bytes : List Nat) : Option (List Instr) := do
 
 -- A branch arm starts at its own operand-stack boundary and must
 -- supply exactly one i32 result. Validate both arms before execution.
-def stackEffectWith (locals calls : Nat) : List Instr → Nat → Option Nat
+def stackEffectWith (locals calls : Nat) (memory : Bool) : List Instr → Nat → Option Nat
   | [], height => some height
   | .x :: rest, height | .y :: rest, height | .lit _ :: rest, height =>
-    stackEffectWith locals calls rest (height+1)
+    stackEffectWith locals calls memory rest (height+1)
   | .add :: rest, height+2 | .mul :: rest, height+2
-  | .eq :: rest, height+2 | .lt :: rest, height+2 => stackEffectWith locals calls rest (height+1)
+  | .eq :: rest, height+2 | .lt :: rest, height+2 => stackEffectWith locals calls memory rest (height+1)
   | .localGet index :: rest, height =>
-    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls rest (height+1) else none
+    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls memory rest (height+1) else none
   | .localSet index :: rest, height+1 =>
-    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls rest height else none
+    if 2 ≤ index ∧ index < locals+2 then stackEffectWith locals calls memory rest height else none
   | .call index :: rest, height+2 =>
-    if index < calls then stackEffectWith locals calls rest (height+1) else none
+    if index < calls then stackEffectWith locals calls memory rest (height+1) else none
   | .branch yes no :: rest, height+1 =>
-    if stackEffectWith locals calls yes 0 = some 1 ∧ stackEffectWith locals calls no 0 = some 1 then
-      stackEffectWith locals calls rest (height+1)
+    if stackEffectWith locals calls memory yes 0 = some 1 ∧ stackEffectWith locals calls memory no 0 = some 1 then
+      stackEffectWith locals calls memory rest (height+1)
     else none
+  | .memoryCell _ body :: rest, height =>
+    if memory ∧ stackEffectWith locals calls memory body 0 = some 1 then
+      stackEffectWith locals calls memory rest (height+1)
+    else none
+  | [.trap], _ => if memory then some 1 else none
   | _, _ => none
 termination_by code _ => sizeOf code
 decreasing_by all_goals simp_wf <;> omega
 
-theorem compiled_stack_effect_with (locals calls : Nat) (e : Expr) (tail : List Instr) (height : Nat) :
-    stackEffectWith locals calls (compile e ++ tail) height = stackEffectWith locals calls tail (height+1) := by
+theorem compiled_stack_effect_with (locals calls : Nat) (memory : Bool) (e : Expr) (tail : List Instr) (height : Nat) :
+    stackEffectWith locals calls memory (compile e ++ tail) height = stackEffectWith locals calls memory tail (height+1) := by
   induction e generalizing tail height with
   | x | y | lit _ | bool _ => simp [compile, stackEffectWith]
   | add a b ia ib | mul a b ia ib | eq a b ia ib | lt a b ia ib =>
     simp [compile, List.append_assoc, ia, ib, stackEffectWith, Nat.succ_eq_add_one]
   | ite c a b ic ia ib =>
-    have yes : stackEffectWith locals calls (compile a) 0 = some 1 := by simpa [stackEffectWith] using ia [] 0
-    have no : stackEffectWith locals calls (compile b) 0 = some 1 := by simpa [stackEffectWith] using ib [] 0
+    have yes : stackEffectWith locals calls memory (compile a) 0 = some 1 := by simpa [stackEffectWith] using ia [] 0
+    have no : stackEffectWith locals calls memory (compile b) 0 = some 1 := by simpa [stackEffectWith] using ib [] 0
     simp [compile, List.append_assoc, ic, stackEffectWith, yes, no]
 
-def stackEffect : List Instr → Nat → Option Nat := stackEffectWith 0 0
+def stackEffect : List Instr → Nat → Option Nat := stackEffectWith 0 0 false
 
 theorem compiled_stack_effect (e : Expr) (tail : List Instr) (height : Nat) :
     stackEffect (compile e ++ tail) height = stackEffect tail (height+1) :=
-  compiled_stack_effect_with 0 0 e tail height
+  compiled_stack_effect_with 0 0 false e tail height
 
 def decodeModule (bytes : List Nat) : Option (List Instr) := do
   let code ← decodeFramedModule bytes

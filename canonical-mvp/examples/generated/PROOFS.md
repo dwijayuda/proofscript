@@ -26,6 +26,8 @@ an audit denominator, not a measure of language or specification coverage.
 | `WasmSpec.extracted_definition_executes`, `WasmSpec.extracted_definition_result` | The Lean kernel equality for an extracted definition determines execution of its emitted bytes in that relation. |
 | `Scope.program_roundtrip`, `Scope.parsed_program_binds_text` | Complete round-trips for scoped source within the explicit depth, helper-count and source-length limits. |
 | `Frames.framed_bytes_preserve` | Scoped normalization, real function frames, lexical local slots and bounded unrolling agree under the validated byte-framing conditions. |
+| `MemorySpec.cell_preserves_word`, `Frames.checked_pair_traps` | The fixed little-endian cells preserve in-range i32 words, with an explicit trap for an out-of-range checked pair index. |
+| `Certified.checked_extraction_executes` | The direct Wasm command checks the bound and theorem before emitting bytes. |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 Two generated Lean examples have additional algorithm theorems. The
@@ -36,6 +38,6 @@ establishes the exact approval predicate for the emitted function.
 The executable module decoder checks exact framing and both operand-stack
 branches. The remaining release obligations include independent native
 language specification bridges, an official Wasm specification bridge,
-and semantics for linear-memory effects. The
+and a general semantics bridge for memory effects beyond the fixed scratch-cell templates. The
 [comparison reports](README.md) and runtime tests provide empirical
 evidence separately from these theorems.

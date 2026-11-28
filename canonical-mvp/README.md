@@ -101,8 +101,7 @@ The generated examples include [last-match search](examples/generated/pair-searc
 [packed two-element sorting](examples/generated/packed-sort), and
 [budget approval](examples/generated/budget-approval). The sorting and
 budget examples include Lean proofs for the emitted definitions.
-Dynamic linear
-memory, traps on out-of-bounds access and Wasm loop instructions remain open.
+The framed profile implements a private bounded memory layout and guard traps. Literal-count loops use verified unrolling.
 
 
 ## v0.8 development slice
@@ -201,3 +200,26 @@ round-trip within the source, helper-count and depth limits.
 frame execution preserves the lexical source semantics. Its byte-level
 theorem states explicit local, stack, instruction and section bounds.
 The examples include separately executable [framed modules](examples/generated/README.md).
+
+
+### Framed memory
+
+Each framed module has one private 64 KiB page with a fixed maximum of
+one page. The two little-endian 32-bit cells occupy byte offsets 0 and
+4. An in-range `pairAt` or `pairGet` evaluates just the selected value,
+stores it and immediately loads that cell. No raw address is exposed.
+`pairAt` takes a fallback expression for other UInt32 indices.
+`pairGet(index,first,second)` traps on every other index. The inspector
+returns status 3 for a decoded framed execution that traps and a
+different failure status for a rejected module.
+See [checked pair](examples/generated/checked-pair) and the
+[memory lemmas](Canonical/MemorySpec.lean).
+
+### Direct proof-carrying scalar Wasm
+
+Import `Canonical.Certified` in the pinned Lean environment and use
+`#proofscript_wasm scaled as scaledExecutes to "scaled.wasm"`. The command
+checks the original elaborated definition, infers a word result, checks the
+size bound and asks the kernel to verify a theorem about the exact emitted
+bytes before writing the file. The theorem uses the project-local scalar
+Wasm instruction semantics.

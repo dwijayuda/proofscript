@@ -3,7 +3,8 @@ import Canonical.MoreTargets
 import Canonical.WasmSpec
 import Canonical.SourceProof
 import Canonical.ScopeText
-import Canonical.FrameCorrectness
+import Canonical.MemorySpec
+import Canonical.Certified
 import Lean.Data.Json
 import Lean.Util.CollectAxioms
 
@@ -99,6 +100,8 @@ elab "canonical_proof_ledger%" : term => do
     ``compile_correct, ``decoded_compilation_correct, ``Scope.lower_program_correct, ``Scope.program_roundtrip,
     ``decode_module_roundtrip, ``decoded_bytes_roundtrip, ``WasmSpec.compiled_bytes_result,
     ``Frames.decoded_module_bytes, ``Frames.framed_bytes_preserve,
+    ``Frames.checked_pair_traps, ``MemorySpec.cell_preserves_word,
+    ``Certified.checked_extraction_executes,
     ``python_model_correct, ``rust_model_correct, ``js_model_correct,
     ``ts_model_correct, ``c_model_correct, ``go_model_correct, ``lua_model_correct,
     ``php_word_model_correct, ``php_signed_bounds, ``php_signed_residue, ``optimize_correct]
@@ -117,7 +120,8 @@ def sourceFiles : List String :=
    "Canonical/MoreTargets.lean", "Canonical/Scope.lean", "Canonical/Extract.lean",
    "Canonical/Framing.lean", "Canonical/WasmSpec.lean", "Canonical/SourceProof.lean",
    "Canonical/Certificate.lean", "Canonical/ScopeText.lean", "Canonical/Frames.lean",
-   "Canonical/FrameProof.lean", "Canonical/FrameCorrectness.lean"]
+   "Canonical/FrameProof.lean", "Canonical/FrameCorrectness.lean",
+   "Canonical/MemorySpec.lean", "Canonical/Certified.lean"]
 
 def specificationFiles (root : System.FilePath) : IO Json := do
   let hashes ← sourceFiles.mapM fun path => do

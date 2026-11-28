@@ -4,3 +4,8 @@ extractedCorrect :
 'checkedExecution' depends on axioms: [propext, Classical.choice, Quot.sound]
 checkedExecution (x y : UInt32) :
   Canonical.WasmSpec.ExecutesBytes (Canonical.wasmBytes extractedIR) x.toBitVec y.toBitVec (scaled x y).toBitVec
+'directExecution' depends on axioms: [propext, Classical.choice, Quot.sound]
+directExecution (x y : UInt32) :
+  Canonical.WasmSpec.ExecutesBytes
+    (Canonical.wasmBytes ((Canonical.Expr.x.mul (Canonical.Expr.lit 17)).add Canonical.Expr.y)) x.toBitVec y.toBitVec
+    (scaled x y).toBitVec

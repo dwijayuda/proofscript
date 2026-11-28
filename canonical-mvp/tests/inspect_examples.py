@@ -17,8 +17,12 @@ for directory in sorted((root/"examples/generated").iterdir()):
         file=directory/(name+".wasm")
         module_checks += 1
         for case in report["cases"]:
-            value=subprocess.check_output([str(exe),"inspect",str(file),str(case["x"]),str(case["y"])],text=True)
-            assert int(value)==case["expected"]
+            result = subprocess.run([str(exe),"inspect",str(file),str(case["x"]),str(case["y"])],
+                                    text=True, capture_output=True)
+            if case.get("trap"):
+                assert result.returncode == 3 and "canonical Wasm trapped" in result.stderr
+            else:
+                assert result.returncode == 0 and int(result.stdout) == case["expected"], result.stderr
             executions += 1
     data=(directory/"reference.wasm").read_bytes()
     with tempfile.TemporaryDirectory() as tmp:
@@ -103,3 +107,14 @@ with tempfile.TemporaryDirectory() as tmp:
             "if(WebAssembly.validate(b)!==(process.argv[2]==='true'))process.exit(1)",
             str(path), str(legal_wasm).lower()], check=True)
 print("PASS: framed decoder rejected self-calls and invalid local indices")
+
+with tempfile.TemporaryDirectory() as tmp:
+    original = (root/"examples/generated/checked-pair/reference.wasm").read_bytes()
+    page = bytes.fromhex("050401010101")
+    assert original.count(page) == 1
+    altered = pathlib.Path(tmp)/"memory-limit.wasm"
+    altered.write_bytes(original.replace(page, bytes.fromhex("050401010102")))
+    failure = subprocess.run([str(exe), "inspect", str(altered), "0", "0"],
+                             capture_output=True)
+    assert failure.returncode != 0 and failure.returncode != 3
+print("PASS: decoder rejected a noncanonical memory limit separately from a runtime trap")

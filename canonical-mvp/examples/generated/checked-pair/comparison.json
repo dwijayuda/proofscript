@@ -1,0 +1,60 @@
+{
+  "example": "checked-pair",
+  "source": "def calc(x,y) = pairGet(x,add(y,lit(1)),mul(y,lit(2)))",
+  "wasm_hex": "0061736d0100000001070160027f7f017f030201000504010101010708010463616c6300000a5b015900200041808080800046047f027f41808080800020014181808080006a3602004180808080002802000b05200041818080800046047f027f41848080800020014182808080006c3602004184808080002802000b05000b0b0b",
+  "wasm_bytes": 130,
+  "identity": {},
+  "cases": [
+    {
+      "x": 0,
+      "y": 0,
+      "expected": 1
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "expected": 0
+    },
+    {
+      "x": 0,
+      "y": 4294967295,
+      "expected": 0
+    },
+    {
+      "x": 1,
+      "y": 4294967295,
+      "expected": 4294967294
+    },
+    {
+      "x": 1,
+      "y": 65535,
+      "expected": 131070
+    },
+    {
+      "x": 0,
+      "y": 42,
+      "expected": 43
+    },
+    {
+      "x": 2,
+      "y": 42,
+      "trap": true
+    },
+    {
+      "x": 3,
+      "y": 42,
+      "trap": true
+    },
+    {
+      "x": 65536,
+      "y": 42,
+      "trap": true
+    },
+    {
+      "x": 4294967295,
+      "y": 42,
+      "trap": true
+    }
+  ],
+  "assurance": "framed ProofScript only, private little-endian i32 cells at 0 and 4"
+}

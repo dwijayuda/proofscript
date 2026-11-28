@@ -75,7 +75,7 @@ theorem decode_module_roundtrip (e : Expr) (he : validLiterals e)
     (hb : (functionBody e).length < modulus) (hp : (codePayload e).length < modulus) :
     decodeModule (wasm e) = some (compile e) := by
   have hs : stackEffect (compile e) 0 = some 1 := by
-    simpa [stackEffect, stackEffectWith] using compiled_stack_effect_with 0 0 e [] 0
+    simpa [stackEffect, stackEffectWith] using compiled_stack_effect_with 0 0 false e [] 0
   simp [decodeModule, decode_framed_module_roundtrip e he hb hp, hs]
 
 theorem framed_compilation_correct (e : Expr) (x y : Nat) (he : validLiterals e)
@@ -114,7 +114,7 @@ theorem padded_bytes (n : Nat) : ByteList (sleb32 n) := by
 mutual
 theorem instruction_bytes (i : Instr) (h : instrValid i) : ByteList (encodeInstr i) := by
   cases i with
-  | x | y | add | mul | eq | lt => simp [encodeInstr, bytes_cons, bytes_nil]
+  | x | y | add | mul | eq | lt | trap => simp [encodeInstr, bytes_cons, bytes_nil]
   | lit n => simp [encodeInstr, bytes_cons, padded_bytes]
   | localGet index | localSet index =>
     have hi : 2 ≤ index ∧ index < 128 := by simpa [instrValid] using h
@@ -129,8 +129,13 @@ theorem instruction_bytes (i : Instr) (h : instrValid i) : ByteList (encodeInstr
     have hy := instruction_list_bytes yes arms.1
     have hn := instruction_list_bytes no arms.2
     simp [encodeInstr, bytes_append, bytes_cons, bytes_nil, hy, hn]
+  | memoryCell second body =>
+    have hb : codeValid body := by simpa [instrValid] using h
+    have bodyBytes := instruction_list_bytes body hb
+    cases second <;> simp [encodeInstr, cellHeader, memoryCellTail, cellImmediate, bytes_append,
+      bytes_cons, bytes_nil, bodyBytes]
 termination_by sizeOf i
-decreasing_by all_goals (subst_vars; simp_wf; omega)
+decreasing_by all_goals (subst_vars; simp_wf <;> omega)
 
 theorem instruction_list_bytes (code : List Instr) (h : codeValid code) : ByteList (encodeCode code) := by
   cases code with
@@ -140,7 +145,7 @@ theorem instruction_list_bytes (code : List Instr) (h : codeValid code) : ByteLi
     have both : instrValid i ∧ codeValid is := by simpa [codeValid] using h
     exact (bytes_append _ _).2 ⟨instruction_bytes i both.1, instruction_list_bytes is both.2⟩
 termination_by sizeOf code
-decreasing_by all_goals (subst_vars; simp_wf; omega)
+decreasing_by all_goals (subst_vars; simp_wf <;> omega)
 end
 
 theorem module_bytes (e : Expr) (h : validLiterals e) : ByteList (wasm e) := by

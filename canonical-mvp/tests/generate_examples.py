@@ -96,11 +96,16 @@ theorem checkedExecution (x y : UInt32) :
 #print axioms checkedExecution
 #check checkedExecution
 """
-    (out/"Extraction.lean").write_text(original + "\n" + command + "\n" + proof)
+    direct = '#proofscript_wasm scaled as directExecution to '
+    direct_audit = "\n#print axioms directExecution\n#check directExecution\n"
+    (out/"Extraction.lean").write_text(
+        original + "\n" + command + "\n" + proof + direct + '"direct.wasm"' + direct_audit)
     source = out/"source.ps"
     with tempfile.TemporaryDirectory() as tmp:
         driver = pathlib.Path(tmp)/"Extract.lean"
-        driver.write_text(original + "\n" + command + " to " + json.dumps(str(source)) + "\n" + proof)
+        driver.write_text(
+            original + "\n" + command + " to " + json.dumps(str(source)) + "\n" + proof +
+            direct + json.dumps(str(out/"direct.wasm")) + direct_audit)
         result = subprocess.run(["lake", "env", "lean", str(driver)], cwd=ROOT,
                                 stdout=subprocess.PIPE)
         if result.returncode:
@@ -186,6 +191,8 @@ def generate(name, model, out):
         elif name == "budget-approval":
             cases += [(0,42), (42,0), (42,42), (43,42)]
     reference = (out/"reference.wasm").read_bytes()
+    if name == "lean-scaled":
+        assert (out/"direct.wasm").read_bytes() == reference
     for target, filename in TARGETS:
         run(EXE, "verify", target, out/filename, verifier_source, out/(target+".wasm"))
         assert (out/(target+".wasm")).read_bytes() == reference
@@ -291,6 +298,39 @@ def generate(name, model, out):
             assert result.returncode != 0 and not (scratch/"bad.wasm").exists()
 
 
+def generate_checked_pair(out):
+    out.mkdir()
+    source = ROOT/"examples"/"checked-pair.ps"
+    (out/"source.ps").write_bytes(source.read_bytes())
+    artifact = out/"reference.wasm"
+    run(EXE, "build-framed", source, artifact)
+    n = 2**32
+    cases = [{"x":x, "y":y, "expected": ((y+1) if x == 0 else 2*y) % n}
+             for x,y in [(0,0),(1,0),(0,n-1),(1,n-1),(1,65535),(0,42)]]
+    cases += [{"x":x, "y":42, "trap":True} for x in (2,3,65536,n-1)]
+    run("node", "-e", """
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const module = new WebAssembly.Module(fs.readFileSync(process.argv[1]));
+assert.deepEqual(WebAssembly.Module.exports(module), [{name:'calc',kind:'function'}]);
+const calc = new WebAssembly.Instance(module).exports.calc;
+for (const c of JSON.parse(process.argv[2])) {
+  if (c.trap) assert.throws(() => calc(c.x,c.y), WebAssembly.RuntimeError);
+  else assert.equal(calc(c.x,c.y)>>>0, c.expected);
+}
+""", artifact, json.dumps(cases))
+    report = {
+        "example": "checked-pair",
+        "source": source.read_text().strip(),
+        "wasm_hex": artifact.read_bytes().hex(),
+        "wasm_bytes": artifact.stat().st_size,
+        "identity": {},
+        "cases": cases,
+        "assurance": "framed ProofScript only, private little-endian i32 cells at 0 and 4",
+    }
+    (out/"comparison.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--check",action="store_true")
@@ -304,11 +344,14 @@ def main():
         assert audit == audit_path.read_bytes(), "proof audit snapshot mismatch"
     else:
         audit_path.write_bytes(audit)
-    for name, model in (EXAMPLES | EXTENDED_EXAMPLES).items():
+    for name, model in (EXAMPLES | EXTENDED_EXAMPLES | {"checked-pair": None}).items():
         committed=ROOT/"examples"/"generated"/name
         with tempfile.TemporaryDirectory() as tmp:
             fresh=pathlib.Path(tmp)/name
-            generate(name,model,fresh)
+            if model is None:
+                generate_checked_pair(fresh)
+            else:
+                generate(name,model,fresh)
             files={p.name:p.read_bytes() for p in fresh.iterdir() if p.is_file()}
             if args.check:
                 actual={p.name:p.read_bytes() for p in committed.iterdir() if p.is_file()}
@@ -319,7 +362,10 @@ def main():
                 committed.mkdir(parents=True,exist_ok=True)
                 for filename,data in files.items():
                     (committed/filename).write_bytes(data)
-        print(f"PASS {name}: canonical source snapshots, nine identical candidate Wasm files, native Rust/Python/JS/TS/PHP/C/Go/Lua and Wasm examples")
+        if model is None:
+            print(f"PASS {name}: framed module, in-range word results and out-of-bounds Wasm traps")
+        else:
+            print(f"PASS {name}: canonical source snapshots, nine identical candidate Wasm files, native Rust/Python/JS/TS/PHP/C/Go/Lua and Wasm examples")
 
 if __name__=="__main__":
     main()

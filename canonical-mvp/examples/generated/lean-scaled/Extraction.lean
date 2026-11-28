@@ -1,4 +1,4 @@
-import Canonical.WasmSpec
+import Canonical.Certified
 
 def scaled (x y : UInt32) : UInt32 :=
   let value := x * 17
@@ -23,3 +23,6 @@ theorem checkedExecution (x y : UInt32) :
 #check extractedCorrect
 #print axioms checkedExecution
 #check checkedExecution
+#proofscript_wasm scaled as directExecution to "direct.wasm"
+#print axioms directExecution
+#check directExecution

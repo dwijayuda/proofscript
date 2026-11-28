@@ -14,13 +14,13 @@ theorem read_section_roundtrip (id : Nat) (body rest : List Nat) (h : body.lengt
 
 theorem parse_body_roundtrip (position : Nat) (fn : FunctionBody)
     (hl : fn.locals ≤ 126) (hc : codeValid fn.code)
-    (hs : stackEffectWith fn.locals position fn.code 0 = some 1) :
+    (hs : stackEffectWith fn.locals position true fn.code 0 = some 1) :
     parseBody position (encodeBody fn) = some fn := by
   cases fn with
   | mk locals code =>
     change locals ≤ 126 at hl
     change codeValid code at hc
-    change stackEffectWith locals position code 0 = some 1 at hs
+    change stackEffectWith locals position true code 0 = some 1 at hs
     have he := decode_stream_roundtrip code hc
     by_cases hz : locals = 0
     · subst locals
@@ -34,7 +34,7 @@ def BodiesValid (position : Nat) : List FunctionBody → Prop
   | [] => True
   | fn :: rest =>
     fn.locals ≤ 126 ∧ codeValid fn.code ∧
-    stackEffectWith fn.locals position fn.code 0 = some 1 ∧
+    stackEffectWith fn.locals position true fn.code 0 = some 1 ∧
     (encodeBody fn).length < modulus ∧ BodiesValid (position+1) rest
 
 theorem read_bodies_roundtrip (fns : List FunctionBody) (position : Nat) (tail : List Nat)
@@ -68,7 +68,7 @@ private theorem map_type_indices (fns : List FunctionBody) :
 theorem decode_roundtrip (fns : List FunctionBody)
     (hn : 0 < fns.length) (hf : fns.length ≤ 33) (hv : BodiesValid 0 fns)
     (hb : (bodiesPayload fns).length < modulus) :
-    decode (encodeModule fns (fns.length-1)) = some fns := by
+    decode (encodeModule fns (fns.length-1) true) = some fns := by
   have hu : fns.length < 128 := by omega
   have hindex : fns.length-1 < 128 := by omega
   have hlen : fns.length < modulus := by unfold modulus; omega
@@ -78,9 +78,10 @@ theorem decode_roundtrip (fns : List FunctionBody)
   have hx : ([1,4,99,97,108,99,0,fns.length-1] : List Nat).length < modulus := by
     simp [modulus]
   have hp :
-      encodeModule fns (fns.length-1) = wasmMagic ++
+      encodeModule fns (fns.length-1) true = wasmMagic ++
         (wasmSection 1 wasmScalarType ++ (wasmSection 3 (typePayload fns) ++
-          (wasmSection 7 [1,4,99,97,108,99,0,fns.length-1] ++ wasmSection 10 (bodiesPayload fns)))) := by
+          (wasmSection 5 wasmMemoryType ++
+            (wasmSection 7 [1,4,99,97,108,99,0,fns.length-1] ++ wasmSection 10 (bodiesPayload fns))))) := by
     simp [encodeModule, typePayload, bodiesPayload, short_unsigned _ hindex, List.append_assoc,
       map_type_indices]
   have hfun := read_length_roundtrip fns.length (List.replicate fns.length 0) hlen
@@ -95,6 +96,7 @@ theorem decode_roundtrip (fns : List FunctionBody)
   simp only [List.append_nil, bodiesPayload] at last
   simp only [typePayload] at ht
   simp [read_section_roundtrip 1 _ _ ht', read_section_roundtrip 3 _ _ ht,
+    read_section_roundtrip 5 _ _ (show wasmMemoryType.length < modulus by decide),
     read_section_roundtrip 7 _ _ hx, last, typePayload, bodiesPayload, hfun, hcode, he, hn', hframes]
 
 private theorem sized_bytes (body : List Nat) (h : ByteList body) :
@@ -118,25 +120,25 @@ theorem sized_bodies_bytes (fns : List FunctionBody) (index : Nat) (hv : BodiesV
     exact (bytes_append _ _).2 ⟨sized_bytes (encodeBody fn) body, ih (index+1) validRest⟩
 
 theorem encoded_module_bytes (fns : List FunctionBody) (entry : Nat) (hv : BodiesValid 0 fns) :
-    ByteList (encodeModule fns entry) := by
+    ByteList (encodeModule fns entry true) := by
   have body := sized_bodies_bytes fns 0 hv
   have zeroes : ByteList (List.replicate fns.length 0) := by
     intro byte mem
     have eq : byte = 0 := List.eq_of_mem_replicate mem
     simp [eq]
-  simp [encodeModule, bytes_append, bytes_cons, bytes_nil, section_bytes, wasmMagic, wasmScalarType,
+  simp [encodeModule, bytes_append, bytes_cons, bytes_nil, section_bytes, wasmMagic, wasmScalarType, wasmMemoryType,
     unsigned, unsigned_bytes, map_type_indices, zeroes, body]
 
 theorem decoded_module_bytes (fns : List FunctionBody)
     (hn : 0 < fns.length) (hf : fns.length ≤ 33) (hv : BodiesValid 0 fns)
     (hb : (bodiesPayload fns).length < modulus) :
-    decode ((bytesOf (encodeModule fns (fns.length-1))).data.toList.map UInt8.toNat) = some fns := by
+    decode ((bytesOf (encodeModule fns (fns.length-1) true)).data.toList.map UInt8.toNat) = some fns := by
   have asBytes :
-      ((bytesOf (encodeModule fns (fns.length-1))).data.toList.map UInt8.toNat) =
-        encodeModule fns (fns.length-1) := by
+      ((bytesOf (encodeModule fns (fns.length-1) true)).data.toList.map UInt8.toNat) =
+        encodeModule fns (fns.length-1) true := by
     simp only [bytesOf, List.toList_toArray, List.map_map]
     calc
-      _ = (encodeModule fns (fns.length-1)).map id := by
+      _ = (encodeModule fns (fns.length-1) true).map id := by
         apply List.map_congr_left
         intro b h
         exact UInt8.toNat_ofNat_of_lt' (encoded_module_bytes fns (fns.length-1) hv b h)
@@ -153,8 +155,9 @@ theorem execute_append (x y : Nat) (calls : List (Nat → Nat → Option Nat))
     cases state with
     | mk locals stack =>
       cases i with
-      | x | y | lit _ | localGet _ =>
+      | x | y | lit _ | localGet _ | memoryCell _ _ =>
         simp [execute, ih, Option.bind_assoc]
+      | trap => simp [execute]
       | localSet _ | branch _ _ =>
         cases stack <;> simp [execute, ih, Option.bind_assoc] <;> split <;> simp only [Option.bind_assoc]
       | add | mul | eq | lt | call _ =>

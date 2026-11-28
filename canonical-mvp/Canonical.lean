@@ -19,6 +19,8 @@ inductive Instr where
   | x | y | lit (n : Nat) | add | mul | eq | lt
   | localGet (index : Nat) | localSet (index : Nat) | call (index : Nat)
   | branch (yes no : List Instr)
+  | memoryCell (second : Bool) (body : List Instr)
+  | trap
   deriving Repr
 
 def compile : Expr → List Instr
@@ -338,6 +340,18 @@ def sleb32 (n : Nat) : List Nat :=
    (n / 16384) % 128 + 128, (n / 2097152) % 128 + 128,
    if high >= 8 then high + 112 else high]
 
+def cellAddress (second : Bool) : Nat := if second then 4 else 0
+
+def cellImmediate (second : Bool) : List Nat :=
+  if second then [132,128,128,128,0] else [128,128,128,128,0]
+
+def cellHeader (second : Bool) : List Nat := [127,65] ++ cellImmediate second
+
+def memoryCellTail (second : Bool) : List Nat :=
+  [2,0,65] ++ cellImmediate second ++ [40,2,0,11]
+
+set_option maxHeartbeats 2000000
+
 mutual
 def encodeInstr : Instr → List Nat
   | .x => [32, 0]
@@ -351,6 +365,9 @@ def encodeInstr : Instr → List Nat
   | .localSet index => [33, index]
   | .call index => [16, index]
   | .branch yes no => [4,127] ++ encodeCode yes ++ [5] ++ encodeCode no ++ [11]
+  | .memoryCell second body =>
+      2 :: (cellHeader second ++ (encodeCode body ++ 54 :: memoryCellTail second))
+  | .trap => [0]
 termination_by i => sizeOf i
 decreasing_by all_goals simp_wf <;> omega
 
@@ -382,9 +399,12 @@ def encodeSized (payload : List Nat) : List Nat :=
 
 -- All functions use the same two-word signature and are ordered by source
 -- declaration. Only the entry index is exported.
-def encodeModule (functions : List FunctionBody) (entry : Nat) : List Nat :=
+def wasmMemoryType : List Nat := [1,1,1,1]
+
+def encodeModule (functions : List FunctionBody) (entry : Nat) (memory : Bool := false) : List Nat :=
   wasmMagic ++ wasmSection 1 wasmScalarType ++
   wasmSection 3 (unsigned functions.length ++ functions.map (fun _ => 0)) ++
+  (if memory then wasmSection 5 wasmMemoryType else []) ++
   wasmSection 7 ([1,4,99,97,108,99,0] ++ unsigned entry) ++
   wasmSection 10 (unsigned functions.length ++ functions.flatMap (encodeSized ∘ encodeBody))
 

@@ -1,8 +1,9 @@
 import Canonical.Binary
 import Canonical.MoreTargets
 import Canonical.Certificate
-import Canonical.FrameCorrectness
+import Canonical.MemorySpec
 import Canonical.ScopeText
+import Canonical.Certified
 
 open Canonical
 
@@ -50,16 +51,17 @@ def main (args : List String) : IO UInt32 := do
     if x >= modulus || y >= modulus then throw (IO.userError "input outside UInt32")
     let bytes ← IO.FS.readBinFile source
     let input := bytes.data.toList.map UInt8.toNat
-    let result := match decodeModule input with
-      | some code => do
-        let [v] ← run x y code [] | none
-        some v
-      | none => do
-        let functions ← Frames.decode input
-        Frames.runModule functions x y
-    match result with
-    | some v => IO.println v; return 0
-    | _ => throw (IO.userError "unsupported/malformed canonical Wasm or invalid execution")
+    match decodeModule input with
+    | some code =>
+      let some [value] := run x y code [] | throw (IO.userError "invalid scalar execution")
+      IO.println value
+      return 0
+    | none =>
+      let some functions := Frames.decode input |
+        throw (IO.userError "unsupported or malformed canonical Wasm")
+      match Frames.runModule functions x y with
+      | some value => IO.println value; return 0
+      | none => IO.eprintln "canonical Wasm trapped"; return 3
   | [command, profile, target, reference, candidate, referenceWasm, candidateWasm, specification, output] =>
     unless command == "attest" || command == "check-attestation" do
       throw (IO.userError "unknown command")

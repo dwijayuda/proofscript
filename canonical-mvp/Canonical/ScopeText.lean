@@ -47,7 +47,7 @@ theorem body_roundtrip (e : Term) (fuel : Nat) (rest : List Char)
       have hn := numeral_roundtrip n ',' ((render a).data ++ ',' :: ((render b).data ++ ')' :: rest)) rfl
       simp [render, String.toList, List.append_assoc, parseBody, parseBodyStep,
         parseAtom, take, consume, hn, ia f _ ha, ib f _ hb]
-  | ite c a b ic ia ib =>
+  | ite c a b ic ia ib | checkedPair c a b ic ia ib =>
     cases fuel with
     | zero => simp [depth] at hf
     | succ f =>

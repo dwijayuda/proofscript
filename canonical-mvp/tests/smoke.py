@@ -114,6 +114,13 @@ with tempfile.TemporaryDirectory() as tmp:
         result = subprocess.run(["lake", "env", "lean", str(program)], cwd=root,
                                 text=True, capture_output=True)
         assert result.returncode != 0 and error in result.stdout and not result_path.exists(), result.stdout
+    for body in ["pairGet(1,x,y)", "pairGet(x,1,y)", "pairGet(x,var(0),y)"]:
+        invalid = out/"ill-typed-memory.ps"
+        invalid.write_text(f"def calc(x,y) = {body}\n")
+        binary = out/"ill-typed-memory.wasm"
+        failure = subprocess.run([str(exe), "build-framed", str(invalid), str(binary)],
+                                 cwd=root, capture_output=True)
+        assert failure.returncode != 0 and not binary.exists()
     spec = importlib.util.spec_from_file_location("calc", out/"calc.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

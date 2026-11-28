@@ -33,7 +33,7 @@ def frameSyntax : Scope.Term → Prop
   | .x | .y | .word _ | .bool _ | .localRef _ => True
   | .add a b | .mul a b | .eq a b | .lt a b | .bind a b | .call _ a b =>
     frameSyntax a ∧ frameSyntax b
-  | .ite c a b => frameSyntax c ∧ frameSyntax a ∧ frameSyntax b
+  | .ite c a b | .checkedPair c a b => frameSyntax c ∧ frameSyntax a ∧ frameSyntax b
   | .readPair i a b f => frameSyntax i ∧ frameSyntax a ∧ frameSyntax b ∧ frameSyntax f
   | .boundedLoop n a b => n ≤ 16 ∧ frameSyntax a ∧ frameSyntax b
 
@@ -142,7 +142,7 @@ theorem compile_term_correct (t : Scope.Term) (calls : List (Nat → Nat → Opt
         obtain ⟨final, lenA, prefixA, runA⟩ :=
           ia d mid stack v syntaxOk.2.1 (by rwa [lenI]) ha
         exact ⟨final, lenA.trans lenI, prefixA.trans prefixI,
-          by simp [compileTerm, execute_append, execute, runI, runA, h0, bit, modulus]⟩
+          by simp [compileTerm, pairCode, execute_append, execute, runI, runA, h0, bit, modulus]⟩
       · obtain ⟨mid2, lenI2, prefixI2, runI2⟩ :=
           ii d mid stack idx syntaxOk.1 (by rwa [lenI]) (by simpa [prefixI] using hi)
         by_cases h1 : idx = 1
@@ -151,13 +151,38 @@ theorem compile_term_correct (t : Scope.Term) (calls : List (Nat → Nat → Opt
           obtain ⟨final, lenB, prefixB, runB⟩ :=
             ib d mid2 stack v syntaxOk.2.2.1 (by rw [lenI2, lenI]; exact hbBound) hb
           exact ⟨final, lenB.trans (lenI2.trans lenI), prefixB.trans (prefixI2.trans prefixI),
-            by simp [compileTerm, execute_append, execute, runI, runI2, runB, h0, h1, bit, modulus]⟩
+            by simp [compileTerm, pairCode, execute_append, execute, runI, runI2, runB, h0, h1, bit, modulus]⟩
         · have hf : Scope.denote calls (mid2.take d).reverse x y fallback = some v := by
             simpa [Scope.denote, hi, h0, h1, prefixI2, prefixI] using hv
           obtain ⟨final, lenF, prefixF, runF⟩ :=
             iff d mid2 stack v syntaxOk.2.2.2 (by rw [lenI2, lenI]; exact hfBound) hf
           exact ⟨final, lenF.trans (lenI2.trans lenI), prefixF.trans (prefixI2.trans prefixI),
-            by simp [compileTerm, execute_append, execute, runI, runI2, runF, h0, h1, bit, modulus]⟩
+            by simp [compileTerm, pairCode, execute_append, execute, runI, runI2, runF, h0, h1, bit, modulus]⟩
+  | checkedPair i a b ii ia ib =>
+    have hiBound : d + slots i ≤ locals.length := by simp [slots] at hslots; omega
+    have haBound : d + slots a ≤ locals.length := by simp [slots] at hslots; omega
+    have hbBound : d + slots b ≤ locals.length := by simp [slots] at hslots; omega
+    cases hi : Scope.denote calls (locals.take d).reverse x y i with
+    | none => simp [Scope.denote, hi] at hv
+    | some idx =>
+      obtain ⟨mid, lenI, prefixI, runI⟩ := ii d locals stack idx syntaxOk.1 hiBound hi
+      by_cases h0 : idx = 0
+      · have ha : Scope.denote calls (mid.take d).reverse x y a = some v := by
+          simpa [Scope.denote, hi, h0, prefixI] using hv
+        obtain ⟨final, lenA, prefixA, runA⟩ :=
+          ia d mid stack v syntaxOk.2.1 (by rwa [lenI]) ha
+        exact ⟨final, lenA.trans lenI, prefixA.trans prefixI,
+          by simp [compileTerm, pairCode, execute_append, execute, runI, runA, h0, bit, modulus]⟩
+      · obtain ⟨mid2, lenI2, prefixI2, runI2⟩ :=
+          ii d mid stack idx syntaxOk.1 (by rwa [lenI]) (by simpa [prefixI] using hi)
+        by_cases h1 : idx = 1
+        · have hb : Scope.denote calls (mid2.take d).reverse x y b = some v := by
+            simpa [Scope.denote, hi, h0, h1, prefixI2, prefixI] using hv
+          obtain ⟨final, lenB, prefixB, runB⟩ :=
+            ib d mid2 stack v syntaxOk.2.2 (by rw [lenI2, lenI]; exact hbBound) hb
+          exact ⟨final, lenB.trans (lenI2.trans lenI), prefixB.trans (prefixI2.trans prefixI),
+            by simp [compileTerm, pairCode, execute_append, execute, runI, runI2, runB, h0, h1, bit, modulus]⟩
+        · simp [Scope.denote, hi, h0, h1] at hv
   | boundedLoop count initial body ii ib =>
     have hl : d + 2 + slots body ≤ locals.length := by simp [slots] at hslots; omega
     have ha : d + slots initial ≤ locals.length := by simp [slots] at hslots; omega
@@ -230,6 +255,20 @@ theorem compile_term_correct (t : Scope.Term) (calls : List (Nat → Nat → Opt
       simp [compileTerm, Nat.min_eq_left syntaxOk.1, List.append_assoc, execute_append,
         execute, runI, runF, accF]
 
+theorem checked_pair_traps (index first second : Scope.Term)
+    (calls : List (Nat → Nat → Option Nat)) (x y d : Nat) (locals stack : List Nat)
+    (i : Nat) (hi : Scope.denote calls (locals.take d).reverse x y index = some i)
+    (bounds : 2 ≤ i) (syntaxOk : frameSyntax index) (hslots : d + slots index ≤ locals.length) :
+    execute x y calls (compileTerm d (.checkedPair index first second)) ⟨locals, stack⟩ = none := by
+  obtain ⟨mid, lenI, prefixI, runI⟩ :=
+    compile_term_correct index calls x y d locals stack i syntaxOk hslots hi
+  obtain ⟨_, _, _, runAgain⟩ :=
+    compile_term_correct index calls x y d mid stack i syntaxOk (by rwa [lenI])
+      (by simpa [prefixI] using hi)
+  have zero : i ≠ 0 := by omega
+  have one : i ≠ 1 := by omega
+  simp [compileTerm, pairCode, execute_append, execute, runI, runAgain, zero, one, bit, modulus]
+
 theorem invoke_of_lower (t : Scope.Term) (fs : List Scope.Function) (e : Expr) (x y : Nat)
     (hs : frameSyntax t) (h : Scope.lower fs [] t = some e) :
     invoke (lowerFunction t) (Scope.functionModels fs) x y = some (eval x y e) := by
@@ -298,12 +337,12 @@ theorem framed_bytes_preserve (p : Scope.Program) (e : Expr) (x y : Nat)
     (hb : (bodiesPayload ((p.helpers ++ [p.entry]).map lowerFunction)).length < modulus) :
     (do
       let fns := (p.helpers ++ [p.entry]).map lowerFunction
-      let bytes := bytesOf (encodeModule fns (fns.length-1))
+      let bytes := bytesOf (encodeModule fns (fns.length-1) true)
       let decoded ← decode (bytes.data.toList.map UInt8.toNat)
       runModule decoded x y) = Scope.denoteProgram p x y := by
   let fns := (p.helpers ++ [p.entry]).map lowerFunction
   change (do
-    let decoded ← decode ((bytesOf (encodeModule fns (fns.length-1))).data.toList.map UInt8.toNat)
+    let decoded ← decode ((bytesOf (encodeModule fns (fns.length-1) true)).data.toList.map UInt8.toNat)
     runModule decoded x y) = _
   have hn : 0 < fns.length := by simp [fns]
   have hf : fns.length ≤ 33 := by simp [fns]; omega

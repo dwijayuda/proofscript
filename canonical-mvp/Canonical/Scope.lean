@@ -12,6 +12,7 @@ inductive Term where
   | bind (value body : Term)
   | call (index : Nat) (a b : Term)
   | readPair (index a b fallback : Term)
+  | checkedPair (index a b : Term)
   | boundedLoop (count : Nat) (initial step : Term)
   deriving Repr
 
@@ -124,6 +125,7 @@ def lower (fs : List Function) (locals : List Expr) : Term → Option Expr
   | .readPair index a b fallback => do
     check (readPair (← lower fs locals index) (← lower fs locals a)
       (← lower fs locals b) (← lower fs locals fallback))
+  | .checkedPair .. => none
   | .boundedLoop count initial body => do
     if count > 16 then none else
       let first ← lower fs locals initial
@@ -165,6 +167,10 @@ def denote (fs : List (Nat → Nat → Option Nat)) (locals : List Nat) (x y : N
     if i == 0 then denote fs locals x y a
     else if i == 1 then denote fs locals x y b
     else denote fs locals x y fallback
+  | .checkedPair index a b => do
+    let i ← denote fs locals x y index
+    if i == 0 then denote fs locals x y a
+    else if i == 1 then denote fs locals x y b else none
   | .boundedLoop count initial body => do
     let first ← denote fs locals x y initial
     runSteps (fun n acc => denote fs (acc :: n % modulus :: locals) x y body) count first
@@ -229,6 +235,7 @@ theorem lower_correct (t : Term) (fs : List Function) (locals : List Expr) (x y 
     change (if eval x y index' == 0 then some (eval x y a')
       else if eval x y index' == 1 then some (eval x y b') else some (eval x y f')) = _
     cases eval x y index' == 0 <;> cases eval x y index' == 1 <;> rfl
+  | checkedPair i a b => simp [lower] at h
   | boundedLoop count initial body ii ib =>
     cases hi : lower fs locals initial with
     | none => simp [lower, hi] at h
@@ -376,10 +383,16 @@ def parseBodyStep (subparse : List Char → Option (Term × List Char))
     let (second, chars) ← arg "," chars
     let (fallback, tail) ← arg ")" chars
     some (.readPair index first second fallback, tail)
+  let checkedPair : Option (Term × List Char) := do
+    let chars ← take "pairGet(" input
+    let (index, chars) ← arg "," chars
+    let (first, chars) ← arg "," chars
+    let (second, tail) ← arg ")" chars
+    some (.checkedPair index first second, tail)
   parseAtom input <|> atom "lit(" .word <|> atom "var(" .localRef <|>
     binary "add(" .add <|> binary "mul(" .mul <|> binary "eqw(" .eq <|>
     binary "ltw(" .lt <|> binary "let(" .bind <|> conditional <|>
-    counted "call(" .call <|> counted "repeat(" .boundedLoop <|> pair
+    counted "call(" .call <|> counted "repeat(" .boundedLoop <|> pair <|> checkedPair
 
 def parseBody : Nat → List Char → Option (Term × List Char)
   | 0, _ => none
@@ -389,7 +402,7 @@ def depth : Term → Nat
   | .x | .y | .word _ | .bool _ | .localRef _ => 1
   | .add a b | .mul a b | .eq a b | .lt a b | .bind a b | .call _ a b | .boundedLoop _ a b =>
     max (depth a) (depth b) + 1
-  | .ite c a b => max (depth c) (max (depth a) (depth b)) + 1
+  | .ite c a b | .checkedPair c a b => max (depth c) (max (depth a) (depth b)) + 1
   | .readPair index a b fallback =>
     max (depth index) (max (depth a) (max (depth b) (depth fallback))) + 1
 
@@ -408,6 +421,8 @@ def render : Term → String
 
   | .readPair index a b fallback =>
     "pairAt(" ++ render index ++ "," ++ render a ++ "," ++ render b ++ "," ++ render fallback ++ ")"
+  | .checkedPair index a b =>
+    "pairGet(" ++ render index ++ "," ++ render a ++ "," ++ render b ++ ")"
   | .boundedLoop n initial step => "repeat(" ++ toString n ++ "," ++ render initial ++ "," ++ render step ++ ")"
 
 def signature (name : String) : String := "def " ++ name ++ "(x,y) = "

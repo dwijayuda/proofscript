@@ -38,3 +38,5 @@ The optimized example includes a 56-byte unoptimized module, the 42-byte optimiz
 The [packed-sort proof](packed-sort/Proof.lean) proves exact packing for UInt16 inputs. The [budget proof](budget-approval/Proof.lean) proves the policy for all natural-number inputs to its generated Lean function.
 
 The scoped score, bounded sum and pair search examples include a separate `framed.wasm` built directly from the scoped source and checked by the real Wasm engine and the Lean framed decoder.
+
+[Checked pair](checked-pair/comparison.json) includes the actual framed Wasm binary, private memory layout, successful word cases and four trapping cases. [Lean scaled](lean-scaled/Extraction.lean) also includes the direct Wasm command and an audit for the theorem about `direct.wasm`.
