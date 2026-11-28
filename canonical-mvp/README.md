@@ -1,4 +1,12 @@
-# Canonical ProofScript MVP (experimental)
+# Canonical ProofScript
+
+Canonical ProofScript v1.0 covers a narrow certified Wasm profile for
+pure two-input `UInt32` arithmetic extracted from Lean. The
+[release notes](RELEASE_NOTES_V1.md) define the certified instructions,
+host assumptions and evidence. Native adapters, conditional and framed
+Wasm, memory and loops retain their model-level evidence. Ready-made
+sources and binaries are in [generated examples](examples/generated/README.md).
+
 See [architecture](../docs/CANONICAL_LEAN_WASM_ARCHITECTURE.md) and the [Wasm witness soundness decision](../docs/WASM_WITNESS_SOUNDNESS.md). Canonical byte identity is not native-runtime equivalence; independent semantic bridges and explicit runtime/host assumptions are required.
 
 A dependency-light Lean 4/Lake proof of concept, deliberately isolated from legacy PSC.
@@ -15,7 +23,9 @@ python3 tests/smoke.py
 
 Requirements: pinned Lean via elan, Python 3, Node and rustc for tests. No external compiler is used to reconstruct canonical Wasm; rustc and runtime tools only provide independent empirical checks.
 
-## Evidence ledger
+## Historical development slices
+
+### Initial evidence ledger
 - Implemented: IR evaluator, abstract stack compiler, restricted source parser/printer, canonical wrapper checking, Wasm byte writer and CLI.
 - Theorem source: abstract stack compilation correctness, closed execution corollary, conditional canonical binary identity. These theorem declarations must pass Lean CI before reporting them as checked. No sorry intended.
 - Test source: reconstruction/byte equality for four outputs, negative mutation tests, runtime checks and high-bit literal test.
@@ -162,7 +172,7 @@ certification.
 See the [model and compatible attestations](examples/generated/unsigned-select)
 and the [performance comparison](examples/generated/optimized-calc).
 
-## Prerelease verification
+## Source, byte and model verification
 
 [SourceProof.lean](Canonical/SourceProof.lean) proves that the actual
 scalar text parser consumes every emitted, well-typed template within
@@ -222,4 +232,6 @@ Import `Canonical.Certified` in the pinned Lean environment and use
 checks the original elaborated definition, infers a word result, checks the
 size bound and asks the kernel to verify a theorem about the exact emitted
 bytes before writing the file. The theorem uses the project-local scalar
-Wasm instruction semantics.
+Wasm instruction semantics. The [independent Talos checker](talos-bridge/README.md)
+checks the exact bytes against the external module validator, ABI and
+small-step semantics for the v1.0 arithmetic profile.

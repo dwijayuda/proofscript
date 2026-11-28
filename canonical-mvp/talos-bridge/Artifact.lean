@@ -208,6 +208,8 @@ elab "#proofscript_talos " input:str " for " source:ident " as " proof:ident : c
   let bytes ← liftIO <| IO.FS.readBinFile input.getString
   let raw := bytes.data.toList.map UInt8.toNat
   let some ops := decode raw | throwError "unsupported arithmetic Wasm artifact"
+  unless validates ops do
+    throwError "Talos rejected the Wasm module"
   let proofName := (← getCurrNamespace) ++ proof.getId
   let certificate ← liftTermElabM do
     let bytesExpr := toExpr raw
@@ -216,6 +218,8 @@ elab "#proofscript_talos " input:str " for " source:ident " as " proof:ident : c
     let decoded := mkApp (mkConst ``decode) bytesExpr
     let someOps ← Meta.mkAppM ``Option.some #[opsExpr]
     let bound ← Meta.mkDecideProof (← Meta.mkEq decoded someOps)
+    let validation := mkApp (mkConst ``validates) opsExpr
+    let valid ← Meta.mkDecideProof (← Meta.mkEq validation (toExpr true))
     let word := mkConst ``UInt32
     let compute ← Meta.withLocalDeclD `x word fun x =>
       Meta.withLocalDeclD `y word fun y => do
@@ -225,8 +229,6 @@ elab "#proofscript_talos " input:str " for " source:ident " as " proof:ident : c
         unless ← Meta.isDefEq result expected do
           throwError "the artifact does not compute the Lean definition"
         Meta.mkLambdaFVars #[x,y] (← Meta.mkEqRefl expected)
-    let validation := mkApp (mkConst ``validates) opsExpr
-    let valid ← Meta.mkDecideProof (← Meta.mkEq validation (toExpr true))
     let value ← Meta.mkAppM ``verifies #[bytesExpr, opsExpr, sourceExpr, bound, valid, compute]
     return {name := proofName, levelParams := [], type := ← Meta.inferType value, value}
   liftCoreM <| withOptions (fun o => Lean.Elab.async.set o false) <|

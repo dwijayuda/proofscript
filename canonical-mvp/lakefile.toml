@@ -1,5 +1,5 @@
 name = "canonical_mvp"
-version = "0.1.0"
+version = "1.0.0"
 defaultTargets = ["Canonical", "Canonical.Extract", "canonical"]
 
 [[lean_lib]]

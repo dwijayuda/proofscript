@@ -41,3 +41,7 @@ The [packed-sort proof](packed-sort/Proof.lean) proves exact packing for UInt16 
 The scoped score, bounded sum and pair search examples include a separate `framed.wasm` built directly from the scoped source and checked by the real Wasm engine and the Lean framed decoder.
 
 [Checked pair](checked-pair/comparison.json) includes the actual framed Wasm binary, private memory layout, successful word cases and four trapping cases. [Lean scaled](lean-scaled/Extraction.lean) also includes the direct Wasm command and an audit for the theorem about `direct.wasm`.
+
+The v1.0 certified example also has a separate theorem for its exact
+`direct.wasm` bytes using the pinned Talos validator and small-step
+semantics. [Independent execution proof](../external-proof/lean-scaled.json) · [Release profile](../../RELEASE_NOTES_V1.md)

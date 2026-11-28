@@ -110,6 +110,12 @@ def main():
             saw.write_bytes(artifact.replace(pattern, bytes.fromhex("419280808000")))
             validate(source.decode(), saw, args.definition, driver, cwd, extra,
                      reject_reason="the artifact does not compute the Lean definition")
+            # Preserve the binary grammar but underflow the validator's operand stack.
+            local_get = bytes.fromhex("2000419180808000")
+            assert artifact.count(local_get) == 1
+            saw.write_bytes(artifact.replace(local_get, bytes.fromhex("6a6c419180808000")))
+            validate(source.decode(), saw, args.definition, driver, cwd, extra,
+                     reject_reason="Talos rejected the Wasm module")
         saw.write_bytes(b"\xff" + artifact[1:])
         validate(source.decode(), saw, args.definition, driver, cwd, extra,
                  reject_reason="unsupported arithmetic Wasm artifact")

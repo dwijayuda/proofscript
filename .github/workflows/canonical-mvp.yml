@@ -53,4 +53,6 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check actual Wasm in independent semantics
-        run: elan run leanprover/lean4:v4.36.0 python3 talos-bridge/check.py --check
+        run: |
+          elan toolchain install leanprover/lean4:v4.36.0
+          elan run leanprover/lean4:v4.36.0 python3 talos-bridge/check.py --check

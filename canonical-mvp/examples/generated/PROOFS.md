@@ -28,7 +28,8 @@ an audit denominator, not a measure of language or specification coverage.
 | `Scope.program_roundtrip`, `Scope.parsed_program_binds_text` | Complete round-trips for scoped source within the explicit depth, helper-count and source-length limits. |
 | `Frames.framed_bytes_preserve` | Scoped normalization, real function frames, lexical local slots and bounded unrolling agree under the validated byte-framing conditions. |
 | `MemorySpec.cell_preserves_word`, `Frames.checked_pair_traps` | The fixed little-endian cells preserve in-range i32 words, with an explicit trap for an out-of-range checked pair index. |
-| `Certified.checked_extraction_executes` | The direct Wasm command checks the bound and theorem before emitting bytes. |
+| `Certified.checked_extraction_executes` | The direct Wasm command checks the bound and local-model theorem before emitting bytes. |
+| `ProofScript.Talos.verifies` and example `artifactExecution` | The independent checker proves that the exact scalar arithmetic binary passes Talos validation, initializes the stated ABI and has a unique terminating result for every input in Talos small-step semantics. The artifact theorem binds that result to the original elaborated Lean definition. [Proof evidence](../external-proof/lean-scaled.json) |
 | `canonical_identity` | Reconstructing identical IR yields identical canonical Wasm. |
 
 Two generated Lean examples have additional algorithm theorems. The
@@ -37,8 +38,6 @@ packing without overflow. The [budget proof](budget-approval/Proof.lean)
 establishes the exact approval predicate for the emitted function.
 
 The executable module decoder checks exact framing and both operand-stack
-branches. The remaining release obligations include independent native
-language specification bridges, an official Wasm specification bridge,
-and a general semantics bridge for memory effects beyond the fixed scratch-cell templates. The
-[comparison reports](README.md) and runtime tests provide empirical
-evidence separately from these theorems.
+branches. Independent native semantics and independent execution for
+Wasm branches, function frames and memory remain open. The comparison
+reports and runtime tests provide empirical evidence. [Comparison reports](README.md)
