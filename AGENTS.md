@@ -4,3 +4,6 @@ Current phase: documentation-only research (D0). Read README.md, docs/OPTION-B.m
 
 
 Semantic architecture review: also read docs/SEMANTIC-ARCHITECTURE.md, WASM-EQUIVALENCE-RESEARCH.md, EQUIVALENCE-CALCULUS.md and SEMANTIC-RESEARCH-GATES.md. Do not treat identical WASM binaries as source equivalence without justified source bridges. Evaluate direct verified emitter, independent reification and WASM witness on equal scope after approval. Do not implement now.
+
+
+Latest recommended baseline (pending owner review): read docs/ARCHITECTURE-DECISION.md, PROOF-PIPELINE.md, ARCHITECTURE-EVIDENCE-REVIEW.md and ARCHITECTURE-ACCEPTANCE.md before design work. Prefer reuse-first proof-producing extraction, compositional certified canonical emitters and exact target bytes evidence; use reverse reification/SAT selectively. Do not add a second IR or require WASM without demonstrated need. D0 only; no implementation.

@@ -1,5 +1,7 @@
 # Semantic architecture research decision — candidate for review
 
+> Latest D0 recommendation: [ARCHITECTURE-DECISION](ARCHITECTURE-DECISION.md) and [PROOF-PIPELINE](PROOF-PIPELINE.md) refine the earlier candidate: proof-producing source extraction, compositional certified canonical emission plus exact-text checking by default; independent reification and WASM witness optional. See [acceptance criteria](ARCHITECTURE-ACCEPTANCE.md). Earlier alternatives remain research comparisons. No implementation authorized.
+
 Date: 2026-12-08. D0 documentation only. No implementation or dependency adoption. This refines Option B and the transpiler-first proposal. Optimality is conditional on objectives and must be tested, not claimed as a theorem.
 
 ## Objective and constraints

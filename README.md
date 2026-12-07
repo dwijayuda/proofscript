@@ -10,7 +10,16 @@ Current phase: **pre-implementation research and design**. The previous implemen
 
 Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source modules in Lean, C, Rust, JavaScript, Python, C++ and PHP, with a shared typed core and explicit per-target assurance. Lean/C are proposed initial assurance targets; early emitters may be experimental. The exact .ps workflow, target order and proof strategy remain design decisions to test after approval.
 
-## Semantic architecture research (read first)
+## Recommended architecture (read first)
+
+- [Architecture decision](docs/ARCHITECTURE-DECISION.md): proof-producing Lean extraction, shared Core, compositional certified canonical emitters and exact-text checking, with optional independent translation validation and Wasm deployment.
+- [Proof pipeline](docs/PROOF-PIPELINE.md): theorem composition, canonical byte checker and evidence boundaries.
+- [Architecture evidence review](docs/ARCHITECTURE-EVIDENCE-REVIEW.md): primary literature and reuse-first evaluation.
+- [Architecture acceptance](docs/ARCHITECTURE-ACCEPTANCE.md): decision criteria and falsifiable hypotheses.
+
+This is the recommended D0 baseline, pending owner review; implementation remains unauthorized. Go is an explicit additional target. No dependency has been chosen.
+
+## Earlier semantic architecture research
 
 - [Semantic architecture](docs/SEMANTIC-ARCHITECTURE.md) — compare shared semantic core, verified emitters, independent target reification and WASM deployment.
 - [WASM equivalence research](docs/WASM-EQUIVALENCE-RESEARCH.md) — conditions, limitations and alternative witness paths.
@@ -18,7 +27,7 @@ Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source m
 - [Architecture research sources](docs/ARCHITECTURE-RESEARCH-SOURCES.md) — primary references and reuse candidates.
 - [Semantic research gates](docs/SEMANTIC-RESEARCH-GATES.md) — falsifiable future comparisons, no implementation authorized.
 
-The preferred research candidate uses independently checked target-to-core semantic bridges, with WASM as an optional formal witness and shared deployment mode. This is not yet a final architecture selection or proven optimality claim.
+The earlier reverse-reification-first candidate is retained for comparison. The recommended default now uses compositional canonical emission with exact artifact checking; independent reverse reification remains optional for optimized or alternative output. WASM remains an optional witness and deployment target.
 
 ## Read in order
 

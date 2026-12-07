@@ -1,5 +1,7 @@
 # Architecture decision experiments (planning only)
 
+> Latest D0 recommendation: [ARCHITECTURE-DECISION](ARCHITECTURE-DECISION.md) and [PROOF-PIPELINE](PROOF-PIPELINE.md) refine the earlier candidate: proof-producing source extraction, compositional certified canonical emission plus exact-text checking by default; independent reification and WASM witness optional. See [acceptance criteria](ARCHITECTURE-ACCEPTANCE.md). Earlier alternatives remain research comparisons. No implementation authorized.
+
 D0 remains research/documentation. The following are research questions and future falsifiable experiments, not instructions to start coding now. No new implementation or dependency selected.
 
 ## Questions for decision review
