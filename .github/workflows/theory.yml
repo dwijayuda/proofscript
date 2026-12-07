@@ -19,7 +19,7 @@ jobs:
       - name: Reject proof placeholders and extra axioms in active theory
         shell: bash
         run: |
-          if grep -En '(^|[^[:alnum:]_])(sorry|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]' ProofScript/Theory/*.lean | grep -vE '(/--|-- )'; then
+          if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]' ProofScript/Theory/*.lean | grep -vE '(/--|-- )'; then
             echo "Unexpected proof placeholder or axiom command"
             exit 1
           fi

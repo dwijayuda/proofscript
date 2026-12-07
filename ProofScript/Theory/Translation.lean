@@ -10,9 +10,9 @@ def Semantics (P : Type u) (I : Type i) (O : Type a) :=
 def PassCorrect {P : Type u} {Q : Type v} {I : Type i}
     {A : Type a} {B : Type b}
     (source : Semantics P I A) (target : Semantics Q I B)
-    (admit : P → I → Prop) (r : A → B → Prop)
+    (admitted : P → I → Prop) (r : A → B → Prop)
     (f : P → Option Q) : Prop :=
-  ∀ p q, f p = some q → ∀ x, admit p x →
+  ∀ p q, f p = some q → ∀ x, admitted p x →
     Refines r (source p x) (target q x)
 
 def composePass {P : Type u} {Q : Type v} {R : Type w}
