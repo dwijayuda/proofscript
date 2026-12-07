@@ -1,5 +1,7 @@
 # Pre-implementation decision gates and experiment plan
 
+> Semantic architecture research refinement: [SEMANTIC-ARCHITECTURE](SEMANTIC-ARCHITECTURE.md), [WASM witness research](WASM-EQUIVALENCE-RESEARCH.md), [equivalence calculus](EQUIVALENCE-CALCULUS.md) and [decision gates](SEMANTIC-RESEARCH-GATES.md) elaborate the candidate proof architecture. The current phase remains documentation-only; no implementation or final selection is authorized.
+
 Status: planning only. No source code, toolchain, CI or package setup should be added until design review authorizes implementation.
 
 ## D0 — documentation review (current)

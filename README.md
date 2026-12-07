@@ -10,6 +10,16 @@ Current phase: **pre-implementation research and design**. The previous implemen
 
 Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source modules in Lean, C, Rust, JavaScript, Python, C++ and PHP, with a shared typed core and explicit per-target assurance. Lean/C are proposed initial assurance targets; early emitters may be experimental. The exact .ps workflow, target order and proof strategy remain design decisions to test after approval.
 
+## Semantic architecture research (read first)
+
+- [Semantic architecture](docs/SEMANTIC-ARCHITECTURE.md) — compare shared semantic core, verified emitters, independent target reification and WASM deployment.
+- [WASM equivalence research](docs/WASM-EQUIVALENCE-RESEARCH.md) — conditions, limitations and alternative witness paths.
+- [Equivalence calculus](docs/EQUIVALENCE-CALCULUS.md) — formal proof composition, certificates and trust policy.
+- [Architecture research sources](docs/ARCHITECTURE-RESEARCH-SOURCES.md) — primary references and reuse candidates.
+- [Semantic research gates](docs/SEMANTIC-RESEARCH-GATES.md) — falsifiable future comparisons, no implementation authorized.
+
+The preferred research candidate uses independently checked target-to-core semantic bridges, with WASM as an optional formal witness and shared deployment mode. This is not yet a final architecture selection or proven optimality claim.
+
 ## Read in order
 
 - [Pre-implementation review](docs/PREIMPLEMENTATION-REVIEW.md) — audit and alternatives
