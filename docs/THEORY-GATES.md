@@ -15,7 +15,7 @@ Owner authorized foundational research and theory design/formalization only, not
 | T8 | Theory closeout | Independent proof/assumption/evidence review and owner approval |
 | I1 | Production compiler | Separate owner approval; no production implementation before theory gates appropriate to scope |
 
-T0 APPROVED at b72fbebcfaac16c5e8700e121b83978ce938aa72. T1 implementation CI passed at 1e06d81c8f07ca22fded1f8b348632d7d4b1346a; see T1-VERIFICATION.md for actual checked theorem inventory, axioms and remaining trust boundaries. T1 owner approval pending, final documentation-head CI required. T2–T3 preexisting drafts build but their stage obligations are incomplete. No new parser, target backend or production implementation.
+T0 and T1 APPROVED (see STAGE-HANDOFF.md). T2 implementation CI passed at 25eae0bcdd16d45d99bda8e724dc73ed47375cc7; see T2-VERIFICATION.md for actual results and T2-RESEARCH.md for mathematical scope. T2 owner approval pending after final exact-head CI. T3 remains preexisting draft only. No production work.
 
 T1–T3 counterexamples: empty target refines any source but lacks a witness; distinct singleton targets refine the same nondeterministic source but are not equivalent. Mutation in toy compiler must fail checker. The toy stack machine is not Wasm; no native source or executable guarantee. Formal extension to general transition systems, contexts, actual target languages and certificate artifact checking remains open.
 

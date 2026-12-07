@@ -16,3 +16,6 @@ T0 review executed; status READY_FOR_APPROVAL, owner approval pending. Read docs
 
 
 Owner approved T0 at b72fbebcfaac16c5e8700e121b83978ce938aa72 and authorized T1 only. T1 implementation CI passed at 1e06d81c8f07ca22fded1f8b348632d7d4b1346a. Read docs/T1-VERIFICATION.md and docs/STAGE-HANDOFF.md; these supersede earlier pending T0 status. Check final exact PR head CI and request T1 approval; do not start T2 or merge.
+
+
+T1 owner approved at 3b5323dbf2bf78c80041c5215dddd6e5beb802ca; T2 only authorized and implementation CI passed at 25eae0bcdd16d45d99bda8e724dc73ed47375cc7. Read T2-VERIFICATION.md, T2-RESEARCH.md and STAGE-HANDOFF.md; supersede earlier pending T1 status. Check exact final head CI, stop for T2 approval and do not start T3 or merge.

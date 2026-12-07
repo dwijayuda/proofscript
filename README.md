@@ -12,7 +12,7 @@ Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source m
 
 ## Formal theory (read first on this branch)
 
-T0 approved; T1 relational foundation clean build and axiom audit passed at implementation head 1e06d81. See [T1 verification report](docs/T1-VERIFICATION.md); T1 owner approval and final documentation-head CI required before T2. Read [T0 review](docs/T0-REVIEW.md), [v0.2 specification](docs/FORMAL-THEORY-V0.2.md), [theorem inventory](docs/T0-THEOREM-INVENTORY.md) and [handoff](docs/STAGE-HANDOFF.md). The old v0.1 is retained for context. The prior Lake manifest blocker was resolved in T1.
+T0 and T1 approved; T2 implementation CI passed at 25eae0b. Read [T2 research](docs/T2-RESEARCH.md), [T2 verification](docs/T2-VERIFICATION.md), and [handoff](docs/STAGE-HANDOFF.md). T2 owner approval pending after exact final CI; no T3 authorization. Read [T0 review](docs/T0-REVIEW.md), [v0.2 specification](docs/FORMAL-THEORY-V0.2.md), [theorem inventory](docs/T0-THEOREM-INVENTORY.md) and [handoff](docs/STAGE-HANDOFF.md). The old v0.1 is retained for context. The prior Lake manifest blocker was resolved in T1.
 
 - [Formal theory design](docs/FORMAL-THEORY.md)
 - [Mathematical literature review](docs/FORMAL-THEORY-LITERATURE.md)
