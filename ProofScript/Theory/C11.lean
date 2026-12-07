@@ -190,7 +190,7 @@ theorem runs_complete (p : Body Γ t) (ρ : Env Γ) : Runs ρ p (execute p ρ) :
   revert ρ
   induction p with
   | ret e => intro ρ; exact Runs.ret ρ e
-  | local init rest ih => intro ρ; exact Runs.local (ih (.cons (eval init ρ) ρ))
+  | «local» init rest ih => intro ρ; exact Runs.local (ih (.cons (eval init ρ) ρ))
   | branch c l r ihL ihR =>
     intro ρ
     cases hc : truth (eval c ρ) with
@@ -238,7 +238,7 @@ theorem word_roundtrip_reverse (x : Value .u32) : encodeWord (decodeWord x) = x 
 theorem word_rep_decodes : Theory.DecodesRelation WordRep (fun x => some (decodeWord x)) := by
   intro x y h
   have he : decodeWord y = x := BitVec.toNat_inj.mp h
-  rw [he]
+  exact congrArg some he
 
 theorem word_coverage :
     Theory.ConfigCoverage (fun (_ : Core.Word) => True) (fun (_ : Value .u32) => True) WordRep := by

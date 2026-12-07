@@ -4,7 +4,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-_Static_assert(CHAR_BIT == 8 && INT_MAX == 2147483647, "requires 32-bit int");
+_Static_assert(CHAR_BIT == 8 && INT_MAX == 2147483647 && INT_MIN == (-2147483647-1), "requires 32-bit int");
 _Static_assert(UINT_MAX == UINT32_MAX, "requires 32-bit unsigned int");
 _Static_assert(_Generic((uint32_t)0, unsigned int: 1, default: 0), "uint32_t must be unsigned int");
 _Static_assert(_Generic((uint64_t)0, unsigned long: 1, unsigned long long: 1, default: 0), "uint64_t higher rank");
