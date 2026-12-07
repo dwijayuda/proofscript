@@ -77,3 +77,6 @@ In-module explicit prints: Foundation 30 named declarations, Translation 74, Exa
 | Owner approval | Pending; stop and request T3 only after exact head CI |
 
 All design and implementation gates are satisfied at the implementation head. Final docs-only head needs fresh CI. No merge and no T3 authorization. 
+
+
+**Historical report:** the original T2 review head passed run 47929537129. Subsequent owner-requested T2 hardening is recorded in [T2-ADVERSARIAL-REVIEW.md](T2-ADVERSARIAL-REVIEW.md); its theorem counts and N17/N18 evidence supersede earlier totals and pending counterexamples. Preserve original evidence at its exact commit.

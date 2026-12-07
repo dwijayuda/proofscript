@@ -19,3 +19,6 @@ Owner approved T0 at b72fbebcfaac16c5e8700e121b83978ce938aa72 and authorized T1 
 
 
 T1 owner approved at 3b5323dbf2bf78c80041c5215dddd6e5beb802ca; T2 only authorized and implementation CI passed at 25eae0bcdd16d45d99bda8e724dc73ed47375cc7. Read T2-VERIFICATION.md, T2-RESEARCH.md and STAGE-HANDOFF.md; supersede earlier pending T1 status. Check exact final head CI, stop for T2 approval and do not start T3 or merge.
+
+
+Latest owner instruction: further review and strengthen T2 only. See docs/T2-ADVERSARIAL-REVIEW.md and STAGE-HANDOFF.md. Implementation cd5d426ca6112060c1f4691aadff1b1ba88ff88d passed CI 47931277374. Check final review head and request T2 approval only. Do not begin T3 or merge.

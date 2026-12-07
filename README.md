@@ -66,3 +66,6 @@ The new research refines the early roadmap, not the adopted Lean-native foundati
 ## License
 
 See [LICENSE](LICENSE), copied unchanged from the preserved snapshot.
+
+
+Latest T2 review: [adversarial strengthening report](docs/T2-ADVERSARIAL-REVIEW.md) adds supported-pass composition, availability, decoded result guarantees, checker completeness and checked N17/N18 examples. Implementation CI passed at cd5d426. Final exact-head CI and owner approval required before T3.
