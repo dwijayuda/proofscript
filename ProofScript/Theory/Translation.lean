@@ -576,4 +576,305 @@ theorem vacuous_validators :
   · intro _ _ _ h
     cases h
 
+
+/-! T2 adversarial review: strengthen usable passes without changing the weaker
+refinement contract. Successful outputs and advertised configurations are scoped. -/
+
+def PassSupport {P : Type u} {Q : Type v} {I : Type i} {J : Type j} {B : Type b}
+    (t : Semantics Q J B) (asrc : P → I → Prop) (atgt : Q → J → Prop)
+    (link : I → J → Prop) (good : Q → J → B → Prop)
+    (f : P → Option Q) : Prop :=
+  ∀ p q, f p = some q →
+    HasBehavior (asrc p) ∧ ConfigCoverage (asrc p) (atgt q) link ∧
+    ∀ y, atgt q y → HasBehavior (t q y) ∧ Satisfies (t q y) (good q y)
+
+def SupportedPass {P : Type u} {Q : Type v} {I : Type i} {J : Type j}
+    {A : Type a} {B : Type b}
+    (s : Semantics P I A) (t : Semantics Q J B)
+    (asrc : P → I → Prop) (atgt : Q → J → Prop)
+    (link : I → J → Prop) (rel : I → J → A → B → Prop)
+    (good : Q → J → B → Prop) (f : P → Option Q) : Prop :=
+  HeteroPassCorrect s t asrc atgt link rel f ∧
+    PassSupport t asrc atgt link good f
+
+theorem supported_pass_comp {P : Type u} {Q : Type v} {R : Type w}
+    {I : Type i} {J : Type j} {K : Type k}
+    {A : Type a} {B : Type b} {C : Type c}
+    {s : Semantics P I A} {t : Semantics Q J B} {z : Semantics R K C}
+    {asrc : P → I → Prop} {amid : Q → J → Prop} {atgt : R → K → Prop}
+    {l : I → J → Prop} {m : J → K → Prop}
+    {r : I → J → A → B → Prop} {q : J → K → B → C → Prop}
+    {gmid : Q → J → B → Prop} {gout : R → K → C → Prop}
+    {f : P → Option Q} {g : Q → Option R}
+    (hf : SupportedPass s t asrc amid l r gmid f)
+    (hg : SupportedPass t z amid atgt m q gout g) :
+    SupportedPass s z asrc atgt (RelComp l m)
+      (ConfigRelComp l m r q) gout (composePass f g) := by
+  refine ⟨hetero_pass_comp hf.1 hg.1 (composite_input_factors l m), ?_⟩
+  intro p out hout
+  cases hm : f p with
+  | none => simp [composePass, hm] at hout
+  | some mid =>
+    have hgo : g mid = some out := by simpa [composePass, hm] using hout
+    obtain ⟨hn, hc₁, _⟩ := hf.2 p mid hm
+    obtain ⟨_, hc₂, htotal⟩ := hg.2 mid out hgo
+    exact ⟨hn, coverage_comp hc₁ hc₂, htotal⟩
+
+/-- On success, at least one advertised target configuration exists.
+This is not compiler completeness: success is still a premise. -/
+theorem support_has_target {P : Type u} {Q : Type v} {I : Type i} {J : Type j}
+    {B : Type b} {t : Semantics Q J B}
+    {asrc : P → I → Prop} {atgt : Q → J → Prop}
+    {link : I → J → Prop} {good : Q → J → B → Prop}
+    {f : P → Option Q} {p : P} {q : Q}
+    (h : PassSupport t asrc atgt link good f) (hs : f p = some q) :
+    ∃ y, atgt q y ∧ HasBehavior (t q y) := by
+  obtain ⟨⟨x, hx⟩, hc, ht⟩ := h p q hs
+  obtain ⟨y, hy, _⟩ := hc.1 x hx
+  exact ⟨y, hy, (ht y hy).1⟩
+
+/-- A requested source domain is a separate, explicit compiler availability promise. -/
+def PassAvailable {P : Type u} {Q : Type v}
+    (requested : P → Prop) (f : P → Option Q) : Prop :=
+  ∀ p, requested p → ∃ q, f p = some q
+
+theorem available_comp {P : Type u} {Q : Type v} {R : Type w}
+    {req : P → Prop} {reqMid : Q → Prop}
+    {f : P → Option Q} {g : Q → Option R}
+    (hf : PassAvailable req f) (hg : PassAvailable reqMid g)
+    (transfer : ∀ p q, req p → f p = some q → reqMid q) :
+    PassAvailable req (composePass f g) := by
+  intro p hp
+  obtain ⟨q, hq⟩ := hf p hp
+  obtain ⟨z, hz⟩ := hg q (transfer p q hp hq)
+  exact ⟨z, by simpa [composePass, hq] using hz⟩
+
+theorem empty_coverage_vacuous :
+    ConfigCoverage (fun (_ : Unit) => False) (fun (_ : Unit) => False)
+      (fun _ _ => False) ∧ ¬ HasBehavior (fun (_ : Unit) => False) := by
+  refine ⟨⟨?_, ?_⟩, empty_has_no_behavior⟩
+  · intro x h
+    exact False.elim h
+  · intro y h
+    exact False.elim h
+
+theorem refusing_pass_vacuous :
+    PassSupport (fun (_ : Unit) (_ : Unit) (_ : Unit) => False)
+      (fun (_ : Unit) (_ : Unit) => True) (fun _ _ => True)
+      Eq (fun _ _ _ => True) (fun _ => none) ∧
+    ¬ PassAvailable (fun (_ : Unit) => True) (fun (_ : Unit) => (none : Option Unit)) := by
+  constructor
+  · intro p q h
+    cases h
+  · intro h
+    obtain ⟨q, hq⟩ := h () True.intro
+    cases hq
+
+theorem empty_target_pass_not_supported :
+    HeteroPassCorrect
+      (fun (_ : Unit) (_ : Unit) (b : Bool) => b = true)
+      (fun (_ : Unit) (_ : Unit) (_ : Bool) => False)
+      (fun _ _ => True) (fun _ _ => True) Eq (fun _ _ => Eq) some ∧
+    ¬ PassSupport
+      (fun (_ : Unit) (_ : Unit) (_ : Bool) => False)
+      (fun (_ : Unit) (_ : Unit) => True) (fun _ _ => True)
+      Eq (fun _ _ _ => True) some := by
+  constructor
+  · intro p q h x y hx hxy
+    exact ⟨True.intro, empty_refines Eq _⟩
+  · intro h
+    obtain ⟨_, _, ht⟩ := h () () rfl
+    obtain ⟨b, hb⟩ := (ht () True.intro).1
+    exact hb
+
+/-! Preserve actual returned values, not merely a return tag. -/
+
+def DecodesRelation {Y : Type u} {Z : Type v}
+    (r : Y → Z → Prop) (decode : Z → Option Y) : Prop :=
+  ∀ y z, r y z → decode z = some y
+
+theorem decoded_relation_unique {Y : Type u} {Z : Type v}
+    {r : Y → Z → Prop} {decode : Z → Option Y}
+    (h : DecodesRelation r decode) {y₁ y₂ : Y} {z : Z}
+    (h₁ : r y₁ z) (h₂ : r y₂ z) : y₁ = y₂ := by
+  have he : some y₁ = some y₂ := (h y₁ z h₁).symm.trans (h y₂ z h₂)
+  cases he
+  rfl
+
+theorem total_realizes_decoded_runs {D : Type u} {I : Type i} {Y : Type v}
+    {Z : Type w} {Run : Type j}
+    {f : D → Y} {pre : D → Prop} {valid : I → Prop}
+    {enc : D → I → Prop} {target : I → Beh (Outcome Z)} {rel : Y → Z → Prop}
+    {runs : I → Beh Run} {observe : Run → Outcome Z} {decode : Z → Option Y}
+    (h : TotalRealizes f pre valid enc target rel)
+    (hd : DecodesRelation rel decode)
+    (ha : ∀ x, valid x → ExecutionAdequate (runs x) observe (target x))
+    (hs : ∀ x, valid x → ExecutionSound (runs x) observe (target x)) :
+    ∀ d x, pre d → valid x → enc d x →
+      HasBehavior (runs x) ∧
+      ∀ r, runs x r → ∃ z, observe r = .returned z ∧ decode z = some (f d) := by
+  intro d x hp hv he
+  obtain ⟨hn, hall⟩ := h.2 d x hp he hv
+  obtain ⟨o, ho⟩ := hn
+  obtain ⟨r, hr, _⟩ := hs x hv o ho
+  refine ⟨⟨r, hr⟩, ?_⟩
+  intro run hrun
+  obtain ⟨z, hz, hrel⟩ := hall (observe run) (ha x hv run hrun)
+  exact ⟨z, hz, hd (f d) z hrel⟩
+
+theorem broad_relation_not_decodable :
+    ¬ ∃ decode : Unit → Option Bool,
+      DecodesRelation (fun (_ : Bool) (_ : Unit) => True) decode := by
+  rintro ⟨decode, h⟩
+  have bad : false = true := decoded_relation_unique h True.intro True.intro
+  cases bad
+
+/-- Coverage by itself does not prevent representation aliases. -/
+theorem coverage_allows_aliasing :
+    ConfigCoverage (fun (_ : Bool) => True) (fun (_ : Unit) => True)
+      (fun _ _ => True) ∧
+    (∃ x y : Bool, x ≠ y ∧ (fun (_ : Bool) (_ : Unit) => True) x () ∧
+      (fun (_ : Bool) (_ : Unit) => True) y ()) := by
+  refine ⟨⟨?_, ?_⟩, ⟨false, true, ?_, True.intro, True.intro⟩⟩
+  · intro x _
+    exact ⟨(), True.intro, True.intro⟩
+  · intro y _
+    exact ⟨false, True.intro, True.intro⟩
+  · intro h
+    cases h
+
+theorem defined_not_must_return :
+    AllDefined (fun o : Outcome Unit => o = .diverged) ∧
+    ¬ MustReturn (fun o : Outcome Unit => o = .diverged) := by
+  constructor
+  · intro o h
+    cases h
+    exact True.intro
+  · intro h
+    obtain ⟨v, hv⟩ := h .diverged rfl
+    cases hv
+
+theorem adequate_report_can_invent_runs :
+    ExecutionAdequate (fun (_ : Unit) => False) (fun _ => Outcome.returned ())
+      (fun o => o = Outcome.returned ()) ∧
+    HasBehavior (fun o : Outcome Unit => o = .returned ()) ∧
+    ¬ ExecutionSound (fun (_ : Unit) => False) (fun _ => Outcome.returned ())
+      (fun o => o = Outcome.returned ()) := by
+  refine ⟨?_, ⟨.returned (), rfl⟩, ?_⟩
+  · intro r h
+    exact False.elim h
+  · intro h
+    obtain ⟨_, hr, _⟩ := h (.returned ()) rfl
+    exact hr
+
+/-! Strengthen the finite validator: exact selector binding, completeness and
+all invalid inputs, plus a supported/available successful pass instantiation. -/
+
+def ValidatorComplete {P : Type u} {Q : Type v} {Cert : Type w}
+    (check : P → Q → Cert → Bool) (good : P → Q → Prop) : Prop :=
+  ∀ p q, good p q → ∃ c, check p q c = true
+
+def decodeBool (n : Nat) : Option Bool :=
+  if n = 0 then some false else if n = 1 then some true else none
+
+theorem bool_rep_decodes : DecodesRelation BoolRep decodeBool := by
+  intro b n h
+  cases b
+  · have hn : n = 0 := h
+    rw [hn]
+    rfl
+  · have hn : n = 1 := h
+    rw [hn]
+    rfl
+
+theorem table_check_binding (flip : Bool) (table : Nat × Nat) (cert : Bool)
+    (h : tableCheck flip table cert = true) : cert = flip := by
+  have hc : cert = flip ∧ table.1 = encodeBool (boolFunction flip false) ∧
+      table.2 = encodeBool (boolFunction flip true) := of_decide_eq_true h
+  exact hc.1
+
+theorem table_check_complete : ValidatorComplete tableCheck TableGood := by
+  intro flip table h
+  have h₀ := (h.2 false 0 True.intro rfl (Or.inl rfl)).2
+    (.returned table.1) (by simp [tableEval])
+  have h₁ := (h.2 true 1 True.intro rfl (Or.inr rfl)).2
+    (.returned table.2) (by simp [tableEval])
+  obtain ⟨v₀, hv₀, hr₀⟩ := h₀
+  obtain ⟨v₁, hv₁, hr₁⟩ := h₁
+  have he₀ : table.1 = v₀ := by
+    cases hv₀
+    rfl
+  have he₁ : table.2 = v₁ := by
+    cases hv₁
+    rfl
+  have e₀ : table.1 = encodeBool (boolFunction flip false) := he₀.trans hr₀
+  have e₁ : table.2 = encodeBool (boolFunction flip true) := he₁.trans hr₁
+  exact ⟨flip, decide_eq_true ⟨rfl, e₀, e₁⟩⟩
+
+theorem table_check_iff (flip : Bool) (table : Nat × Nat) :
+    (∃ cert, tableCheck flip table cert = true) ↔ TableGood flip table := by
+  constructor
+  · rintro ⟨cert, h⟩
+    exact table_check_sound flip table cert h
+  · exact table_check_complete flip table
+
+theorem table_invalid_inputs_error (table : Nat × Nat) (n : Nat)
+    (h : ¬ ValidBool n) : tableEval table n = .error := by
+  have h₀ : n ≠ 0 := fun he => h (Or.inl he)
+  have h₁ : n ≠ 1 := fun he => h (Or.inr he)
+  simp [tableEval, h₀, h₁]
+
+theorem checked_table_decoded_runs (flip : Bool) (table : Nat × Nat) (cert : Bool)
+    (h : tableCheck flip table cert = true) :
+    ∀ b n, ValidBool n → BoolRep b n →
+      HasBehavior (TableRuns table n) ∧
+      ∀ o, TableRuns table n o → ∃ z, o = .returned z ∧
+        decodeBool z = some (boolFunction flip b) := by
+  intro b n hv he
+  exact total_realizes_decoded_runs (table_check_sound flip table cert h)
+    bool_rep_decodes (fun n _ => table_runs_adequate table n)
+    (fun n _ => table_runs_sound table n) b n True.intro hv he
+
+/-! Finite counterexamples to stronger security and simulation claims. -/
+
+def SamePublicBehaviors (s : Bool → Beh Bool) : Prop :=
+  ∀ a b, ObsEq (s a) (s b)
+
+theorem refinement_can_break_noninterference :
+    SamePublicBehaviors (fun (_ : Bool) (_ : Bool) => True) ∧
+    (∀ secret : Bool, Refines Eq (fun (_ : Bool) => True) (fun o => o = secret)) ∧
+    ¬ SamePublicBehaviors (fun (secret : Bool) (o : Bool) => o = secret) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b o
+    exact Iff.rfl
+  · intro secret o _
+    exact ⟨o, True.intro, rfl⟩
+  · intro h
+    have bad : false = true := (h false true false).mp rfl
+    cases bad
+
+/-- A one-way matching of source terminal possibilities into target possibilities
+does not rule out additional target behaviors. Not a full simulation calculus. -/
+theorem forward_matching_not_refinement :
+    Refines Eq (fun (_ : Bool) => True) (fun b => b = false) ∧
+    ¬ Refines Eq (fun b : Bool => b = false) (fun (_ : Bool) => True) := by
+  constructor
+  · intro b _
+    exact ⟨b, True.intro, rfl⟩
+  · intro h
+    obtain ⟨b, hb, he⟩ := h true True.intro
+    have bad : false = true := hb.symm.trans he
+    cases bad
+
+/-- A zero-step stutter condition permits an infinite source path while the
+target takes no steps; a strict natural rank cannot decrease at a self-loop. -/
+theorem stuttering_needs_progress :
+    (∀ n : Nat, (fun (_ : Unit) (_ : Unit) => True) () ()) ∧
+    ¬ ∃ rank : Unit → Nat, rank () < rank () := by
+  constructor
+  · intro _
+    exact True.intro
+  · rintro ⟨rank, h⟩
+    exact Nat.lt_irrefl _ h
+
 end ProofScript.Theory
