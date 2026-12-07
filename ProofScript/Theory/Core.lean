@@ -13,7 +13,7 @@ inductive Ty where
   | unit
   deriving DecidableEq, Repr
 
-def Val : Ty → Type
+abbrev Val : Ty → Type
   | .bool => Bool
   | .word => Word
   | .unit => Unit
@@ -52,10 +52,10 @@ def eval : Term Γ t → Env Γ → Val t
   | .word w, _ => w
   | .unit, _ => ()
   | .bind rhs body, env => eval body (.cons (eval rhs env) env)
-  | .branch c yes no, env => if eval c env then eval yes env else eval no env
+  | .branch c yes no, env => if (eval c env : Bool) then eval yes env else eval no env
   | .bnot a, env => !(eval a env)
-  | .add a b, env => eval a env + eval b env
-  | .sub a b, env => eval a env - eval b env
+  | .add a b, env => (eval a env : Word) + (eval b env : Word)
+  | .sub a b, env => (eval a env : Word) - (eval b env : Word)
   | .eqWord a b, env => wordEq (eval a env) (eval b env)
   | .ult a b, env => wordLt (eval a env) (eval b env)
 
@@ -88,7 +88,7 @@ inductive Evaluates : {Γ : List Ty} → {t : Ty} → Env Γ → Term Γ t → V
 
 theorem evaluates_sound {env : Env Γ} {e : Term Γ t} {v : Val t}
     (h : Evaluates env e v) : eval e env = v := by
-  induction h <;> simp_all [eval]
+  induction h <;> simp_all [eval, Val] <;> try rfl
 
 theorem evaluates_complete (e : Term Γ t) (env : Env Γ) :
     Evaluates env e (eval e env) := by
@@ -208,28 +208,33 @@ def env2 (x limit : Word) : Env [.word, .word] := .cons x (.cons limit .nil)
 def env3 (enabled : Bool) (x limit : Word) : Env [.bool, .word, .word] :=
   .cons enabled (env2 x limit)
 
-theorem inc_corresponds (x : Word) : eval incCore (env1 x) = sourceInc x := rfl
+theorem inc_corresponds (x : Word) : eval incCore (env1 x) = sourceInc x := by
+  simp [eval, lookup, incCore, env1, sourceInc]
 
 theorem below_corresponds (x limit : Word) :
-    eval belowCore (env2 x limit) = sourceBelow x limit := rfl
+    eval belowCore (env2 x limit) = sourceBelow x limit := by
+  simp [eval, lookup, belowCore, env2, sourceBelow, wordLt]
 
 theorem update_corresponds (x limit : Word) :
-    eval updateCore (env2 x limit) = sourceUpdate x limit := rfl
+    eval updateCore (env2 x limit) = sourceUpdate x limit := by
+  simp [eval, lookup, updateCore, belowCore, env2, sourceUpdate, sourceBelow, sourceInc, wordLt]
 
 theorem allowed_corresponds (enabled : Bool) (x limit : Word) :
-    eval allowedCore (env3 enabled x limit) = sourceAllowed enabled x limit := rfl
+    eval allowedCore (env3 enabled x limit) = sourceAllowed enabled x limit := by
+  simp [eval, lookup, allowedCore, env3, env2, sourceAllowed, sourceBelow, wordLt]
 
 /-- The exact proof argument is irrelevant to this particular computation.
 No general dependent type erasure theorem is asserted. -/
 theorem proof_inc_corresponds (x : Word) (h : x.toNat < 2 ^ 32) :
-    eval incCore (env1 x) = sourceProofInc x h := rfl
+    eval incCore (env1 x) = sourceProofInc x h := by
+  exact inc_corresponds x
 
 theorem proof_inc_irrelevant (x : Word) (h₁ h₂ : x.toNat < 2 ^ 32) :
     sourceProofInc x h₁ = sourceProofInc x h₂ := rfl
 
 theorem update_relational_correspondence (x limit : Word) (v : Word) :
     Evaluates (env2 x limit) updateCore v ↔ sourceUpdate x limit = v := by
-  rw [evaluates_iff, update_corresponds]
+  exact (evaluates_iff updateCore (env2 x limit) v).trans (by rw [update_corresponds])
 
 /-- A reusable manual quotation certificate is indexed by the exact source
 function and explicit representation of its input. -/
