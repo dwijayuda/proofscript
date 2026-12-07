@@ -69,3 +69,6 @@ See [LICENSE](LICENSE), copied unchanged from the preserved snapshot.
 
 
 Latest T2 review: [adversarial strengthening report](docs/T2-ADVERSARIAL-REVIEW.md) adds supported-pass composition, availability, decoded result guarantees, checker completeness and checked N17/N18 examples. Implementation CI passed at cd5d426. Final exact-head CI and owner approval required before T3.
+
+
+Latest T3: T0–T2 approved. [T3 research](docs/T3-RESEARCH.md) and [T3 verification](docs/T3-VERIFICATION.md) document machine-checked normalized witness theory, structural toy compilation, safety and canonical checker. Implementation CI passed at 12e14d8. Final exact-head CI and owner approval required before T4. No real target semantics or production code.

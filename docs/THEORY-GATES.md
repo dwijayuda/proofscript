@@ -20,3 +20,6 @@ T0 and T1 APPROVED (see STAGE-HANDOFF.md). T2 implementation CI passed at 25eae0
 T1–T3 counterexamples: empty target refines any source but lacks a witness; distinct singleton targets refine the same nondeterministic source but are not equivalent. Mutation in toy compiler must fail checker. The toy stack machine is not Wasm; no native source or executable guarantee. Formal extension to general transition systems, contexts, actual target languages and certificate artifact checking remains open.
 
 Keep architecture decisions conditional on research evidence; stop expanding abstractions if a concrete instantiation fails. Compare reuse-first approaches before implementing a production Core. No new parser, proof kernel, CLI, native compiler, runtime or actual language backends in this branch.
+
+
+Latest T3 update: T0–T2 approved; T3 implementation verified at 12e14d82e702547b4964fc808570598825f4384a (run 47932820294). T3-VERIFICATION.md records theorem/axiom inventory and gates; final exact-head CI and owner approval required. T4 not authorized. Earlier status notes are historical.

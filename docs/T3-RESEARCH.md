@@ -1,6 +1,6 @@
 # T3 semantic witness theory — research and implementation design
 
-T2 approved by owner at 417c41db4c134a7bf99c166b44f3e469c12bc3cc, exact CI 47931630006 success. T3 only authorized. No real target-language model, Core or production compiler. Initial theorem candidates require exact-head CI before verification claims.
+T2 approved by owner at 417c41db4c134a7bf99c166b44f3e469c12bc3cc, exact CI 47931630006 success. T3 only authorized. No real target-language model, Core or production compiler. Implementation exact-head CI passed in run 47932820294; see T3-VERIFICATION.md for observed theorem and axiom evidence.
 
 ## Literature and rationale
 - Abate et al., An Extended Account of Trace-relating Compiler Correctness and Secure Compilation, https://doi.org/10.1145/3460860 and https://pmc.ncbi.nlm.nih.gov/articles/PMC7702255/ : heterogeneous observations and property relations. Mutual broad relational refinement does not imply equality; compare images in a fixed common domain.
@@ -15,3 +15,6 @@ Normalize uses full relational image of a total observation map; no filtered-awa
 Concrete source Expr over BitVec32 has input/literal/add; target Instr input/push/add, run on list stack, underflow none. StackSafe tracks height and each instruction's required operands; structural compiler increases stack height by one and preserves existing stack; successful run theorem for safe code. Finite list recursion in mathematical model terminates; resource assumptions outside model. Concrete stack configuration tagged Word × Unit vs source Word; observation raw Option List Word vs mathematical Word, normalized to Outcome Word with underflow and malformed result shape distinguished from return. This is deliberately minimal encoding, not a normative language representation. A common mathematical witness is singleton returned eval; compiled and independently defined alternative code (redundant zero addition) share it. Proof of equivalence for all expressions and words; canonical checker rejects even semantically equivalent noncanonical example. Positive/negative mutation and boundary tests in Lean. N10 broad relation, N11 faulty compiler equal code and different configurations; no actual Wasm claim.
 
 Scope: no source text, real targets, machine code, external proof replay or runtime bounds. Existing Foundation and Translation retained, no T4 work.
+
+
+No external framework adopted. The current T3 work checks the mathematical toy only; later actual language semantics require independent normative specification and proof bridges. The canonical checker is complete for syntactic equality to the generator, not for semantic equivalence.
