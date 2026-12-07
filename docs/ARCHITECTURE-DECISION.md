@@ -1,5 +1,7 @@
 # Architecture decision — proof-producing semantic compiler
 
+> T0 review refinement: see [FORMAL-THEORY-V0.2.md](FORMAL-THEORY-V0.2.md), [T0-THEOREM-INVENTORY.md](T0-THEOREM-INVENTORY.md) and [T0-REVIEW.md](T0-REVIEW.md). The v0.2 specification is recommended for owner approval; earlier theory/architecture remains valid where compatible. No new Lean proof or implementation claim.
+
 Date: 2026-12-08. Status: recommended baseline for owner review; D0 remains documentation only. This supersedes the provisional preference for making independent reverse semantic translation the default for every program in SEMANTIC-ARCHITECTURE.md. Option B remains adopted. No implementation, dependency choice or empirical optimality claim.
 
 ## Goals and decision criteria

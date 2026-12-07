@@ -12,6 +12,8 @@ Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source m
 
 ## Formal theory (read first on this branch)
 
+T0 design review is ready for owner approval; no T1 authorization or checked proof claims. Read [T0 review](docs/T0-REVIEW.md), [v0.2 specification](docs/FORMAL-THEORY-V0.2.md), [theorem inventory](docs/T0-THEOREM-INVENTORY.md) and [handoff](docs/STAGE-HANDOFF.md). The old v0.1 is retained for context. Latest inspected CI failed before compilation due to missing Lake manifest.
+
 - [Formal theory design](docs/FORMAL-THEORY.md)
 - [Mathematical literature review](docs/FORMAL-THEORY-LITERATURE.md)
 - [Theory gates and verification status](docs/THEORY-GATES.md)

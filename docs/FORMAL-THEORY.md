@@ -1,5 +1,7 @@
 # ProofScript Semantic Preservation Theory — design v0.1
 
+> T0 review refinement: see [FORMAL-THEORY-V0.2.md](FORMAL-THEORY-V0.2.md), [T0-THEOREM-INVENTORY.md](T0-THEOREM-INVENTORY.md) and [T0-REVIEW.md](T0-REVIEW.md). The v0.2 specification is recommended for owner approval; earlier theory/architecture remains valid where compatible. No new Lean proof or implementation claim.
+
 Date: 2026-12-08. Status: proposed theory, initial Lean formalization submitted for review. No production compiler implementation authorized. Mathematical models and proof statements are the first deliverable; check CI before calling the Lean results machine-checked.
 
 ## 1. Purpose and scope

@@ -10,3 +10,6 @@ Latest recommended baseline (pending owner review): read docs/ARCHITECTURE-DECIS
 
 
 Owner has authorized theory research and initial Lean formalization only. On research/formal-theory, read docs/FORMAL-THEORY.md, FORMAL-THEORY-LITERATURE.md and THEORY-GATES.md. The earlier D0 prohibition remains for production compiler, actual target backends and runtime; it does not prohibit this small theory package and its CI. Do not claim machine-checked results before exact-head build success. Do not merge without review.
+
+
+T0 review executed; status READY_FOR_APPROVAL, owner approval pending. Read docs/T0-REVIEW.md, FORMAL-THEORY-V0.2.md, T0-THEOREM-INVENTORY.md, STAGED-DEVELOPMENT.md and STAGE-HANDOFF.md. v0.2 is the proposed reviewed specification. Do not repair CI or change Lean code until explicit T0 approval and T1 authorization. No merge. Exact-head CI failed before build at reviewed parent; no proof or axiom claims.
