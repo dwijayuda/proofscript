@@ -2,3 +2,4 @@ import ProofScript.Theory.Foundation
 import ProofScript.Theory.Translation
 import ProofScript.Theory.Example
 import ProofScript.Theory.Core
+import ProofScript.Theory.C11
