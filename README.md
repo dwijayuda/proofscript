@@ -4,22 +4,32 @@
 
 ProofScript is a proposed restricted executable dialect of Lean 4, with full Lean available for specifications and proofs. Its purpose is to enable humans and AI agents to build portable software with explicit, machine-checkable correctness evidence, eventually including foundational software infrastructure.
 
-This is an architectural reset, not a new compiler release. The previous implementation is preserved exactly in [legacy/](legacy/). The new implementation has not started.
+Current phase: **pre-implementation research and design**. The previous implementation is preserved exactly in [legacy/](legacy/). No new implementation has started.
 
-## Design documents
+## Research direction: transpiler first
 
-- [Option B — architectural decision](docs/OPTION-B.md)
-- [Core semantics and verification strategy](docs/CORE-AND-VERIFICATION.md)
-- [Development roadmap and acceptance gates](docs/ROADMAP.md)
+Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source modules in Lean, C, Rust, JavaScript, Python, C++ and PHP, with a shared typed core and explicit per-target assurance. Lean/C are proposed initial assurance targets; early emitters may be experimental. The exact .ps workflow, target order and proof strategy remain design decisions to test after approval.
+
+## Read in order
+
+- [Pre-implementation review](docs/PREIMPLEMENTATION-REVIEW.md) — audit and alternatives
+- [Transpiler-first proposal](docs/TRANSPILER-FIRST.md) — product, pipeline and workflow
+- [Portable core candidate](docs/PORTABLE-CORE.md) — initial semantic scope
+- [Target matrix](docs/TARGET-MATRIX.md) — interoperability and target hazards
+- [Assurance architecture](docs/ASSURANCE.md) — evidence and trust boundaries
+- [Related work review](docs/RELATED-WORK-REVIEW.md) — focused research with sources
+- [Experiments and decision gates](docs/EXPERIMENTS.md) — proposed development after design approval
+
+## Foundational decisions and long-term plans
+
+- [Option B](docs/OPTION-B.md)
+- [Core semantics and verification](docs/CORE-AND-VERIFICATION.md)
+- [Roadmap](docs/ROADMAP.md)
 - [Bootstrapping and self-hosting](docs/BOOTSTRAPPING.md)
-- [Research agenda and related work](docs/RESEARCH.md)
-- [Legacy migration and integrity](docs/LEGACY-MIGRATION.md)
+- [Research agenda](docs/RESEARCH.md)
+- [Legacy migration](docs/LEGACY-MIGRATION.md)
 
-## First milestone
-
-Define a minimal typed executable core, implement its reference semantics in Lean, then build checked lowering and a small C backend. Reuse Lean and Lake rather than recreating the parser, elaborator, or proof kernel. Prioritize one end-to-end verified example over feature breadth.
-
-The archived npm CLI, PSKernel and historical release/assurance claims do not describe the new design. No new compiler, runtime or proof guarantee is claimed yet.
+The new research refines the early roadmap, not the adopted Lean-native foundation. The current milestone is D0 documentation review; do not start implementation until authorized. Prioritize the smallest end-to-end slice and compare against ordinary Lean with libraries. No new compiler, runtime or proof guarantees are claimed. Historical npm and PSKernel artifacts are not active project dependencies.
 
 ## License
 

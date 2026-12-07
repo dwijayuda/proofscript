@@ -1,5 +1,7 @@
 # Development roadmap and acceptance gates
 
+> 2026-12-08 research refinement: see [pre-implementation review](PREIMPLEMENTATION-REVIEW.md), [transpiler-first proposal](TRANSPILER-FIRST.md) and [experiment gates](EXPERIMENTS.md). D0 is documentation only. The candidate pilot explores early multi-target emission with Lean/C as initial assurance priorities; implementation and exact target order await design approval. This refines the earlier C-first implementation sequence, not the adopted Option B foundation.
+
 All milestones are proposed, not completed. Execute in dependency order; no calendar estimates. Each milestone ends with reproducible tests, explicit trust boundaries, reviewable proof statements and a decision on remaining gaps. Do not begin systems work before the core pipeline is credible.
 
 | Stage | Deliverable | Exit gate |

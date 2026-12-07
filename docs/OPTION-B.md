@@ -1,5 +1,7 @@
 # Architecture decision: Option B — Lean-native restricted dialect
 
+> 2026-12-08 research refinement: see [pre-implementation review](PREIMPLEMENTATION-REVIEW.md), [transpiler-first proposal](TRANSPILER-FIRST.md) and [experiment gates](EXPERIMENTS.md). D0 is documentation only. The candidate pilot explores early multi-target emission with Lean/C as initial assurance priorities; implementation and exact target order await design approval. This refines the earlier C-first implementation sequence, not the adopted Option B foundation.
+
 Status: adopted direction, implementation not started. Date: 2026-12-08.
 
 ## Decision

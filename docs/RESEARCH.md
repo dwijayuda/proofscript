@@ -1,5 +1,7 @@
 # Research agenda and reference projects
 
+> 2026-12-08 research refinement: see [pre-implementation review](PREIMPLEMENTATION-REVIEW.md), [transpiler-first proposal](TRANSPILER-FIRST.md) and [experiment gates](EXPERIMENTS.md). D0 is documentation only. The candidate pilot explores early multi-target emission with Lean/C as initial assurance priorities; implementation and exact target order await design approval. This refines the earlier C-first implementation sequence, not the adopted Option B foundation.
+
 These are starting points to investigate, not claims of novelty or completed literature review. Pin exact versions and examine licenses, assumptions and theorem statements before adopting code.
 
 - Lean 4 reference and source: https://lean-lang.org/doc/reference/latest/ and https://github.com/leanprover/lean4 — extension, elaboration, proof checking, compiler and runtime.
