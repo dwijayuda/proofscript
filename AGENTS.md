@@ -25,3 +25,6 @@ Latest owner instruction: further review and strengthen T2 only. See docs/T2-ADV
 
 
 Owner approved strengthened T2 at 417c41db4c134a7bf99c166b44f3e469c12bc3cc and authorized T3 only. T3 implementation CI passed at 12e14d82e702547b4964fc808570598825f4384a. See docs/T3-RESEARCH.md, T3-VERIFICATION.md and STAGE-HANDOFF.md for latest state superseding earlier T2 instructions. Check final exact-head CI; stop for T3 approval. No T4, production work or merge.
+
+
+Owner approved T3 at a7a9f79eaf71a34f422db79cadd0f6ad638d0096 and authorized T4 only. T4 implementation CI passed at fe8252a4411edffd904555f1b1daa688bf219449. Read docs/T4-RESEARCH.md, T4-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T3 notes. Final exact-head CI and T4 approval required. No T5a or other target work, no production implementation or merge. If later authorized, T5a/T5b/T5c have separate gates.

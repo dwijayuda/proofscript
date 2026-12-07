@@ -72,3 +72,6 @@ Latest T2 review: [adversarial strengthening report](docs/T2-ADVERSARIAL-REVIEW.
 
 
 Latest T3: T0–T2 approved. [T3 research](docs/T3-RESEARCH.md) and [T3 verification](docs/T3-VERIFICATION.md) document machine-checked normalized witness theory, structural toy compilation, safety and canonical checker. Implementation CI passed at 12e14d8. Final exact-head CI and owner approval required before T4. No real target semantics or production code.
+
+
+Latest T4: T0–T3 approved. [T4 research](docs/T4-RESEARCH.md), [T4 verification](docs/T4-VERIFICATION.md) and [typed Core](ProofScript/Theory/Core.lean). Implementation CI passed at fe8252a. Minimal scalar Core and explicit manual correspondence to actual Lean declarations; no automatic extraction or target semantics. Final exact-head CI and owner approval required before T5a.

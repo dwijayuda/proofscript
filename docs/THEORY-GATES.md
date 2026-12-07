@@ -23,3 +23,6 @@ Keep architecture decisions conditional on research evidence; stop expanding abs
 
 
 Latest T3 update: T0–T2 approved; T3 implementation verified at 12e14d82e702547b4964fc808570598825f4384a (run 47932820294). T3-VERIFICATION.md records theorem/axiom inventory and gates; final exact-head CI and owner approval required. T4 not authorized. Earlier status notes are historical.
+
+
+Latest T4 update: T0–T3 approved; T4 implementation verified at fe8252a4411edffd904555f1b1daa688bf219449 (run 47935174275). T4-VERIFICATION.md records 31 named Core theorems, actual source binding, dependency/axiom evidence, proof erasure and scope. T4 owner approval pending after final exact-head CI; T5a not authorized.

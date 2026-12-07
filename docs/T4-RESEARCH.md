@@ -1,6 +1,6 @@
 # T4 reuse review and typed Core design
 
-T3 approved by owner at a7a9f79eaf71a34f422db79cadd0f6ad638d0096, CI 47933215522 success. T4 only authorized. No production frontend, real target semantics or T5 work. Code candidates pending CI.
+T3 approved by owner at a7a9f79eaf71a34f422db79cadd0f6ad638d0096, CI 47933215522 success. T4 only authorized. No production frontend, real target semantics or T5 work. Implementation exact-head CI passed in run 47935174275; see T4-VERIFICATION.md for actual theorem and axiom evidence.
 
 ## Reuse and license audit
 Source inspection and primary project documentation, not independent full proof replay, benchmark, legal opinion or full third-party dependency audit. No external code copied or dependency adopted.
