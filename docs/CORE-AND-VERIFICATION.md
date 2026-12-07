@@ -1,0 +1,22 @@
+# Core semantics and assurance plan
+
+Status: design obligations, not implemented guarantees.
+
+## Minimal executable core v0
+Propose first-order typed functions, immutable local bindings, booleans, fixed-width unsigned integers (initially U32), product/sum values with fixed layouts, conditional branches, function calls over an acyclic call graph. Specify exact evaluation order, value representation, return behavior and failure. Add bounded loops or structural recursion only after termination/cost semantics and C lowering are ready. Arbitrary precision Nat/Int may be used in specifications; executable support requires an explicit runtime model. No floating point, pointers, allocation, concurrency, arbitrary FFI or effects in v0. Prefer a single canonical representation for each construct.
+
+Formalize types, typed AST, well-formedness, value relation, reference evaluator and operational semantics in Lean. Prove evaluator correspondence, determinism where applicable, type preservation and progress (or explicit failure/termination conditions). Define source-to-core correspondence; an admission checker alone does not prove lowering correct. Prove or independently validate each admitted lowering. Reject transitive unmodeled calls and compiler overrides. Prove proof erasure does not change observable behavior.
+
+## Target semantics
+Define a versioned C subset, target data layout, integer promotions, ABI, evaluation order, defined behavior and resource assumptions. Use explicit unsigned operations/casts or checked operations, avoid signed overflow and undefined behavior. Model generated code with an independent semantics and establish that rendering preserves the modeled AST; distinguish C source theorem from machine code correctness. Pin toolchain versions; using GCC/Clang remains an assumption unless verified compilation or checked native translation covers it. CompCert can be evaluated for supported C subset and target. Use differential and property tests as complementary evidence, never as proofs.
+
+For admitted program P and environment E satisfying assumptions A, aim for a theorem of observable behavior refinement: Beh_T(compile_T(P), E_T) is contained in Beh_PS(P, E_PS), with a stated relation on environments, observations, failures, divergence and termination. For deterministic total pure v0 programs, aim for equality of results and termination under resource assumptions. For effects and concurrency, refine traces and permitted nondeterminism; safety alone does not establish liveness.
+
+WASM is an optional common target and translation-validation tool. Identical bytes are sufficient for identical module semantics only under identical execution semantics, imports and environment; not necessary for behavioral equivalence, and not proof of either source-to-WASM translation. Prefer independently checked certificates or mechanized compiler correctness. Distinguish validation of specific artifacts from universal compiler theorem.
+
+## Release evidence
+Use separate labels: admitted; tested; source specification proved; lowering proved/validated; target source proved/validated; native executable proved/validated; system guarantee conditional on environment. A build may carry several labels, never promote test success to proof. No blanket 'verified' badge.
+Manifest should record source/core/target hashes, toolchain versions, proof identifiers, theorem statement and scope, transitive axiom/dependency report, trusted external components, assumptions, validation results and known exclusions. Verify artifact identity and fail closed on mismatches or missing required proof evidence. No sorry/sorryAx or arbitrary new axioms in assured dependency closure; document allowed standard Lean axioms and assess classical assumptions, native decision procedures, compiler overrides and metaprogram trust separately. Establish reproducibility and independent certificate checking where feasible. Specifications themselves may be wrong; review with domain examples and negative tests.
+
+## Expansion
+Add signed arithmetic, arrays, loops, explicit error types, then memory ownership/regions and allocation, effect and capability contracts, FFI ABI, MMIO, interrupts and atomics as individually versioned features. Model pointer provenance, aliasing, alignment, lifetime, layout, hardware and external effects before admitting them. Nontermination and reactive systems require trace/coinductive or transition semantics, not fabricated totality. Unsupported target capabilities must fail at build time.
