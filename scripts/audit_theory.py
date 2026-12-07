@@ -8,7 +8,7 @@ import subprocess
 
 root = pathlib.Path(__file__).resolve().parents[1]
 modules = sorted((root / "ProofScript/Theory").glob("*.lean"))
-assert {p.stem for p in modules} == {"Foundation", "Translation", "Example"}
+assert {p.stem for p in modules} == {"Foundation", "Translation", "Example", "Core"}
 tail = r'''
 open Lean Elab Command in
 run_cmd do
@@ -59,3 +59,16 @@ for path in modules:
     finally:
         path.write_text(original)
 print("All defining-module audits passed.", flush=True)
+
+# Negative control: inject an isolated temporary declaration, never into an
+# imported or assured module, and require the actual namespace audit to reject it.
+import tempfile
+with tempfile.TemporaryDirectory(prefix="proofscript-negative-") as temp:
+    fixture = pathlib.Path(temp) / "Negative.lean"
+    fixture.write_text("import Lean\nnamespace ProofScript.Negative\naxiom forbiddenValue : Nat\ndef bad : Nat := forbiddenValue\nend ProofScript.Negative\n" + tail)
+    result = subprocess.run(["lake", "env", "lean", str(fixture)], cwd=root, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode == 0 or "Disallowed axiom:" not in result.stdout or "ProofScript.Negative.forbiddenValue" not in result.stdout:
+        print(result.stdout, flush=True)
+        raise SystemExit("Negative axiom fixture did not fail for the expected reason")
+    print("Negative axiom fixture rejected by defining-module audit.", flush=True)
