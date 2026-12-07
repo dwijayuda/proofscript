@@ -726,7 +726,7 @@ theorem broad_relation_not_decodable :
     ¬ ∃ decode : Unit → Option Bool,
       DecodesRelation (fun (_ : Bool) (_ : Unit) => True) decode := by
   rintro ⟨decode, h⟩
-  have bad : false = true := decoded_relation_unique h True.intro True.intro
+  have bad : false = true := decoded_relation_unique h (z := ()) True.intro True.intro
   cases bad
 
 /-- Coverage by itself does not prevent representation aliases. -/
@@ -835,6 +835,51 @@ theorem checked_table_decoded_runs (flip : Bool) (table : Nat × Nat) (cert : Bo
     bool_rep_decodes (fun n _ => table_runs_adequate table n)
     (fun n _ => table_runs_sound table n) b n True.intro hv he
 
+
+/-- The source selector is fixed independently of the candidate table and certificate. -/
+def tableValidatedPass (table : Nat × Nat) (cert : Bool) (flip : Bool) :
+    Option (Nat × Nat) := validated tableCheck flip table cert
+
+theorem table_validated_supported (table : Nat × Nat) (cert : Bool) :
+    SupportedPass
+      (fun (p : Bool) (b : Bool) (o : Bool) => o = boolFunction p b)
+      (fun (q : Nat × Nat) (n : Nat) (o : Outcome Nat) => o = tableEval q n)
+      (fun _ _ => True) (fun _ n => ValidBool n) BoolRep
+      (fun _ _ => ReturnRelated BoolRep) (fun _ _ => IsReturn)
+      (tableValidatedPass table cert) := by
+  constructor
+  · intro p q hs x y _ hlink
+    have hg : TableGood p q := validated_sound table_check_sound hs
+    have hv : ValidBool y := by
+      cases x
+      · exact Or.inl hlink
+      · exact Or.inr hlink
+    refine ⟨hv, ?_⟩
+    intro o ho
+    exact ⟨boolFunction p x, rfl, (hg.2 x y True.intro hlink hv).2 o ho⟩
+  · intro p q hs
+    have hg : TableGood p q := validated_sound table_check_sound hs
+    refine ⟨⟨false, True.intro⟩, hg.1, ?_⟩
+    intro y hy
+    obtain ⟨x, _, hx⟩ := hg.1.2 y hy
+    obtain ⟨hn, ht, _⟩ := total_realizes_returns hg x y True.intro hx hy
+    exact ⟨hn, ht⟩
+
+def canonicalBoolTable (flip : Bool) : Nat × Nat :=
+  (encodeBool (boolFunction flip false), encodeBool (boolFunction flip true))
+
+theorem canonical_table_available (flip : Bool) :
+    PassAvailable (fun b => b = flip) (tableValidatedPass (canonicalBoolTable flip) flip) := by
+  intro b hb
+  subst b
+  exact ⟨canonicalBoolTable flip, by cases flip <;> rfl⟩
+
+/-- For this concrete encoding, related inputs cannot represent two different
+logical values. Other representation schemes must establish their own lemma. -/
+theorem bool_rep_unique (b₁ b₂ : Bool) (n : Nat)
+    (h₁ : BoolRep b₁ n) (h₂ : BoolRep b₂ n) : b₁ = b₂ :=
+  decoded_relation_unique bool_rep_decodes h₁ h₂
+
 /-! Finite counterexamples to stronger security and simulation claims. -/
 
 def SamePublicBehaviors (s : Bool → Beh Bool) : Prop :=
@@ -866,15 +911,47 @@ theorem forward_matching_not_refinement :
     have bad : false = true := hb.symm.trans he
     cases bad
 
-/-- A zero-step stutter condition permits an infinite source path while the
-target takes no steps; a strict natural rank cannot decrease at a self-loop. -/
-theorem stuttering_needs_progress :
-    (∀ n : Nat, (fun (_ : Unit) (_ : Unit) => True) () ()) ∧
-    ¬ ∃ rank : Unit → Nat, rank () < rank () := by
+
+/-- Explicit one-step systems share an identity matching, but the target
+admits an extra terminal result. -/
+def BranchStep (allowed : Beh Bool) (s t : Option Bool) : Prop :=
+  s = none ∧ ∃ b, allowed b ∧ t = some b
+
+theorem forward_steps_not_backward :
+    (∀ s t, BranchStep (fun b => b = false) s t →
+      BranchStep (fun _ => True) s t) ∧
+    (∃ s t, BranchStep (fun _ => True) s t ∧
+      ¬ BranchStep (fun b => b = false) s t) := by
   constructor
-  · intro _
-    exact True.intro
+  · intro s t h
+    obtain ⟨hs, b, _, ht⟩ := h
+    exact ⟨hs, b, True.intro, ht⟩
+  · refine ⟨none, some true, ⟨rfl, true, True.intro, rfl⟩, ?_⟩
+    rintro ⟨_, b, hb, he⟩
+    cases hb
+    cases he
+
+def LoopStep (_ _ : Unit) : Prop := True
+
+def HaltStep (_ _ : Unit) : Prop := False
+
+def StutterMatch (_ _ : Unit) : Prop := True
+
+/-- An explicit infinite source path can be matched by zero target steps.
+A strict rank cannot decrease at its self-loop. This is a counterexample to
+using an unrestricted local stutter condition as a divergence guarantee. -/
+theorem stuttering_needs_progress :
+    (∃ path : Nat → Unit, ∀ n, LoopStep (path n) (path (n + 1))) ∧
+    (∀ s s' t, LoopStep s s' → StutterMatch s t →
+      ∃ t', (t = t' ∨ HaltStep t t') ∧ StutterMatch s' t') ∧
+    (¬ ∃ s t, HaltStep s t) ∧
+    ¬ ∃ rank : Unit → Nat, ∀ s s', LoopStep s s' → rank s' < rank s := by
+  refine ⟨⟨fun _ => (), fun _ => True.intro⟩, ?_, ?_, ?_⟩
+  · intro s s' t _ _
+    exact ⟨t, Or.inl rfl, True.intro⟩
+  · rintro ⟨_, _, h⟩
+    exact h
   · rintro ⟨rank, h⟩
-    exact Nat.lt_irrefl _ h
+    exact Nat.lt_irrefl _ (h () () True.intro)
 
 end ProofScript.Theory
