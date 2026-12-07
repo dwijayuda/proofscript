@@ -138,4 +138,86 @@ theorem common_refinement_not_equivalence :
 #print axioms witness_equivalence
 #print axioms common_refinement_not_equivalence
 
+
+/-! T1: elementary relational algebra. All equivalences are pointwise. -/
+
+universe z
+
+def WP {A : Type u} {B : Type v}
+    (r : A → B → Prop) (q : Beh B) : Beh A :=
+  fun a => ∀ b, r a b → q b
+
+theorem refines_iff_image {A : Type u} {B : Type v}
+    (r : A → B → Prop) (s : Beh A) (t : Beh B) :
+    Refines r s t ↔ Satisfies t (Image r s) := Iff.rfl
+
+theorem relComp_left_id {A : Type u} {B : Type v}
+    (r : A → B → Prop) (a : A) (b : B) :
+    RelComp Eq r a b ↔ r a b := by
+  constructor
+  · intro h
+    obtain ⟨a', he, hr⟩ := h
+    cases he
+    exact hr
+  · intro h
+    exact ⟨a, rfl, h⟩
+
+theorem relComp_right_id {A : Type u} {B : Type v}
+    (r : A → B → Prop) (a : A) (b : B) :
+    RelComp r Eq a b ↔ r a b := by
+  constructor
+  · intro h
+    obtain ⟨b', hr, he⟩ := h
+    cases he
+    exact hr
+  · intro h
+    exact ⟨b, h, rfl⟩
+
+theorem relComp_assoc {A : Type u} {B : Type v} {C : Type w} {D : Type z}
+    (r : A → B → Prop) (q : B → C → Prop) (p : C → D → Prop)
+    (a : A) (d : D) :
+    RelComp (RelComp r q) p a d ↔ RelComp r (RelComp q p) a d := by
+  constructor
+  · intro h
+    obtain ⟨c, ⟨b, hab, hbc⟩, hcd⟩ := h
+    exact ⟨b, hab, ⟨c, hbc, hcd⟩⟩
+  · intro h
+    obtain ⟨b, hab, ⟨c, hbc, hcd⟩⟩ := h
+    exact ⟨c, ⟨b, hab, hbc⟩, hcd⟩
+
+theorem image_monotone {A : Type u} {B : Type v}
+    (r : A → B → Prop) {s t : Beh A}
+    (h : Satisfies s t) : Satisfies (Image r s) (Image r t) := by
+  intro b hb
+  obtain ⟨a, ha, hr⟩ := hb
+  exact ⟨a, h a ha, hr⟩
+
+theorem image_wp_adjunction {A : Type u} {B : Type v}
+    (r : A → B → Prop) (s : Beh A) (q : Beh B) :
+    Satisfies (Image r s) q ↔ Satisfies s (WP r q) := by
+  constructor
+  · intro h a ha b hr
+    exact h b ⟨a, ha, hr⟩
+  · intro h b hb
+    obtain ⟨a, ha, hr⟩ := hb
+    exact h a ha b hr
+
+/-- N1: even a nonempty source does not imply nonempty target. -/
+theorem nonempty_source_empty_target :
+    HasBehavior (fun n : Nat => n = 0) ∧
+    Refines Eq (fun n : Nat => n = 0) (fun (_ : Nat) => False) ∧
+    ¬ HasBehavior (fun (_ : Nat) => False) := by
+  exact ⟨⟨0, rfl⟩, empty_refines Eq _, empty_has_no_behavior⟩
+
+/-- N3: relation composition does not assume fixed-relation transitivity. -/
+def stepRelation (a b : Nat) : Prop := b = a + 1
+
+theorem fixed_relation_not_transitive :
+    RelComp stepRelation stepRelation 0 2 ∧ ¬ stepRelation 0 2 := by
+  constructor
+  · exact ⟨1, rfl, rfl⟩
+  · intro h
+    have he : (2 : Nat) = 1 := h
+    cases he
+
 end ProofScript.Theory

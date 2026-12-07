@@ -4,6 +4,7 @@ on:
     branches: [research/formal-theory]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -11,15 +12,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          build: true
-          test: false
-          lint: false
-      - name: Reject proof placeholders and extra axioms in active theory
+      - name: Install elan and pinned Lean
         shell: bash
         run: |
-          if grep -En '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]' ProofScript/Theory/*.lean | grep -vE '(/--|-- )'; then
-            echo "Unexpected proof placeholder or axiom command"
-            exit 1
-          fi
+          set -euxo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Generate manifest and clean build
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lean --version
+          lake --version
+          lake update
+          cat lake-manifest.json
+          python3 -c 'import json; m=json.load(open("lake-manifest.json")); assert m["packages"] == [], "Unexpected external dependencies"'
+          git diff --exit-code -- lean-toolchain lakefile.toml
+          lake clean
+          lake build
+      - name: In-module axiom inventory and fail-closed audit
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 scripts/audit_theory.py
