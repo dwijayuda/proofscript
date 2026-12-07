@@ -1,0 +1,25 @@
+name: Formal theory
+on:
+  push:
+    branches: [research/formal-theory]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+          lint: false
+      - name: Reject proof placeholders and extra axioms in active theory
+        shell: bash
+        run: |
+          if grep -En '(^|[^[:alnum:]_])(sorry|native_decide)([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]' ProofScript/Theory/*.lean | grep -vE '(/--|-- )'; then
+            echo "Unexpected proof placeholder or axiom command"
+            exit 1
+          fi

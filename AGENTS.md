@@ -7,3 +7,6 @@ Semantic architecture review: also read docs/SEMANTIC-ARCHITECTURE.md, WASM-EQUI
 
 
 Latest recommended baseline (pending owner review): read docs/ARCHITECTURE-DECISION.md, PROOF-PIPELINE.md, ARCHITECTURE-EVIDENCE-REVIEW.md and ARCHITECTURE-ACCEPTANCE.md before design work. Prefer reuse-first proof-producing extraction, compositional certified canonical emitters and exact target bytes evidence; use reverse reification/SAT selectively. Do not add a second IR or require WASM without demonstrated need. D0 only; no implementation.
+
+
+Owner has authorized theory research and initial Lean formalization only. On research/formal-theory, read docs/FORMAL-THEORY.md, FORMAL-THEORY-LITERATURE.md and THEORY-GATES.md. The earlier D0 prohibition remains for production compiler, actual target backends and runtime; it does not prohibit this small theory package and its CI. Do not claim machine-checked results before exact-head build success. Do not merge without review.

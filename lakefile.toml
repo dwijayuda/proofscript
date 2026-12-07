@@ -1,0 +1,6 @@
+name = "proofscript"
+version = "0.1.0"
+defaultTargets = ["ProofScript"]
+
+[[lean_lib]]
+name = "ProofScript"
