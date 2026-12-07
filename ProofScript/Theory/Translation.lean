@@ -371,10 +371,10 @@ theorem bool_not_related :
   cases b
   · have he : n = 0 := h
     subst n
-    decide
+    simp [BoolRep, encodedNot, encodeBool]
   · have he : n = 1 := h
     subst n
-    decide
+    simp [BoolRep, encodedNot, encodeBool]
 
 theorem bool_product_related (a b : Bool) :
     ValueRelated (.product .boolean .boolean) (a, b) (encodeBool a, encodeBool b) := by
@@ -412,11 +412,11 @@ theorem table_check_sound : ValidatorSound tableCheck TableGood := by
   · have hn : n = 0 := he
     subst n
     refine ⟨table.1, ?_, h.2.1⟩
-    simpa [tableEval] using ho
+    simpa [tableEval, encodeBool] using ho
   · have hn : n = 1 := he
     subst n
     refine ⟨table.2, ?_, h.2.2⟩
-    simpa [tableEval] using ho
+    simpa [tableEval, encodeBool] using ho
 
 theorem table_accepts_not : tableCheck true (1, 0) true = true := by decide
 theorem table_accepts_id : tableCheck false (0, 1) false = true := by decide
@@ -426,6 +426,58 @@ theorem table_rejects_invalid_value : tableCheck true (2, 0) true = false := by 
 theorem table_invalid_input_error : tableEval (1, 0) 2 = .error := by decide
 theorem table_not_good : TableGood true (1, 0) :=
   table_check_sound true (1, 0) true table_accepts_not
+
+
+/-- Accepted table refines the original selector on each related valid input,
+not just a separately generated model. -/
+theorem table_acceptance_refines (flip : Bool) (table : Nat × Nat) (cert : Bool)
+    (h : tableCheck flip table cert = true) :
+    ∀ b n, BoolRep b n → ValidBool n →
+      Refines (ReturnRelated BoolRep)
+        (fun y => y = boolFunction flip b) (fun o => o = tableEval table n) := by
+  intro b n hb hv o ho
+  have hg : TableGood flip table := table_check_sound flip table cert h
+  exact ⟨boolFunction flip b, rfl, (hg.2 b n True.intro hb hv).2 o ho⟩
+
+/-- One-step closed table machine: from the sole start configuration to a final
+outcome. No outgoing step from a finished configuration. -/
+def TableStep (table : Nat × Nat) (n : Nat) :
+    Option (Outcome Nat) → Option (Outcome Nat) → Prop :=
+  fun s t => s = none ∧ t = some (tableEval table n)
+
+theorem table_step_exists (table : Nat × Nat) (n : Nat) :
+    ∃ t, TableStep table n none t :=
+  ⟨some (tableEval table n), rfl, rfl⟩
+
+theorem table_final_no_step (table : Nat × Nat) (n : Nat) (o : Outcome Nat) :
+    ¬ ∃ t, TableStep table n (some o) t := by
+  rintro ⟨t, h, _⟩
+  cases h
+
+/-- A maximal run in this one-step machine is represented by its final outcome.
+The initial step exists and all reachable successors are final. -/
+def TableRuns (table : Nat × Nat) (n : Nat) : Beh (Outcome Nat) :=
+  fun o => TableStep table n none (some o)
+
+theorem table_runs_adequate (table : Nat × Nat) (n : Nat) :
+    ExecutionAdequate (TableRuns table n) id (fun o => o = tableEval table n) := by
+  intro o h
+  have he : some o = some (tableEval table n) := h.2
+  cases he
+  rfl
+
+theorem table_runs_sound (table : Nat × Nat) (n : Nat) :
+    ExecutionSound (TableRuns table n) id (fun o => o = tableEval table n) := by
+  intro o h
+  exact ⟨o, ⟨rfl, congrArg some h⟩, rfl⟩
+
+theorem checked_table_all_runs_return (flip : Bool) (table : Nat × Nat) (cert : Bool)
+    (h : tableCheck flip table cert = true) :
+    ∀ n, ValidBool n → HasBehavior (TableRuns table n) ∧
+      ∀ o, TableRuns table n o → IsReturn o := by
+  exact total_realizes_actual_runs (table_check_sound flip table cert h)
+    (fun n _ => table_runs_adequate table n)
+    (fun n _ => table_runs_sound table n)
 
 /-! Counterexamples N4–N9, N12; theorem statements expose missing premises. -/
 
