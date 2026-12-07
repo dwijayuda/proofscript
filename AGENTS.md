@@ -13,3 +13,6 @@ Owner has authorized theory research and initial Lean formalization only. On res
 
 
 T0 review executed; status READY_FOR_APPROVAL, owner approval pending. Read docs/T0-REVIEW.md, FORMAL-THEORY-V0.2.md, T0-THEOREM-INVENTORY.md, STAGED-DEVELOPMENT.md and STAGE-HANDOFF.md. v0.2 is the proposed reviewed specification. Do not repair CI or change Lean code until explicit T0 approval and T1 authorization. No merge. Exact-head CI failed before build at reviewed parent; no proof or axiom claims.
+
+
+Owner approved T0 at b72fbebcfaac16c5e8700e121b83978ce938aa72 and authorized T1 only. T1 implementation CI passed at 1e06d81c8f07ca22fded1f8b348632d7d4b1346a. Read docs/T1-VERIFICATION.md and docs/STAGE-HANDOFF.md; these supersede earlier pending T0 status. Check final exact PR head CI and request T1 approval; do not start T2 or merge.

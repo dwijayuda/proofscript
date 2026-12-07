@@ -12,7 +12,7 @@ Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source m
 
 ## Formal theory (read first on this branch)
 
-T0 design review is ready for owner approval; no T1 authorization or checked proof claims. Read [T0 review](docs/T0-REVIEW.md), [v0.2 specification](docs/FORMAL-THEORY-V0.2.md), [theorem inventory](docs/T0-THEOREM-INVENTORY.md) and [handoff](docs/STAGE-HANDOFF.md). The old v0.1 is retained for context. Latest inspected CI failed before compilation due to missing Lake manifest.
+T0 approved; T1 relational foundation clean build and axiom audit passed at implementation head 1e06d81. See [T1 verification report](docs/T1-VERIFICATION.md); T1 owner approval and final documentation-head CI required before T2. Read [T0 review](docs/T0-REVIEW.md), [v0.2 specification](docs/FORMAL-THEORY-V0.2.md), [theorem inventory](docs/T0-THEOREM-INVENTORY.md) and [handoff](docs/STAGE-HANDOFF.md). The old v0.1 is retained for context. The prior Lake manifest blocker was resolved in T1.
 
 - [Formal theory design](docs/FORMAL-THEORY.md)
 - [Mathematical literature review](docs/FORMAL-THEORY-LITERATURE.md)
@@ -21,7 +21,7 @@ T0 design review is ready for owner approval; no T1 authorization or checked pro
 - [Translation and validation](ProofScript/Theory/Translation.lean)
 - [Toy compiler example](ProofScript/Theory/Example.lean)
 
-This branch contains initial theorem drafts and a toy stack-machine translation, not a production compiler. Lean 4.36.0 is pinned; build status must be checked before claiming machine-checked results. Production implementation remains unauthorized.
+This branch contains initial theorem drafts and a toy stack-machine translation, not a production compiler. Lean 4.36.0 is pinned; T1 build/axiom evidence is documented, and later stage obligations remain unfulfilled. Production implementation remains unauthorized.
 
 ## Recommended architecture
 
