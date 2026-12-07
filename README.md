@@ -75,3 +75,6 @@ Latest T3: T0–T2 approved. [T3 research](docs/T3-RESEARCH.md) and [T3 verifica
 
 
 Latest T4: T0–T3 approved. [T4 research](docs/T4-RESEARCH.md), [T4 verification](docs/T4-VERIFICATION.md) and [typed Core](ProofScript/Theory/Core.lean). Implementation CI passed at fe8252a. Minimal scalar Core and explicit manual correspondence to actual Lean declarations; no automatic extraction or target semantics. Final exact-head CI and owner approval required before T5a.
+
+
+Latest T5a: T0–T4 approved. [C11 scalar semantics](ProofScript/Theory/C11.lean), [T5a research](docs/T5A-RESEARCH.md), [T5a verification](docs/T5A-VERIFICATION.md). Implementation CI passed at c281a1c. Independent restricted C11 model, primitive proofs and real C finite conformance; no actual Core-to-C translation or emitted files. Final exact-head CI and owner approval required before T5b.

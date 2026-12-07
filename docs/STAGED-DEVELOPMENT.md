@@ -1,6 +1,6 @@
 # ProofScript staged development protocol
 
-Status: T0–T3 approved; T4 implementation verified, final review-head CI and approval pending. See T4-VERIFICATION.md and STAGE-HANDOFF.md. T5a and later not authorized.
+Status: T0–T4 approved; T5a implementation verified, final review-head CI and approval pending. See T5A-VERIFICATION.md and STAGE-HANDOFF.md. T5b and later not authorized.
 
 ## Gate rules
 Use states NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_APPROVAL, APPROVED. Only owner approval can transition READY_FOR_APPROVAL to APPROVED, recorded with exact reviewed commit and scope. A subsequent change invalidating a prerequisite reopens it. Gate approval is distinct from merge approval. Prior stage must be APPROVED before starting next. T0 is initial review, T1–T3 sources are drafts, not approved. If owner explicitly approves T0 on reviewed documentation, begin T1. No production work until T8 approval plus separate I1 authorization.

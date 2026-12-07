@@ -1,6 +1,6 @@
 # Backend strategy, compatibility and semantic hazards
 
-Status: candidate target order; no support currently implemented.
+Status: candidate target order; T5a restricted [C11 semantic model](../ProofScript/Theory/C11.lean) and primitive/value proofs are implemented and verified (see [T5a report](T5A-VERIFICATION.md)). No actual target code generation or source artifact support. Other target models remain unimplemented.
 
 | Target | Intended output | Early value | Main hazards / gates |
 |---|---|---|---|

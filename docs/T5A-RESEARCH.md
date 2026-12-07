@@ -1,6 +1,6 @@
 # T5a research — restricted C11 scalar semantics
 
-T4 approved by owner at 2d8fe224c023a64b4a324e99bcbc8201527583c3, run 47935619691 success. T5a only authorized. Implementation candidates pending exact CI. No JS/Wasm model or compiler translation.
+T4 approved by owner at 2d8fe224c023a64b4a324e99bcbc8201527583c3, run 47935619691 success. T5a only authorized. Implementation exact-head CI passed in run 47948653423; see T5A-VERIFICATION.md for actual theorem/axiom results and GCC/Clang tests. No JS/Wasm model or compiler translation.
 
 ## Normative source and profile
 WG14 N1570 (2011-04-12 committee draft corresponding to C11; WG14 milestones https://www.open-std.org/JTC1/SC22/WG14/www/projects.html; searchable draft https://www.sigbus.info/n1570). Use C11, not C23 extensions. N1570 clause references:

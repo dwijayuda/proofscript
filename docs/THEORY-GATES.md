@@ -26,3 +26,6 @@ Latest T3 update: T0–T2 approved; T3 implementation verified at 12e14d82e70254
 
 
 Latest T4 update: T0–T3 approved; T4 implementation verified at fe8252a4411edffd904555f1b1daa688bf219449 (run 47935174275). T4-VERIFICATION.md records 31 named Core theorems, actual source binding, dependency/axiom evidence, proof erasure and scope. T4 owner approval pending after final exact-head CI; T5a not authorized.
+
+
+Latest T5a update: T0–T4 approved; T5a implementation verified at c281a1c13ef9dab9a6759b96328a25f34accb935 (run 47948653423). See T5A-VERIFICATION.md for 49 checked C11 theorems, actual finite C probes, normative mapping, limitations and gates. Final exact-head CI and owner approval required; T5b not authorized.
