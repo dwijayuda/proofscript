@@ -1,6 +1,6 @@
 # ProofScript staged development protocol
 
-Status: T0–T7 approved; T8 IN_PROGRESS. I1 and later not authorized.
+Status: T0–T7 approved; T8 closeout candidate, final review-head CI and owner approval required. I1 and later not authorized.
 
 ## Gate rules
 Use states NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_APPROVAL, APPROVED. Only owner approval can transition READY_FOR_APPROVAL to APPROVED, recorded with exact reviewed commit and scope. A subsequent change invalidating a prerequisite reopens it. Gate approval is distinct from merge approval. Prior stage must be APPROVED before starting next. T0 is initial review, T1–T3 sources are drafts, not approved. If owner explicitly approves T0 on reviewed documentation, begin T1. No production work until T8 approval plus separate I1 authorization.
