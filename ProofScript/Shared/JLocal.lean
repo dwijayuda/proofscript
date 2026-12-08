@@ -78,11 +78,22 @@ def prim : Prim Γ t → ES2025.Expr (Γ.map jTy) (jTy t)
 
 theorem prim_correct (p : Prim Γ t) (env : Env Γ) :
     ES2025.eval (prim p) (jEnv env) = jEncode t (primEval p env) := by
-  cases p <;>
-    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode] <;>
-    first | exact ES2025.not_bridge _ | exact ES2025.add_bridge _ _ |
-      exact ES2025.sub_bridge _ _ | exact ES2025.eq_bridge _ _ |
-      exact ES2025.lt_bridge _ _
+  cases p with
+  | bnot a =>
+    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode]
+    exact ES2025.not_bridge (atomEval a env)
+  | add a b =>
+    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode]
+    exact ES2025.add_bridge (atomEval a env) (atomEval b env)
+  | sub a b =>
+    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode]
+    exact ES2025.sub_bridge (atomEval a env) (atomEval b env)
+  | eqWord a b =>
+    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode]
+    exact ES2025.eq_bridge (atomEval a env) (atomEval b env)
+  | ult a b =>
+    simp only [prim, ES2025.eval, atom_correct, primEval, jEncode]
+    exact ES2025.lt_bridge (atomEval a env) (atomEval b env)
 
 def lower : Block Γ t → Local (Γ.map jTy) (jTy t)
   | .ret a => .ret (atom a)

@@ -78,11 +78,22 @@ def prim : Prim Γ t → C11.Expr (Γ.map cTy) (cTy t)
 
 theorem prim_correct (p : Prim Γ t) (env : Env Γ) :
     C11.eval (prim p) (cEnv env) = cEncode t (primEval p env) := by
-  cases p <;>
-    simp only [prim, C11.eval, atom_correct, primEval, cEncode] <;>
-    first | exact C11.not_bridge _ | exact C11.add_bridge _ _ |
-      exact C11.sub_bridge _ _ | exact C11.eq_bridge _ _ |
-      exact C11.lt_bridge _ _
+  cases p with
+  | bnot a =>
+    simp only [prim, C11.eval, atom_correct, primEval, cEncode]
+    exact C11.not_bridge (atomEval a env)
+  | add a b =>
+    simp only [prim, C11.eval, atom_correct, primEval, cEncode]
+    exact C11.add_bridge (atomEval a env) (atomEval b env)
+  | sub a b =>
+    simp only [prim, C11.eval, atom_correct, primEval, cEncode]
+    exact C11.sub_bridge (atomEval a env) (atomEval b env)
+  | eqWord a b =>
+    simp only [prim, C11.eval, atom_correct, primEval, cEncode]
+    exact C11.eq_bridge (atomEval a env) (atomEval b env)
+  | ult a b =>
+    simp only [prim, C11.eval, atom_correct, primEval, cEncode]
+    exact C11.lt_bridge (atomEval a env) (atomEval b env)
 
 def lower : Block Γ t → Local (Γ.map cTy) (cTy t)
   | .ret a => .ret (atom a)
