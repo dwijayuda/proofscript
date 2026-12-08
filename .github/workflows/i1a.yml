@@ -1,0 +1,42 @@
+name: I1a isolated feasibility
+on:
+  push:
+    branches: [research/i1a-feasibility]
+  pull_request:
+    branches: [research/formal-theory]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [lean, peregrine, trust, veir, peregrine-middle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Protect approved theory and toolchain
+        run: |
+          git diff --exit-code 4f4be783f06db4c74daa8e1506743088fd716e50 HEAD -- ProofScript.lean ProofScript legacy lean-toolchain lakefile.toml tests scripts .github/workflows/theory.yml
+      - name: Install elan
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install opam for isolated middle-end attempt
+        if: matrix.kind == 'peregrine-middle'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y opam
+      - name: Isolated experiment (external failures recorded, not successful benchmarks)
+        run: bash experiments/i1a/run.sh "${{ matrix.kind }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1a-${{ matrix.kind }}
+          path: i1a-evidence/
+          if-no-files-found: warn
