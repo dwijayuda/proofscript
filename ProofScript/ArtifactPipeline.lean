@@ -114,8 +114,8 @@ def receipt (a : Admission.Admission) (source : Name) : MetaM String := do
   return String.intercalate "\n" [
     "PS-Scalar-0.1 / I1c candidate v1",
     "source=" ++ toString source,
-    "signature=" ++ reprStr a.signature,
-    "result=" ++ reprStr a.result,
+    "signature=" ++ String.intercalate "," (a.signature.map typeName),
+    "result=" ++ typeName a.result,
     "helpers=" ++ reprStr a.helpers,
     "sourceAxioms=" ++ reprStr sourceAxioms,
     "sourceProofAxioms=" ++ reprStr sourceProofAxioms,
