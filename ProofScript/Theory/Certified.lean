@@ -538,4 +538,268 @@ theorem w_defined (e : Core.Term Γ t) (env : Core.Env Γ) :
     Theory.AllDefined (Wasm1.behavior (wProgram e) (wEnv env,.nil)) :=
   Wasm1.behavior_defined _ _
 
+
+/-! Normalize heterogeneous return values without discarding failure tags.
+Decoder failure is explicitly an error. For canonical outputs round-trip
+proves that no such failure occurs. -/
+def cDecode : (t : Core.Ty) → C11.Value (cTy t) → Option (Core.Val t)
+  | .bool, v => some (C11.decodeBool v)
+  | .word, v => some (C11.decodeWord v)
+  | .unit, v => if v.val = 0 then some () else none
+
+def jDecode : (t : Core.Ty) → ES2025.Value (jTy t) → Option (Core.Val t)
+  | .bool, v => some v
+  | .word, v => some (ES2025.decodeWord v)
+  | .unit, _ => some ()
+
+def wDecode : (t : Core.Ty) → Wasm1.Stack (wArity t) → Option (Core.Val t)
+  | .bool, s => Wasm1.decodeBool (Wasm1.top s)
+  | .word, s => some (Wasm1.decodeWord (Wasm1.top s))
+  | .unit, _ => some ()
+
+theorem c_decode_roundtrip (t : Core.Ty) (v : Core.Val t) :
+    cDecode t (cEncode t v) = some v := by
+  cases t with
+  | bool => exact congrArg some (C11.truth_boolFlag v)
+  | word => exact congrArg some (C11.word_roundtrip v)
+  | unit => cases v; rfl
+
+theorem j_decode_roundtrip (t : Core.Ty) (v : Core.Val t) :
+    jDecode t (jEncode t v) = some v := by
+  cases t with
+  | bool => rfl
+  | word => exact congrArg some (ES2025.word_roundtrip v)
+  | unit => cases v; rfl
+
+theorem w_decode_roundtrip (t : Core.Ty) (v : Core.Val t) :
+    wDecode t (wResult t v) = some v := by
+  cases t with
+  | bool => exact Wasm1.bool_roundtrip v
+  | word => exact congrArg some (Wasm1.word_roundtrip v)
+  | unit => cases v; rfl
+
+def normOutcome (d : A → Option B) : Theory.Outcome A → Theory.Outcome B
+  | .returned x => match d x with | some y => .returned y | none => .error
+  | .error => .error
+  | .stuck => .stuck
+  | .undefined => .undefined
+  | .diverged => .diverged
+  | .exhausted => .exhausted
+
+def normalized (b : Theory.Beh (Theory.Outcome A)) (d : A → Option B) :
+    Theory.Beh (Theory.Outcome B) :=
+  fun o => ∃ v, b v ∧ normOutcome d v = o
+
+theorem normalize_singleton (b : Theory.Beh (Theory.Outcome A)) (d : A → Option B)
+    (x : A) (y : B) (hb : ∀ o, b o ↔ o = .returned x) (hd : d x = some y)
+    (o : Theory.Outcome B) : normalized b d o ↔ o = .returned y := by
+  constructor
+  · rintro ⟨v,hv,he⟩
+    have hh := (hb v).mp hv
+    subst v
+    simpa [normOutcome, hd] using he.symm
+  · intro h
+    subst o
+    exact ⟨.returned x, (hb _).mpr rfl, by simp [normOutcome,hd]⟩
+
+theorem c_behavior_iff (e : Core.Term Γ t) (env : Core.Env Γ)
+    (o : Theory.Outcome (C11.Value (cTy t))) :
+    C11.behavior (cProgram e) (cEnv env) o ↔ o = .returned (cEncode t (Core.eval e env)) := by
+  constructor
+  · rintro ⟨v,hv,he⟩
+    rw [(c_all_runs e env v).mp hv] at he
+    exact he
+  · intro he
+    exact ⟨_, (c_all_runs e env _).mpr rfl, he⟩
+
+theorem j_behavior_iff (e : Core.Term Γ t) (env : Core.Env Γ)
+    (o : Theory.Outcome (ES2025.Value (jTy t))) :
+    ES2025.behavior (jProgram e) (jEnv env) o ↔ o = .returned (jEncode t (Core.eval e env)) := by
+  constructor
+  · rintro ⟨v,hv,he⟩
+    rw [(j_all_runs e env v).mp hv] at he
+    exact he
+  · intro he
+    exact ⟨_, (j_all_runs e env _).mpr rfl, he⟩
+
+theorem w_behavior_iff (e : Core.Term Γ t) (env : Core.Env Γ)
+    (o : Theory.Outcome (Wasm1.State Γ.length (wArity t))) :
+    Wasm1.behavior (wProgram e) (wEnv env,.nil) o ↔
+      o = .returned (wEnv env,wResult t (Core.eval e env)) := by
+  constructor
+  · rintro ⟨v,hv,he⟩
+    rw [(w_all_runs e env v).mp hv] at he
+    exact he
+  · intro he
+    exact ⟨_, (w_all_runs e env _).mpr rfl, he⟩
+
+def cNorm (e : Core.Term Γ t) (env : Core.Env Γ) :=
+  normalized (C11.behavior (cProgram e) (cEnv env)) (cDecode t)
+
+def jNorm (e : Core.Term Γ t) (env : Core.Env Γ) :=
+  normalized (ES2025.behavior (jProgram e) (jEnv env)) (jDecode t)
+
+def wNorm (e : Core.Term Γ t) (env : Core.Env Γ) :=
+  normalized (Wasm1.behavior (wProgram e) (wEnv env,.nil)) (fun s => wDecode t s.2)
+
+theorem c_norm_iff (e : Core.Term Γ t) (env : Core.Env Γ) (o : Theory.Outcome (Core.Val t)) :
+    cNorm e env o ↔ o = .returned (Core.eval e env) :=
+  normalize_singleton _ _ _ _ (c_behavior_iff e env) (c_decode_roundtrip t (Core.eval e env)) o
+
+theorem j_norm_iff (e : Core.Term Γ t) (env : Core.Env Γ) (o : Theory.Outcome (Core.Val t)) :
+    jNorm e env o ↔ o = .returned (Core.eval e env) :=
+  normalize_singleton _ _ _ _ (j_behavior_iff e env) (j_decode_roundtrip t (Core.eval e env)) o
+
+theorem w_norm_iff (e : Core.Term Γ t) (env : Core.Env Γ) (o : Theory.Outcome (Core.Val t)) :
+    wNorm e env o ↔ o = .returned (Core.eval e env) :=
+  normalize_singleton _ _ _ _ (w_behavior_iff e env) (w_decode_roundtrip t (Core.eval e env)) o
+
+theorem core_behavior_iff (e : Core.Term Γ t) (env : Core.Env Γ)
+    (o : Theory.Outcome (Core.Val t)) :
+    Core.behavior e env o ↔ o = .returned (Core.eval e env) := by
+  constructor
+  · rintro ⟨v,hv,he⟩
+    rw [← Core.evaluates_sound hv] at he
+    exact he
+  · intro he
+    exact ⟨_, Core.evaluates_complete e env, he⟩
+
+theorem normalized_agreement (e : Core.Term Γ t) (env : Core.Env Γ) :
+    Theory.ObsEq (Core.behavior e env) (cNorm e env) ∧
+    Theory.ObsEq (cNorm e env) (jNorm e env) ∧
+    Theory.ObsEq (jNorm e env) (wNorm e env) := by
+  exact ⟨fun o => (core_behavior_iff e env o).trans (c_norm_iff e env o).symm,
+    fun o => (c_norm_iff e env o).trans (j_norm_iff e env o).symm,
+    fun o => (j_norm_iff e env o).trans (w_norm_iff e env o).symm⟩
+
+/-! Canonical admitted configurations are the image of a total encoder.
+This does not claim all raw host values are admitted. Every admitted target
+configuration has a source witness, and every source has a target witness. -/
+theorem canonical_total {D I Y Z : Type} (f : D → Y) (enc : D → I)
+    (target : I → Theory.Beh (Theory.Outcome Z)) (decode : Z → Option Y) (v : D → Z)
+    (hb : ∀ d o, target (enc d) o ↔ o = .returned (v d))
+    (hd : ∀ d, decode (v d) = some (f d)) :
+    Theory.TotalRealizes f (fun _ => True) (fun i => ∃ d, i = enc d)
+      (fun d i => i = enc d) target (fun y z => decode z = some y) := by
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · intro d _
+    exact ⟨enc d, ⟨d,rfl⟩, rfl⟩
+  · intro i hi
+    obtain ⟨d,h⟩ := hi
+    exact ⟨d,True.intro,h⟩
+  · intro d i _ hi _
+    subst i
+    refine ⟨⟨.returned (v d), (hb d _).mpr rfl⟩, ?_⟩
+    intro o ho
+    exact ⟨v d, (hb d o).mp ho, hd d⟩
+
+theorem c_total (e : Core.Term Γ t) :
+    Theory.TotalRealizes (Core.eval e) (fun _ => True)
+      (fun i => ∃ env, i = cEnv env) (fun env i => i = cEnv env)
+      (C11.behavior (cProgram e)) (fun y z => cDecode t z = some y) :=
+  canonical_total _ cEnv _ _ (fun env => cEncode t (Core.eval e env))
+    (c_behavior_iff e) (fun env => c_decode_roundtrip t (Core.eval e env))
+
+theorem j_total (e : Core.Term Γ t) :
+    Theory.TotalRealizes (Core.eval e) (fun _ => True)
+      (fun i => ∃ env, i = jEnv env) (fun env i => i = jEnv env)
+      (ES2025.behavior (jProgram e)) (fun y z => jDecode t z = some y) :=
+  canonical_total _ jEnv _ _ (fun env => jEncode t (Core.eval e env))
+    (j_behavior_iff e) (fun env => j_decode_roundtrip t (Core.eval e env))
+
+theorem w_total (e : Core.Term Γ t) :
+    Theory.TotalRealizes (Core.eval e) (fun _ => True)
+      (fun i => ∃ env, i = wEnv env) (fun env i => i = wEnv env)
+      (fun l => Wasm1.behavior (wProgram e) (l,.nil)) (fun y z => wDecode t z.2 = some y) :=
+  canonical_total _ wEnv _ _ (fun env => (wEnv env,wResult t (Core.eval e env)))
+    (w_behavior_iff e) (fun env => w_decode_roundtrip t (Core.eval e env))
+
+/-! Compose manual T4 quotation certificates with actual T6 translation.
+All normalized observations, not just one sampled evaluation, are covered. -/
+def allTargets (e : Core.Term Γ t) (env : Core.Env Γ) : Theory.Beh (Theory.Outcome (Core.Val t)) :=
+  fun o => cNorm e env o ∨ jNorm e env o ∨ wNorm e env o
+
+theorem all_targets_iff (e : Core.Term Γ t) (env : Core.Env Γ) (o : Theory.Outcome (Core.Val t)) :
+    allTargets e env o ↔ o = .returned (Core.eval e env) := by
+  simp [allTargets, c_norm_iff, j_norm_iff, w_norm_iff]
+
+theorem source_realizes {D : Type} {f : D → Core.Val t} {enc : D → Core.Env Γ}
+    {e : Core.Term Γ t} (h : Core.Corresponds f enc e) :
+    Theory.Realizes f (fun d => allTargets e (enc d)) (fun y o => o = .returned y) (fun _ => True) := by
+  intro d _
+  refine ⟨⟨.returned (f d), ?_⟩, ?_⟩
+  · apply (all_targets_iff e (enc d) _).mpr
+    rw [h d]
+  · intro o ho
+    exact ((all_targets_iff e (enc d) o).mp ho).trans (congrArg Theory.Outcome.returned (h d))
+
+theorem source_property {D : Type} {f : D → Core.Val t} {enc : D → Core.Env Γ}
+    {e : Core.Term Γ t} (h : Core.Corresponds f enc e) (P : D → Core.Val t → Prop)
+    (hp : ∀ d, P d (f d)) :
+    ∀ d, Theory.HasBehavior (allTargets e (enc d)) ∧
+      Theory.Satisfies (allTargets e (enc d)) (fun o => ∃ y, o = .returned y ∧ P d y) := by
+  intro d
+  obtain ⟨hn,ha⟩ := source_realizes h d True.intro
+  exact ⟨hn, fun o ho => ⟨f d, ha o ho, hp d⟩⟩
+
+theorem update_source_realizes :
+    Theory.Realizes (fun p : Core.Word × Core.Word => Core.sourceUpdate p.1 p.2)
+      (fun p => allTargets Core.updateCore (Core.env2 p.1 p.2))
+      (fun y o => o = .returned y) (fun _ => True) :=
+  source_realizes Core.update_certificate
+
+theorem update_each_target (x limit : Core.Word) (o : Theory.Outcome Core.Word) :
+    (cNorm Core.updateCore (Core.env2 x limit) o ↔ o = .returned (Core.sourceUpdate x limit)) ∧
+    (jNorm Core.updateCore (Core.env2 x limit) o ↔ o = .returned (Core.sourceUpdate x limit)) ∧
+    (wNorm Core.updateCore (Core.env2 x limit) o ↔ o = .returned (Core.sourceUpdate x limit)) := by
+  rw [← Core.update_corresponds x limit]
+  exact ⟨c_norm_iff _ _ _, j_norm_iff _ _ _, w_norm_iff _ _ _⟩
+
+theorem below_update_property (x limit : Core.Word) (h : ¬ x.toNat < limit.toNat) :
+    Core.sourceUpdate x limit = x - 1 := by
+  simp [Core.sourceUpdate, Core.sourceBelow, h]
+
+theorem update_property_transfer (x limit : Core.Word) (h : ¬ x.toNat < limit.toNat) :
+    Theory.Satisfies (allTargets Core.updateCore (Core.env2 x limit))
+      (fun o => o = .returned (x-1)) := by
+  intro o ho
+  have hv := (all_targets_iff Core.updateCore (Core.env2 x limit) o).mp ho
+  rw [Core.update_corresponds, below_update_property x limit h] at hv
+  exact hv
+
+/-! Adversarial AST mutations, not a production translation validator. -/
+def cWrongInc : C11.Body [.u32] .u32 :=
+  .ret (.sub32 (.var .here) (.lit (C11.wrap .u32 1)))
+
+def jWrongInc : ES2025.Body [.word] .word :=
+  .ret (.shiftZero (.minus (.var .here) (.lit (ES2025.word 1))))
+
+def wWrongInc : Wasm1.Code 1 0 1 :=
+  .seq (.single (.get 0)) (.seq (.single (.const (Wasm1.bits 1))) (.single .sub))
+
+theorem c_mutant_rejected :
+    C11.execute cWrongInc (cEnv (Core.env1 0)) ≠
+      C11.execute (cProgram Core.incCore) (cEnv (Core.env1 0)) := by decide
+
+theorem j_mutant_rejected :
+    ES2025.execute jWrongInc (jEnv (Core.env1 0)) ≠
+      ES2025.execute (jProgram Core.incCore) (jEnv (Core.env1 0)) := by decide
+
+theorem w_mutant_rejected :
+    Wasm1.top (Wasm1.exec wWrongInc (wEnv (Core.env1 0),.nil)).2 ≠
+      Wasm1.top (Wasm1.exec (wProgram Core.incCore) (wEnv (Core.env1 0),.nil)).2 := by decide
+
+theorem normalization_preserves_error (d : A → Option B) :
+    normOutcome d .error = .error := rfl
+
+theorem normalization_rejects_bad_value (d : A → Option B) (x : A) (h : d x = none) :
+    normOutcome d (.returned x) = .error := by simp [normOutcome,h]
+
+theorem c_bad_unit_rejected : cDecode .unit (C11.wrap .u32 1) = none := by decide
+
+theorem w_bad_bool_rejected : wDecode .bool (.push (Wasm1.bits 2) .nil) = none := by decide
+
+#check_failure (cProgram (Core.Term.div : Core.Term [] .word))
+#check_failure (wProgram (Core.Term.call : Core.Term [] .word))
+
 end ProofScript.Certified
