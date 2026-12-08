@@ -27,7 +27,7 @@ def verify_closure(closure_root):
 REVIEW_PATHS=("ProofScript/Theory/Artifact.lean","ProofScript.lean","scripts/replay_t7.py",
     "scripts/check_t7.py","tests/t7/Emit.lean","tests/t7/runtime.c","tests/t7/runtime.mjs",
     "ProofScript/Theory/Closeout.lean","scripts/audit_theory.py",".github/workflows/theory.yml",
-    "scripts/check_t8.py")
+    "scripts/check_t8.py","tests/t8/Growth.lean")
 def revision_record():
     head=git("rev-parse","HEAD").decode().strip()
     lines=["ProofScript T7 reviewed revision v1","revision="+head]
@@ -41,6 +41,7 @@ def revision_record():
 def read_bundle(bundle, relative):
     # Reject symlink components and special files; bounded ordinary file data only.
     # A trusted, quiescent filesystem is still required (no concurrent changes).
+    if pathlib.PurePath(relative).is_absolute(): raise ValueError("absolute bundle path")
     path=bundle
     if path.is_symlink() or not path.is_dir():
         raise ValueError("bundle root must be an ordinary directory")

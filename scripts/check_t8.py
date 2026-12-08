@@ -131,9 +131,10 @@ def main(bundle):
         reject(lambda:read_bundle(d,"link"))
         (d/"sub").symlink_to(ROOT,target_is_directory=True)
         reject(lambda:read_bundle(d,"sub/lean-toolchain"))
+        reject(lambda:read_bundle(d,str(ROOT/"lean-toolchain")))
         reject(lambda:evidence(bundle,[("invalid","wasm")]))
     # Verify actual revision; producer proof file deliberately not trusted.
     verify_revision(bundle)
-    print("T8_REPLAY_HARDENING_PASS 4 negative host adapter checks",flush=True)
+    print("T8_REPLAY_HARDENING_PASS 5 negative host adapter checks",flush=True)
 if __name__=="__main__":
     main(pathlib.Path(sys.argv[1]))
