@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install elan and pinned Lean
         shell: bash
         run: |
@@ -59,3 +61,13 @@ jobs:
         run: |
           set -euxo pipefail
           python3 scripts/check_t6.py
+      - name: T7 exact artifact emission, independent kernel replay and runtime checks
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 scripts/check_t7.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t7-canonical-bundles
+          path: t7-evidence/
+          if-no-files-found: error
