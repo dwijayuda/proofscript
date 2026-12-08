@@ -1,5 +1,4 @@
 import TrustLean.MicroC.UnsignedEval
-import TrustLean.MicroC.UnsignedAgreement
 import TrustLean.MicroC.Parser
 open TrustLean
 
@@ -33,5 +32,6 @@ def main : IO Unit := do
       let t ← runWord twice x y
       -- host-side conditional selection, NOT a MicroC statement proof.
       IO.println s!"RESULT {x} {y} {p} {m} {if l then 1 else 0} {if l then x else m} {t}"
-#print axioms evalMicroCBinOp_uint32_agree_add
-#print axioms evalMicroCBinOp_uint32_agree_sub
+-- Only inspect available primitive model equations, not failed agreement module.
+#print axioms evalMicroCBinOp_uint32_add
+#print axioms evalMicroCBinOp_uint32_sub

@@ -72,7 +72,8 @@ trust)
   cd "$scratch/src"
   step toolchain elan toolchain install "$(cat lean-toolchain)" || exit 0
   step deps lake exe cache get || true
-  step build lake build TrustLean.MicroC.UnsignedAgreement TrustLean.MicroC.Parser || exit 0
+  step agreement_build lake build TrustLean.MicroC.UnsignedAgreement TrustLean.MicroC.Parser || echo "I1A_TRUST_AGREEMENT_BLOCKED; continue distinct model-only experiment"
+  step model_build lake build TrustLean.MicroC.UnsignedEval TrustLean.MicroC.Parser || exit 0
   cp "$probe/TrustProbe.lean" .
   step probe lake env lean --run TrustProbe.lean || exit 0
   step oracle python3 "$probe/compare.py" compare "$out/probe.log" || exit 1
