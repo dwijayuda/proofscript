@@ -93,7 +93,7 @@ def prompt(t,arm):
     ret="Bool" if t["ret"]=="b" else "BitVec 32"
     extra=("The executable declaration must fit PS-Scalar-0.1: ordinary Lean definition, literal Bool/BitVec 32 types, immutable let, if Boolean then else, !, add/sub, decide word equality, decide (x.toNat < y.toNat), in-namespace acyclic scalar helpers. No unsupported operations, recursion, custom instances, unsafe/extern/implemented_by. Proof-only code may use full Lean. Export and independently replay C11/JS/Wasm using the supplied I1c CLI."
            if arm=="proofscript" else "Use ordinary Lean 4.36.0 and its standard library. No ProofScript tools. Full Lean allowed for executable definition and proof.")
-    return common+f"Return a Lean module defining Trial.solution {bind} : {ret} and theorem Trial.correct {bind} : {goal}. No sorry/admit or new axioms. {extra}"
+    return common+f"Return two files: Trial.lean defining Trial.solution {bind} : {ret}; TrialProof.lean importing Trial and proving theorem Trial.correct {bind} : {goal}. No sorry/admit or new axioms. {extra}"
 
 def plan():
     tasks=load()
@@ -170,6 +170,8 @@ def report(records):
         for k in ("input_tokens","output_tokens","seconds","attempts","source_bytes","proof_bytes","artifact_bytes"):
             v=[r[k] for r in rows if r[k] is not None]
             summary[k]={"n":len(v),"median":statistics.median(v) if v else None,"total":sum(v) if v else None}
+        repairs=[max(r["attempts"]-1,0) for r in rows]
+        summary["repairs"]={"n":len(repairs),"median":statistics.median(repairs) if repairs else None,"total":sum(repairs)}
         print(json.dumps(summary,sort_keys=True))
     missing=sorted(set(required)-set(seen))
     print("I1D_AGENT_LEDGER",len(seen),"/",len(required),"records;",len(missing),"missing")

@@ -16,7 +16,7 @@
   },
   {
     "id": "P02",
-    "description": "Unblocked administrator only",
+    "description": "Authenticated unblocked administrator only",
     "args": [
       "a",
       "b",
@@ -31,7 +31,7 @@
   },
   {
     "id": "P03",
-    "description": "Public resource or authenticated owner; always reject blocked",
+    "description": "Unblocked actor; permit public resource (owner ID zero) or authenticated owner",
     "args": [
       "a",
       "b",
@@ -46,7 +46,7 @@
   },
   {
     "id": "P04",
-    "description": "Authenticated staff may act only on their own resource",
+    "description": "Authenticated unblocked administrator acting only on own resource",
     "args": [
       "a",
       "b",
@@ -61,7 +61,7 @@
   },
   {
     "id": "P05",
-    "description": "Authenticated administrator acting on another resource",
+    "description": "Authenticated unblocked administrator acting on a resource owned by another ID",
     "args": [
       "a",
       "b",
@@ -76,7 +76,7 @@
   },
   {
     "id": "P06",
-    "description": "Authenticated owner of a nonzero resource",
+    "description": "Authenticated unblocked owner of a nonzero resource ID",
     "args": [
       "a",
       "b",
@@ -121,7 +121,7 @@
   },
   {
     "id": "P09",
-    "description": "Unblocked administrator with nonzero ID; or authenticated owner",
+    "description": "Always reject blocked; otherwise administrator with nonzero actor ID or authenticated owner",
     "args": [
       "a",
       "b",
