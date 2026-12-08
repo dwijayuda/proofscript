@@ -391,3 +391,53 @@ jobs:
         run: |
           set -euxo pipefail
           python3 scripts/i2a_smoke.py
+  named-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: named-corpus acceptance gate
+        run: |
+          set -euxo pipefail
+          python3 scripts/i2a_acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i2a-corpus-evidence
+          path: i2a-corpus-evidence/
+  named-growth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: named-growth acceptance gate
+        run: |
+          set -euxo pipefail
+          python3 scripts/i2a_growth.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i2a-growth-evidence
+          path: i2a-growth-evidence/

@@ -398,4 +398,45 @@ def branch100 (b : Bool) (x : BitVec 32) : BitVec 32 :=
   let v100 := v99 + (if b then 1 else 2)
   v100
 
+-- Fresh scope/branch cases, no new operators.
+def shadowing (x : BitVec 32) : BitVec 32 :=
+  let y := x + 1
+  let x := y - 2
+  y - x
+
+def nestedRhs (x y : BitVec 32) : BitVec 32 :=
+  let z := (let x := x + 7; x - y)
+  z + x
+
+def joinAfter (b : Bool) (x y : BitVec 32) : BitVec 32 :=
+  let z := if b then x else y
+  z - x
+
+def joinInArm (b : Bool) (x y : BitVec 32) : BitVec 32 :=
+  let z := if b then (let a := x - y; a + a) else (let a := y - x; a + a)
+  z + 7
+
+def boolJoin (b : Bool) (x y : BitVec 32) : Bool :=
+  let z := if b then decide (x = y) else decide (x.toNat < y.toNat)
+  !z
+
+def unitJoin (b : Bool) (x : BitVec 32) : Unit :=
+  let z := if b then (let _v := x + 1; ()) else ()
+  z
+
+def repeated (x y : BitVec 32) : BitVec 32 :=
+  let a := x - y
+  let b := a + a
+  b + a
+
+def separated (b : Bool) (x y : BitVec 32) : BitVec 32 :=
+  let a := if b then x else y
+  let c := if b then y else x
+  a - c
+
+def mixedScope (u : Unit) (b : Bool) (x y : BitVec 32) : BitVec 32 :=
+  let _v := u
+  let z := if b then x + y else x - y
+  z + x
+
 end I2aNamed
