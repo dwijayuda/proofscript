@@ -67,3 +67,6 @@ Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1
 I1b first complete candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982. Read docs/I1B-ADMISSION.md, STAGE-HANDOFF.md. Hardened candidate and final exact review-head CI must be checked; stop for explicit I1b approval. No I1c or merge.
 
 I1b hardened executable head 7a4e603be333f933a059ab989f29c678733cc841 passed exact push 48010755694 and PR 48010765829, 16 admissions, 23 refusals, 32 checked certificates, 11/11 constructors, independent review and fresh kernel replay. Final documentation-only exact CI mandatory before approval. Stop for I1b approval and I1c only; no merge.
+
+
+Owner explicitly approved I1b at 67b6a706db89c943f5dc05c614df29a0b55fe84c and authorized I1c only. Separate feature/i1c-artifact-replay, draft PR #6 against exact approved I1b. Read docs/I1C-ARTIFACT-REPLAY.md and STAGE-HANDOFF.md. Additive guarded canonical artifact generation and independent replay candidate; I1c IN_PROGRESS, exact final push/PR CI and all runtime/mutation gates required. No merge, profile widening, external dependencies, I1d or later stages.

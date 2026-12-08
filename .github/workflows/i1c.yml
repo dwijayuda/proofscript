@@ -1,0 +1,119 @@
+name: I1c bounded artifacts and independent replay
+on:
+  push:
+    branches: [feature/i1c-artifact-replay]
+  pull_request:
+    branches: [feature/i1b-admission]
+permissions:
+  contents: read
+concurrency:
+  group: i1c-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve approved theory, admission and prior tests
+        run: git diff --exit-code 67b6a706db89c943f5dc05c614df29a0b55fe84c HEAD -- ProofScript.lean ProofScript/Theory ProofScript/Admission.lean ProofScript/AdmissionContract.lean legacy lean-toolchain lakefile.toml experiments tests/i1b tests/t7 tests/t8 scripts/check_t7.py scripts/replay_t7.py scripts/check_t8.py .github/workflows/theory.yml .github/workflows/i1a.yml .github/workflows/i1b.yml
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean baseline and build additive module
+        run: |
+          set -euxo pipefail
+          lean --version
+          node --version
+          gcc --version
+          clang --version
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+          lake build ProofScript.ArtifactPipeline
+          lake env leanchecker --fresh ProofScript
+      - name: Deterministic resource limits
+        run: |
+          set -euxo pipefail
+          lake env lean --run tests/i1c/Resource.lean | tee i1c-resource.log
+      - name: I1c corpus, independent replay, mutations and runtime
+        run: |
+          set -euxo pipefail
+          python3 -m py_compile scripts/proofscript_i1c.py scripts/check_i1c.py
+          python3 scripts/check_i1c.py | tee i1c-evidence.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1c-evidence
+          path: |
+            i1c-evidence.log
+            i1c-resource.log
+            i1c-bundles/
+  prior-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve approved theory, admission and prior tests
+        run: git diff --exit-code 67b6a706db89c943f5dc05c614df29a0b55fe84c HEAD -- ProofScript.lean ProofScript/Theory ProofScript/Admission.lean ProofScript/AdmissionContract.lean legacy lean-toolchain lakefile.toml experiments tests/i1b tests/t7 tests/t8 scripts/check_t7.py scripts/replay_t7.py scripts/check_t8.py .github/workflows/theory.yml .github/workflows/i1a.yml .github/workflows/i1b.yml
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean baseline and build additive module
+        run: |
+          set -euxo pipefail
+          lean --version
+          node --version
+          gcc --version
+          clang --version
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+          lake build ProofScript.ArtifactPipeline
+          lake env leanchecker --fresh ProofScript
+      - name: Admission regression and independent audits
+        run: |
+          set -euxo pipefail
+          mkdir -p i1b-evidence
+          lake env lean -o i1b-evidence/Sources.olean tests/i1b/Sources.lean
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/AdmissionTests.olean tests/i1b/AdmissionTests.lean' | tee i1b-evidence/admission.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/Independent.olean tests/i1b/Independent.lean' | tee i1b-evidence/independent.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; leanchecker --fresh Independent'
+      - name: All prior theory audit, target probes and mutation gates
+        run: |
+          set -euxo pipefail
+          python3 scripts/audit_theory.py
+          python3 scripts/check_c11.py
+          python3 scripts/check_es2025.py
+          node tests/wasm1/scalar_probe.mjs
+          node --liftoff-only tests/wasm1/scalar_probe.mjs
+          node --no-liftoff tests/wasm1/scalar_probe.mjs
+          python3 scripts/check_t6.py
+          python3 scripts/check_t7.py
+          python3 scripts/check_t8.py t7-evidence
+          lake env lean --run tests/t8/Growth.lean
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1c-prior-regressions
+          path: |
+            i1b-evidence/
+            t7-evidence/
