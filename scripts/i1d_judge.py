@@ -236,11 +236,13 @@ def judge(t,arm,folder):
             out["portability_pass"]=test("independent_three_target_replay",portable)
     return out
 
+PREFLIGHT_TASK={"id":"S00","args":["enabled","left","right"],"sig":"bww","ret":"b",
+                "oracle":"enabled and left==right","spec":"enabled = true ∧ left = right"}
+
 def trusted_smoke():
     # Author-controlled synthetic case, deliberately outside all 30 held-out
     # tasks. These are judge regression fixtures, not independent agent trials.
-    t={"id":"S00","args":["enabled","left","right"],"sig":"bww","ret":"b",
-       "oracle":"enabled and left==right","spec":"enabled = true ∧ left = right"}
+    t=PREFLIGHT_TASK
     source="""import Lean
 namespace Trial
 def solution (enabled : Bool) (left right : BitVec 32) : Bool :=
@@ -328,6 +330,7 @@ def adapter_main(argv):
     p.add_argument("--expected-revision",required=True)
     p.add_argument("--isolation-review",required=True,help="external containment and source-review receipt file")
     p.add_argument("--isolated-and-reviewed",action="store_true")
+    p.add_argument("--preflight-fixture",action="store_true",help="accept only the S00 non-study smoke task")
     a=p.parse_args(argv)
     if not a.isolated_and_reviewed:
         p.error("external containment and review required; flag does not create a sandbox")
@@ -358,7 +361,7 @@ def adapter_main(argv):
     if len(raw)>MAX_ADAPTER_BODY:
         p.error("adapter input limit")
     req=json.loads(raw)
-    row=adapter_judge(req,load(),review,revision,tools)
+    row=adapter_judge(req,[PREFLIGHT_TASK] if a.preflight_fixture else load(),review,revision,tools)
     data=canonical(row)
     if len(data)>MAX_ADAPTER_BODY:
         p.error("judge evidence exceeds transport limit")

@@ -96,3 +96,7 @@ Owner explicitly selected reduced evaluation before any measurement. Active prot
 
 
 Reduced-protocol technical baseline b3befdd9c1db3000622cc1213f645c20e97952cc passed both exact-head CI (48067357928 / 48067371347), 0/54 actual trials. Read execution-blocker research in docs/I1D-SCALAR-PILOT.md. Preferred Responses exact snapshot candidate gpt-5.4-mini-2026-03-17; explicit budget and reviewed separate isolation required. Judge refinement shares only producer baseline build for check/emit, checks equal receipts; fresh independent verify unchanged. New exact-head CI and timing evidence pending. No model/credential/runtime adoption, spending, I2 or merge.
+
+## Subscription-funded I1d continuation
+
+Recovered draft PR #7 at `767b2bb61527e217104e94fbd6a3db5d8ee116ca` above the approved I1c base. Both exact-head workflows succeeded. The subscription candidate adds an S00-only Codex CLI preflight and S00-only external judge launcher. The exact-model and hard-budget requirements remain in force pending approval of the amendment in [I1D-SCALAR-PILOT.md](I1D-SCALAR-PILOT.md#subscription-funded-runner-candidate). This amendment, concrete runner, and model/judge isolation require owner review before held-out enablement. The frozen plan is still at 0/54.

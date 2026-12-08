@@ -1,5 +1,7 @@
 # I1d held-out evaluation packets
 
+For the subscription-funded candidate, see [I1d subscription runner](../../docs/I1D-SCALAR-PILOT.md#subscription-funded-runner-candidate). The new entry points accept only S00 preflight. Sections below preserve the frozen study and its original exact-model/hard-budget coordinator contract.
+
 **Active owner-authorized protocol: 9 held-out tasks × 2 repetitions × 3 arms = 54 actual runs.** The 30-task bank is unchanged. See the amendment in docs/I1D-SCALAR-PILOT.md. Older instructions below referring to 270 runs or no reduced approval are historical and superseded by this active protocol. The current scripts default only to the frozen 54-run plan.
 
 Frozen 30 tasks (P01–P10, I01–I10, E01–E10) and independently expressed Nat/Prop specifications and Python natural-number oracle. These are distinct from the three pilot rules. Use `python3 scripts/i1d_agent_eval.py prepare /tmp/i1d-study` to generate 270 matched packets and judge-only vectors. The public packet has only the task/contract and exact theorem statement, not its proof, judge vectors, implementation or answer. Isolate fresh model sessions from judge-only files and the repository task oracle. Public task names are not secret. This is a held-out-from-pilot task split, not a guarantee of secrecy from future models or proof of contamination absence.
@@ -12,7 +14,7 @@ For formal arms, compile the returned source and proof modules (Trial.lean and T
 
 Per run record JSON filename unique; keys: id, task_sha256, protocol_sha256, kind="actual_agent_run", model, model_revision, settings (same across arms), session_id, transcript_sha256, judge_evidence_sha256, status (completed/invalid/refused/timeout/error/blocked), attempts, seconds, input_tokens, output_tokens, functional_pass, proof_pass, portability_pass, source_bytes, proof_bytes, artifact_bytes. Null means unavailable/not applicable, not zero. Hashes refer to retained immutable artifacts, not proof of truthful telemetry. Report repair attempts as max(attempts-1,0). Do not declare partial ledgers complete. `python3 scripts/i1d_agent_eval.py report /path/to/records` aggregates per-arm denominators, failure counts, token/time/size metrics and exits nonzero when any run missing. Human review of transcripts, logs, budgets and judge evidence remains essential.
 
-Current availability: no authorized isolated LLM runner, no API credentials, no local agent binary. Zero agent runs measured. No comparative claim or readiness; exact pilot CI is independent of this gate.
+Study status: zero of 54 trials measured. Eligibility for held-out measurement still requires the protocol and isolation approvals described in the subscription runner section. The practical pilot has its own CI evidence.
 
 ## Isolated judge candidate
 
