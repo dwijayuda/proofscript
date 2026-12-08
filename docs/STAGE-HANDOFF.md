@@ -27,4 +27,4 @@ T5c strengthened implementation 9df99e7d0207b8210e4b81c6107181bfa7943875, exact 
 ## Next action
 T6 only: full portable Core to actual C11/ES2025/Wasm1 AST translations; semantic preservation, nonvacuity, normalized observations, named source correspondence and property transfer; adversarial checks and runtime differential fixtures where applicable. No T7 artifact theorem, production emitter or merge.
 
-First T6 candidate: Certified.lean C11/ES2025 syntax-only CPS compilation with typed substitution, proof candidates. Wasm and end-to-end proof/testing obligations remain. No successful T6 CI claimed yet.
+T6 structural all-target compiler proof commit ec2a397221b9d9868014fede87a673ee348bb77d passed push CI 47981614019. Initial proof attempts failed due to dependent elaboration; fixed without changing approved theory. Normalized behavior, TotalRealizes, source property and mutant proof candidates at 32a8b83f7676a0c0a74c5caa6f361162bac6f5f6; final proof and new runtime differential fixtures must be checked at exact head. T6-RESEARCH.md records design and primary literature. No approval yet.

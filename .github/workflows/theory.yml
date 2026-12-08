@@ -54,3 +54,8 @@ jobs:
           node tests/wasm1/scalar_probe.mjs
           node --liftoff-only tests/wasm1/scalar_probe.mjs
           node --no-liftoff tests/wasm1/scalar_probe.mjs
+      - name: T6 translated AST and runtime differential fixtures (not artifact proof)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 scripts/check_t6.py
