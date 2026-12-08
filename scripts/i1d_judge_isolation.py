@@ -1,6 +1,6 @@
 """Launch the reviewed S00 preflight judge in a disposable, local Linux container."""
 import argparse
-import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from i1d_agent_eval import MAX_SECONDS, canonical, digest
-from i1d_codex_preflight import FIXTURE_TASK, parse
+from i1d_codex_preflight import FIXTURE_TASK, audit, parse
 from i1d_run_study import MAX_FILE, MAX_RESPONSE, StudyError, judge_response, require
 
 
@@ -49,6 +49,32 @@ def check_created(row, image, entrypoint, command):
             "unexpected container execution settings")
 
 
+def attach(command, payload, env, timeout):
+    with tempfile.TemporaryFile() as stdin:
+        stdin.write(payload)
+        stdin.seek(0)
+        with subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, env=env) as proc:
+            def bounded_read(stream):
+                raw = stream.read(MAX_RESPONSE + 1)
+                if len(raw) > MAX_RESPONSE:
+                    proc.kill()
+                return raw
+
+            with ThreadPoolExecutor(max_workers=2) as readers:
+                stdout = readers.submit(bounded_read, proc.stdout)
+                stderr = readers.submit(bounded_read, proc.stderr)
+                try:
+                    proc.wait(timeout=timeout)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                out, err = stdout.result(), stderr.result()
+            require(len(out) <= MAX_RESPONSE and len(err) <= MAX_RESPONSE, "container output limit")
+            require(proc.returncode == 0 and not err, "container command failed or returned diagnostics")
+            return out
+
+
 def run_container(docker, image, entrypoint, command, payload, timeout, daemon=DAEMON):
     require(docker.is_absolute() and docker.is_file(), "absolute local Docker binary required")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image) is not None, "require preloaded immutable image ID")
@@ -61,8 +87,9 @@ def run_container(docker, image, entrypoint, command, payload, timeout, daemon=D
         [im] = parse(raw)
         config = im["Config"]
         require(im["Id"] == image and im["Os"] == "linux" and not config.get("Volumes")
-                and not config.get("OnBuild") and not (set(config.get("Env") or []) - {
-                    f"{key}={value}" for key, value in ENV.items()}), "image declares unreviewed runtime inputs")
+                and not config.get("OnBuild") and all(value.startswith("PATH=") or value in {
+                    f"{key}={value}" for key, value in ENV.items()} for value in config.get("Env") or []),
+                "image declares unreviewed runtime inputs")
         options = ["--pull", "never", "--interactive", "--network", "none", "--ipc", "private",
                    "--read-only", "--tmpfs", f"/tmp:{TMP}", "--cap-drop", "ALL",
                    "--security-opt", SECURITY[0], "--user", UID, "--workdir", "/tmp",
@@ -79,13 +106,7 @@ def run_container(docker, image, entrypoint, command, payload, timeout, daemon=D
             [created] = parse(raw)
             require(created["Id"] == container, "container identity mismatch")
             check_created(created, image, entrypoint, command)
-            with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
-                subprocess.run([*prefix, "start", "--attach", "--interactive", container], env=env,
-                               input=payload, stdout=stdout, stderr=stderr, timeout=timeout, check=True)
-                require(stdout.tell() <= MAX_RESPONSE and stderr.tell() <= MAX_RESPONSE, "container output limit")
-                require(stderr.tell() == 0, "unexpected container diagnostics")
-                stdout.seek(0)
-                result = stdout.read()
+            result = attach([*prefix, "start", "--attach", "--interactive", container], payload, env, timeout)
         finally:
             subprocess.run([*prefix, "rm", "--force", container], env=env, timeout=20, check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -94,16 +115,33 @@ def run_container(docker, image, entrypoint, command, payload, timeout, daemon=D
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--docker", required=True, type=Path)
-    parser.add_argument("--review", required=True, type=Path)
+    parser.add_argument("--docker", type=Path)
+    parser.add_argument("--review", type=Path)
+    parser.add_argument("--from-preflight", type=Path, help="emit an audited S00 judge request without executing it")
+    parser.add_argument("--fixture", type=int, help="one-based fixture index for --from-preflight")
     args = parser.parse_args()
+    if args.from_preflight is not None:
+        require(args.docker is None and args.review is None, "export mode does not run a container")
+        rows = audit(args.from_preflight)
+        require(args.fixture is not None and 1 <= args.fixture <= len(rows), "invalid preflight fixture index")
+        row = rows[args.fixture - 1]
+        require(row["status"] == "completed", "only completed preflight sources can be reviewed")
+        files = row["files"]
+        sys.stdout.buffer.write(canonical({"kind": "judge_submission", "task": FIXTURE_TASK, "arm": row["arm"],
+                                           "files": files, "submission_sha256": digest(canonical(files))}))
+        return
+    require(args.docker is not None and args.review is not None and args.fixture is None, "Docker and review required")
+    require(args.review.is_file() and not args.review.is_symlink() and 0 < args.review.stat().st_size <= 65536,
+            "invalid review receipt file")
     review = parse(args.review.read_bytes())
     require(isinstance(review, dict) and set(review) == {"image", "revision", "submission_sha256",
                                                          "containment_review", "source_review"}, "invalid review receipt")
     require(re.fullmatch(r"[0-9a-f]{40}", review["revision"]) is not None and
             all(isinstance(review[k], str) and 0 < len(review[k].strip()) <= 1024
                 for k in ("containment_review", "source_review")), "missing immutable revision or external reviews")
-    request = parse(sys.stdin.buffer.read(MAX_RESPONSE+1))
+    payload = sys.stdin.buffer.read(MAX_RESPONSE + 1)
+    require(len(payload) <= MAX_RESPONSE, "submission envelope exceeds input limit")
+    request = parse(payload)
     require(isinstance(request, dict) and set(request) == {"kind", "task", "arm", "submission_sha256", "files"}
             and request["kind"] == "judge_submission" and request["task"] == FIXTURE_TASK
             and request["arm"] in ("conventional", "lean", "proofscript"), "only S00 preflight is enabled")

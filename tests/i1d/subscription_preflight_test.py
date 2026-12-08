@@ -1,6 +1,7 @@
 """Non-held-out regression fixtures and optional live Docker containment probe."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,8 +11,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from i1d_agent_eval import canonical
 from i1d_codex_preflight import audit, classify, quota_gate, receipt, start_record
-from i1d_judge_isolation import run_container
-from i1d_run_study import StudyError, save
+from i1d_judge_isolation import attach, run_container
+from i1d_run_study import MAX_RESPONSE, StudyError, save
 
 
 THREAD = "fe897c2e-1f15-4506-bafd-fa7407056b98"
@@ -28,6 +29,15 @@ def cli_events(thread=THREAD, usage=USAGE, source=SOURCE):
 
 
 class CliContract(unittest.TestCase):
+    def test_attach_stream_bounds(self):
+        py = [sys.executable, "-B", "-c"]
+        self.assertEqual(attach([*py, "import sys; print(sys.stdin.read(), end='')"], b"fixture", os.environ, 10),
+                         b"fixture")
+        with self.assertRaisesRegex(StudyError, "container output limit"):
+            attach([*py, f"import sys; sys.stdout.buffer.write(b'x' * {MAX_RESPONSE + 1})"], b"", os.environ, 10)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            attach([*py, "import time; time.sleep(20)"], b"", os.environ, 0.1)
+
     def test_usage_provenance_and_inventory(self):
         result = classify(cli_events(), canonical(SOURCE), 0, "conventional")
         # The raw final message is compared to the event text. Here the
