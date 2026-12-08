@@ -132,36 +132,40 @@ def check (scope source : Name) (out : System.FilePath) : MetaM Unit := do
 
 def targets : List (Target × String) := [(.c,"artifact.c"),(.js,"artifact.mjs"),(.wasm,"artifact.wasm")]
 
--- Unsafe evaluation is only a producer implementation detail. Its result is
--- subsequently checked by the separate kernel replay path below.
+-- The same mathematical check is applied to actual byte lists in both
+-- producer and independently rebuilt verifier. Only the producer calls evalExpr.
+def certifyBytes (a : Admission.Admission) (target : Target) (bytes : List Nat) : MetaM Unit := do
+  unless bytes.length <= 65536 && bytes.all (· < 256) do throwError "PS_ARTIFACT_SIZE"
+  let lit ← mkListLit (mkConst ``Nat) (bytes.map mkNatLit)
+  let tag := targetExpr target
+  let name := `I1cCertificate ++ Name.mkSimple (targetName target)
+  let checked := name ++ `checked
+  proveTrue checked (← mkAppM ``checkBytes #[tag,a.code,lit]) "PS_ARTIFACT_BYTES"
+  prove (name ++ `semantic) (← mkAppM ``checked_source #[tag,a.code,lit,mkConst checked,mkConst `I1cCertificate.source.packed])
+  let grammar := match target with
+    | .c => ``checked_c_grammar
+    | .js => ``checked_js_grammar
+    | .wasm => ``wasm_checked_grammar
+  prove (name ++ `grammar) (← mkAppM grammar #[a.code,lit,mkConst checked])
+
+-- Unsafe evaluation is an implementation detail, never proof evidence.
+-- Do not publish any output bundle unless all checks and fresh replay succeed.
 unsafe def emit (scope source : Name) (out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
   IO.FS.writeFile (out / "receipt.txt") (← receipt a source)
   for (target, file) in targets do
     let expr ← mkAppM ``artifact #[targetExpr target, a.code]
     let bytes ← evalExpr (List Nat) (mkApp (mkConst ``List [Level.zero]) (mkConst ``Nat)) expr
-    unless bytes.length <= 65536 && bytes.all (· < 256) do throwError "PS_ARTIFACT_SIZE"
+    certifyBytes a target bytes
     IO.FS.writeBinFile (out / file) ⟨(bytes.map UInt8.ofNat).toArray⟩
 
 -- No producer code or proof module is imported. Re-admit the trusted source,
--- prove byte equality on literal observed bytes, then compose with the exact
--- packed source certificate and the existing grammar theorem.
+-- then check independently observed bytes against that exact source.
 def verify (scope source : Name) (input out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
   IO.FS.writeFile out (← receipt a source)
   for (target, file) in targets do
     let bytes ← IO.FS.readBinFile (input / file)
-    unless bytes.size <= 65536 do throwError "PS_ARTIFACT_SIZE"
-    let lit ← mkListLit (mkConst ``Nat) (bytes.data.toList.map (fun b => mkNatLit b.toNat))
-    let tag := targetExpr target
-    let name := `I1cCertificate ++ Name.mkSimple (targetName target)
-    let checked := name ++ `checked
-    proveTrue checked (← mkAppM ``checkBytes #[tag,a.code,lit]) "PS_ARTIFACT_BYTES"
-    prove (name ++ `semantic) (← mkAppM ``checked_source #[tag,a.code,lit,mkConst checked,mkConst `I1cCertificate.source.packed])
-    let grammar := match target with
-      | .c => ``checked_c_grammar
-      | .js => ``checked_js_grammar
-      | .wasm => ``wasm_checked_grammar
-    prove (name ++ `grammar) (← mkAppM grammar #[a.code,lit,mkConst checked])
+    certifyBytes a target (bytes.data.toList.map UInt8.toNat)
 
 end ProofScript.ArtifactPipeline
