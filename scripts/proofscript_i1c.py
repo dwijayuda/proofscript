@@ -41,7 +41,12 @@ ABI = {
 }
 
 def run(args, cwd=ROOT, **kwargs):
-    return subprocess.run(args, cwd=cwd, check=True, timeout=600, **kwargs)
+    env = os.environ.copy()
+    # The reviewed toolchain and OS remain trusted, but ambient module paths
+    # and explicit elan overrides must not silently substitute dependencies.
+    for key in ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT", "ELAN_TOOLCHAIN"):
+        env.pop(key, None)
+    return subprocess.run(args, cwd=cwd, env=env, check=True, timeout=600, **kwargs)
 
 def git(*args):
     return run(["git", *args], stdout=subprocess.PIPE).stdout
@@ -65,6 +70,8 @@ def validate(revision, source, scope, declaration):
     return git("show", revision + ":" + source)
 
 def safe_parent(path):
+    if ".." in Path(path).parts:
+        raise ValueError("PS_PATH_TRAVERSAL")
     path = Path(os.path.abspath(path))
     for p in reversed([path, *path.parents]):
         if p.is_symlink():
@@ -97,6 +104,33 @@ def metadata(revision, source, scope, declaration, source_bytes, files):
         "abi": ABI, "files": {name: sha(files[name]) for name in (*ARTIFACTS, "receipt.txt")},
     }, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
 
+def verify_snapshot(root, revision):
+    """Compare every archived tracked blob with the expected Git tree.
+    Called before any build, not after generated caches are created."""
+    entries = git("ls-tree", "-r", "-z", revision).split(b"\0")
+    expected = set()
+    for entry in entries:
+        if not entry:
+            continue
+        info, raw = entry.split(b"\t", 1)
+        mode, kind, oid = info.split()
+        relative = raw.decode("utf-8", errors="strict")
+        p = PurePosixPath(relative)
+        if p.is_absolute() or ".." in p.parts or mode not in (b"100644", b"100755") or kind != b"blob":
+            raise ValueError("PS_SNAPSHOT_ENTRY")
+        path = root / relative
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("PS_SNAPSHOT_FILE " + relative)
+        data = path.read_bytes()
+        actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+        if actual.encode() != oid:
+            raise ValueError("PS_SNAPSHOT_BLOB " + relative)
+        expected.add(relative)
+    actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    if actual != expected:
+        raise ValueError("PS_SNAPSHOT_INVENTORY")
+    print("I1C_SNAPSHOT_PASS", len(expected), "tracked blobs", flush=True)
+
 @contextlib.contextmanager
 def workspace(revision):
     with tempfile.TemporaryDirectory(prefix="proofscript-i1c-") as tmp:
@@ -109,8 +143,13 @@ def workspace(revision):
                 if p.is_absolute() or ".." in p.parts or not (member.isdir() or member.isfile()):
                     raise ValueError("PS_REVIEW_TREE_PATH")
                 tf.extract(member, root)
+        verify_snapshot(root, revision)
         if (root / ".lake").exists() or (root / ".i1c-work").exists():
             raise ValueError("PS_STALE_CACHE")
+        pin = (root / "lean-toolchain").read_text().strip().split(":")[-1].removeprefix("v")
+        version = run(["lean", "--version"], root, stdout=subprocess.PIPE).stdout.decode()
+        if f"version {pin}," not in version:
+            raise ValueError("PS_TOOLCHAIN_VERSION " + version)
         run(["lake", "update"], root)
         manifest = json.loads((root / "lake-manifest.json").read_text())
         if manifest["packages"] != []:
@@ -120,8 +159,13 @@ def workspace(revision):
 
 def lean_env(root, module_dir, *args):
     # Fixed shell program: no source or manifest strings are evaluated as shell.
-    run(["lake", "env", "bash", "-c", 'export LEAN_PATH="$1:$LEAN_PATH"; shift; exec "$@"',
-         "ps", str(module_dir), *args], root)
+    try:
+        result = run(["lake", "env", "bash", "-c", 'export LEAN_PATH="$1:$LEAN_PATH"; shift; exec "$@"',
+            "ps", str(module_dir), *args], root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except subprocess.CalledProcessError as e:
+        raise ValueError("PS_LEAN_FAILURE\n" + (e.stdout or "")) from e
+    if result.stdout:
+        print(result.stdout, end="", flush=True)
 
 def lean_string(s):
     # Generated paths are controlled POSIX temp paths, not bundle input.
@@ -176,6 +220,16 @@ def write_bundle(path, files):
             (stage / name).write_bytes(files[name])
         stage.rename(dest)
 
+def verify_in_workspace(root, revision, source, scope, declaration, source_bytes, files):
+    if files["manifest.json"] != metadata(revision, source, scope, declaration, source_bytes, files):
+        raise ValueError("PS_MANIFEST_MISMATCH")
+    if (root / source).read_bytes() != source_bytes:
+        raise ValueError("PS_SOURCE_MISMATCH")
+    result = execute(root, source, scope, declaration, "verify", files)
+    if result["receipt.txt"] != files["receipt.txt"]:
+        raise ValueError("PS_RECEIPT_MISMATCH")
+    return result
+
 def operation(mode, revision, source, scope, declaration, bundle=None):
     source_bytes = validate(revision, source, scope, declaration)
     files = read_files(bundle) if mode == "verify" else None
@@ -184,12 +238,11 @@ def operation(mode, revision, source, scope, declaration, bundle=None):
     with workspace(revision) as root:
         if (root / source).read_bytes() != source_bytes:
             raise ValueError("PS_SOURCE_MISMATCH")
-        result = execute(root, source, scope, declaration, mode, files)
+        result = (verify_in_workspace(root, revision, source, scope, declaration, source_bytes, files)
+                  if mode == "verify" else execute(root, source, scope, declaration, mode, files))
     if mode == "emit":
         result["manifest.json"] = metadata(revision, source, scope, declaration, source_bytes, result)
         write_bundle(bundle, result)
-    elif mode == "verify" and result["receipt.txt"] != files["receipt.txt"]:
-        raise ValueError("PS_RECEIPT_MISMATCH")
     return result
 
 def main():
