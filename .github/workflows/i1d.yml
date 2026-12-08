@@ -177,6 +177,10 @@ jobs:
           mkdir "$RUNNER_TEMP/i1d-empty-records"
           if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
           python3 scripts/check_i1d.py | tee i1d-pilot.log
+      - name: Trusted held-out judge smoke and negative controls (not agent runs)
+        run: |
+          set -euxo pipefail
+          python3 scripts/i1d_judge.py --trusted-smoke | tee i1d-judge-smoke.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -184,4 +188,5 @@ jobs:
           path: |
             i1d-pilot.log
             i1d-study-plan.log
+            i1d-judge-smoke.log
             i1d-evidence/

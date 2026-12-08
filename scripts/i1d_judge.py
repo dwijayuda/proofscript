@@ -201,7 +201,49 @@ def judge(t,arm,folder):
             out["portability_pass"]=test("independent_three_target_replay",portable)
     return out
 
+def trusted_smoke():
+    # Author-controlled synthetic case, deliberately outside all 30 held-out
+    # tasks. These are judge regression fixtures, not independent agent trials.
+    t={"id":"S00","args":["enabled","left","right"],"sig":"bww","ret":"b",
+       "oracle":"enabled and left==right","spec":"enabled = true ∧ left = right"}
+    source="""import Lean
+namespace Trial
+def solution (enabled : Bool) (left right : BitVec 32) : Bool :=
+  if enabled then decide (left = right) else false
+end Trial
+"""
+    proof="""import Trial
+namespace Trial
+theorem correct (enabled : Bool) (left right : BitVec 32) :
+    solution enabled left right = true ↔ (enabled = true ∧ left = right) := by
+  cases enabled <;> simp [solution]
+end Trial
+"""
+    with tempfile.TemporaryDirectory(prefix="i1d-trusted-smoke-") as td:
+        folder=Path(td)
+        (folder/"Trial.lean").write_text(source)
+        (folder/"TrialProof.lean").write_text(proof)
+        (folder/"solution.c").write_text("#include <stdint.h>\n_Bool solution(_Bool enabled, uint32_t left, uint32_t right) { return enabled && left == right; }\n")
+        for arm in ("conventional","lean","proofscript"):
+            got=judge(t,arm,folder)
+            assert got["functional_pass"] is True,got
+            assert got["proof_pass"] is (None if arm=="conventional" else True),got
+            assert got["portability_pass"] is (True if arm=="proofscript" else None),got
+            print("I1D_JUDGE_SMOKE_PASS",arm,json.dumps(got,sort_keys=True),flush=True)
+        (folder/"solution.c").write_text("#include <stdint.h>\n_Bool solution(_Bool enabled, uint32_t left, uint32_t right) { return 0; }\n")
+        bad=judge(t,"conventional",folder)
+        assert bad["functional_pass"] is False and any(f["gate"]=="c11_oracle" for f in bad["failures"]),bad
+        (folder/"TrialProof.lean").write_text("import Trial\nnamespace Trial\ntheorem correct (enabled : Bool) (left right : BitVec 32) : True := True.intro\nend Trial\n")
+        bad=judge(t,"lean",folder)
+        assert bad["functional_pass"] is True and bad["proof_pass"] is False and any(f["gate"]=="exact_theorem_fresh_replay" for f in bad["failures"]),bad
+        print("I1D_JUDGE_NEGATIVE_PASS incorrect C result and weaker Lean theorem rejected",flush=True)
+    print("I1D_JUDGE_SMOKE_COMPLETE author-controlled fixtures only; no actual agent runs",flush=True)
+    return 0
+
+
 def main():
+    if sys.argv[1:]==["--trusted-smoke"]:
+        return trusted_smoke()
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--task",required=True)
     p.add_argument("--arm",choices=("proofscript","lean","conventional"),required=True)

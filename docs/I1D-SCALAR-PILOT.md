@@ -24,10 +24,18 @@ Full benchmark requires actual independent model invocations and measured token 
 
 | Gate | State |
 |---|---|
-| Independently specified 3 rules | Specification frozen; implementation pending |
-| Domain proofs and axiom audit | Pending |
+| Independently specified 3 rules | Implemented; full exact-head tests pending |
+| Domain proofs and axiom audit | 11/11 compiled and audited on superseded PR run; fresh replay pending |
 | Actual C/JS/Wasm integration and independent replay | Pending |
-| 30 held-out tasks × 3 repetitions per available arm | Protocol frozen; runner availability blocker |
+| 30 held-out tasks × 3 repetitions per available arm | 30 tasks/270 packets generated; 0 actual runs; runner blocker |
 | Comparative report incl. negative runs | Pending actual measurements |
 | Exact-head CI and all inherited I1c gates | Pending |
 | Owner go/no-go | Not requested |
+
+## Initial implementation and execution evidence
+
+Approved I1c unchanged. Draft [PR #7](https://github.com/dwijayuda/proofscript/pull/7). Additive candidate: tests/i1d/Rules.lean (three named ordinary Lean definitions), Domain.lean (eleven domain theorems), scripts/check_i1d.py and runtime.mjs (two clean domain and artifact replays, actual C GCC/Clang and Node JS/Wasm configurations, 633 pairs with independent oracle and composite host scenarios), scripts/i1d_agent_eval.py (30 held-out tasks, 270 balanced packets and strict completeness ledger), scripts/i1d_judge.py (isolated, reviewed submission judge candidate). CI repeats all approved I1c regression gates. New domain-mutant checks require concrete witness and independent theorem refusal; trusted synthetic judge smoke checks all three arms and two negative controls outside the held-out set. Smoke is **not** agent measurement.
+
+Observed superseded PR run [48051215971](https://github.com/dwijayuda/proofscript/actions/runs/48051215971), pilot job 147425263476: clean pinned build and full eleven named domain theorems elaborated, axiom inventories inspected (propext, Quot.sound, Classical.choice only); actual log I1D_DOMAIN_PASS 11. Packet generation completed: P01–P10 7,496 cases each, I01–I10 2,965 each, E01–E10 11,860 each; 30 tasks/270 packets; empty result ledger correctly returned nonzero, 0/270 actual records. Superseded job cancelled before fresh domain replay completed. No I1d full native/independent replay or exact final CI success claimed yet.
+
+Runner availability: local tool inspection found Python/GCC/Node, no Lean/Lake/elan or codex/claude executable, no model API credentials. GitHub's official docs state its Models inference API was retired July 30, 2026 (https://docs.github.com/en/github-models); no existing endpoint can be assumed. No external model request, account quota consumption or dependency adoption. A configured independent runner with telemetry and external isolation is still needed; no owner-authorized reduced protocol. Keep the 270-run gate separate from deterministic CI and do not mark agent gate passed on smoke tests. Evaluate actual records only; record proof validity and negative cases, not fabricated agent metrics.

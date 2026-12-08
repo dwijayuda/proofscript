@@ -72,6 +72,43 @@ def check_domain(root):
         lean_env(root,folder,"leanchecker","--fresh","I1dDomain")
     print("I1D_DOMAIN_FRESH_REPLAY_PASS",flush=True)
 
+def check_domain_mutants(root):
+    """Compile actual wrong source variants, then require independent theorem
+    and concrete witness refusal. Mutants are private temporary files, never
+    admitted into or published from a trusted source revision."""
+    original=(root/SOURCE).read_text()
+    variants=[
+      ("permission_block", "if blocked then false", "if blocked then true",
+       "permission true true true 7 7 = false"),
+      ("reserve_underflow", "else if below stock quantity then stock", "else if below stock quantity then stock - quantity",
+       "reserve 0 100 1 = 0"),
+      ("eligibility_boundary", "else if below 4 decile then false", "else if below 5 decile then false",
+       "eligibility true false 5 1 1 = false"),
+    ]
+    for label,old,new,witness in variants:
+        assert old in original
+        with tempfile.TemporaryDirectory(prefix="i1d-domain-mutant-",dir=root/".i1c-work") as t:
+            d=Path(t)
+            source=d/"I1dRules.lean"
+            source.write_text(original.replace(old,new,1))
+            lean_env(root,d,"lean","-o",str(d/"I1dRules.olean"),str(source))
+            probe=d/"Witness.lean"
+            probe.write_text("import I1dRules\nopen I1dRules\nexample : "+witness+" := by decide\n")
+            try:
+                lean_env(root,d,"lean",str(probe))
+            except ValueError as e:
+                assert "PS_LEAN_FAILURE" in str(e) and "error:" in str(e) and "decide" in str(e),str(e)
+            else:
+                raise AssertionError("wrong domain witness accepted "+label)
+            try:
+                lean_env(root,d,"lean","-o",str(d/"I1dDomain.olean"),str(root/DOMAIN))
+            except ValueError as e:
+                assert "PS_LEAN_FAILURE" in str(e) and "error:" in str(e) and "Domain.lean" in str(e),str(e)
+            else:
+                raise AssertionError("wrong domain proof accepted "+label)
+            print("I1D_DOMAIN_MUTANT_REJECT",label,flush=True)
+
+
 def c_host(bundles, tmp, data):
     types={"w":ctypes.c_uint32,"b":ctypes.c_bool}
     for cc,opt in itertools.product(("gcc","clang"),("-O0","-O2")):
@@ -133,6 +170,7 @@ def main():
                 write_bundle(bundles/n,files)
         with workspace(rev) as verifier:
             check_domain(verifier)
+            check_domain_mutants(verifier)
             selections=[]
             for n in names:
                 decl=SCOPE+"."+n
