@@ -1,0 +1,432 @@
+[
+  {
+    "id": "P01",
+    "description": "Authenticated resource owner only",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and x==y",
+    "spec": "a = true ∧ b = false ∧ x = y"
+  },
+  {
+    "id": "P02",
+    "description": "Unblocked administrator only",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and admin",
+    "spec": "a = true ∧ b = false ∧ admin = true"
+  },
+  {
+    "id": "P03",
+    "description": "Public resource or authenticated owner; always reject blocked",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "not b and (y==0 or (a and x==y))",
+    "spec": "b = false ∧ (y = 0 ∨ (a = true ∧ x = y))"
+  },
+  {
+    "id": "P04",
+    "description": "Authenticated staff may act only on their own resource",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and admin and x==y",
+    "spec": "a = true ∧ b = false ∧ admin = true ∧ x = y"
+  },
+  {
+    "id": "P05",
+    "description": "Authenticated administrator acting on another resource",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and admin and x!=y",
+    "spec": "a = true ∧ b = false ∧ admin = true ∧ x ≠ y"
+  },
+  {
+    "id": "P06",
+    "description": "Authenticated owner of a nonzero resource",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and x==y and y!=0",
+    "spec": "a = true ∧ b = false ∧ x = y ∧ y ≠ 0"
+  },
+  {
+    "id": "P07",
+    "description": "Authenticated actor below resource ID cutoff, or administrator",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and (x<y or admin)",
+    "spec": "a = true ∧ b = false ∧ (x.toNat < y.toNat ∨ admin = true)"
+  },
+  {
+    "id": "P08",
+    "description": "Authenticated nonadministrator, actor ID at least owner ID",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and not admin and x>=y",
+    "spec": "a = true ∧ b = false ∧ admin = false ∧ y.toNat ≤ x.toNat"
+  },
+  {
+    "id": "P09",
+    "description": "Unblocked administrator with nonzero ID; or authenticated owner",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "not b and ((admin and x!=0) or (a and x==y))",
+    "spec": "b = false ∧ ((admin = true ∧ x ≠ 0) ∨ (a = true ∧ x = y))"
+  },
+  {
+    "id": "P10",
+    "description": "Authenticated and unblocked; owner or administrator with smaller ID",
+    "args": [
+      "a",
+      "b",
+      "admin",
+      "x",
+      "y"
+    ],
+    "sig": "bbbww",
+    "ret": "b",
+    "oracle": "a and not b and (x==y or (admin and x<y))",
+    "spec": "a = true ∧ b = false ∧ (x = y ∨ (admin = true ∧ x.toNat < y.toNat))"
+  },
+  {
+    "id": "I01",
+    "description": "Withdraw requested amount only if valid stock and strictly less than stock; retain at least one unit",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s-q if s<=c and q<s else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat < s.toNat then s.toNat - q.toNat else s.toNat"
+  },
+  {
+    "id": "I02",
+    "description": "Saturating withdrawal from valid stock; if request exceeds stock withdraw all; invalid stock unchanged",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s if s>c else max(0,s-q)",
+    "spec": "if s.toNat ≤ c.toNat then s.toNat - q.toNat else s.toNat"
+  },
+  {
+    "id": "I03",
+    "description": "Add request only when valid stock and request fits remaining capacity",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s+q if s<=c and s+q<=c else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ s.toNat + q.toNat ≤ c.toNat then s.toNat + q.toNat else s.toNat"
+  },
+  {
+    "id": "I04",
+    "description": "Saturating replenishment to capacity; invalid stock unchanged",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s if s>c else min(c,s+q)",
+    "spec": "if s.toNat ≤ c.toNat then min c.toNat (s.toNat + q.toNat) else s.toNat"
+  },
+  {
+    "id": "I05",
+    "description": "Withdraw only if valid stock, request fits, and remaining stock at least 5",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s-q if s<=c and q<=s and s-q>=5 else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat ≤ s.toNat ∧ 5 ≤ s.toNat - q.toNat then s.toNat - q.toNat else s.toNat"
+  },
+  {
+    "id": "I06",
+    "description": "Replace stock by requested absolute level if both current and requested level within capacity",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "q if s<=c and q<=c else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat ≤ c.toNat then q.toNat else s.toNat"
+  },
+  {
+    "id": "I07",
+    "description": "Correct invalid stock down to capacity; otherwise leave unchanged, ignore request",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "min(s,c)",
+    "spec": "min s.toNat c.toNat"
+  },
+  {
+    "id": "I08",
+    "description": "Withdraw one unit only if request is exactly one, stock valid and positive",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s-1 if s<=c and q==1 and s>0 else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat = 1 ∧ 0 < s.toNat then s.toNat - 1 else s.toNat"
+  },
+  {
+    "id": "I09",
+    "description": "Replenish by request only if valid stock, request at most 10 and fits remaining capacity",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s+q if s<=c and q<=10 and s+q<=c else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat ≤ 10 ∧ s.toNat + q.toNat ≤ c.toNat then s.toNat + q.toNat else s.toNat"
+  },
+  {
+    "id": "I10",
+    "description": "Withdraw requested amount only if valid stock and requested amount at most half of current stock",
+    "args": [
+      "s",
+      "c",
+      "q"
+    ],
+    "sig": "www",
+    "ret": "w",
+    "oracle": "s-q if s<=c and q+q<=s else s",
+    "spec": "if s.toNat ≤ c.toNat ∧ q.toNat + q.toNat ≤ s.toNat then s.toNat - q.toNat else s.toNat"
+  },
+  {
+    "id": "E01",
+    "description": "Active unblocked member, category 1 or 2, request positive and within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=2 and 0<q<=k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 2 ∧ 0 < q.toNat ∧ q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E02",
+    "description": "Active unblocked member in category 3 or 4, request equals positive quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 3<=d<=4 and q>0 and q==k",
+    "spec": "m = true ∧ b = false ∧ 3 ≤ d.toNat ∧ d.toNat ≤ 4 ∧ 0 < q.toNat ∧ q = k"
+  },
+  {
+    "id": "E03",
+    "description": "Active unblocked member in category 1, request positive and strictly below quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and d==1 and 0<q<k",
+    "spec": "m = true ∧ b = false ∧ d = 1 ∧ 0 < q.toNat ∧ q.toNat < k.toNat"
+  },
+  {
+    "id": "E04",
+    "description": "Active unblocked member in category 1 to 4, request 1 to 3 and within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=4 and 1<=q<=3 and q<=k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 4 ∧ 1 ≤ q.toNat ∧ q.toNat ≤ 3 ∧ q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E05",
+    "description": "Active unblocked member, category 2 or 5, positive request within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and d in (2,5) and 0<q<=k",
+    "spec": "m = true ∧ b = false ∧ (d = 2 ∨ d = 5) ∧ 0 < q.toNat ∧ q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E06",
+    "description": "Unblocked applicant; active member in category 1 to 4 or inactive applicant in category 1; positive request within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "not b and ((m and 1<=d<=4) or (not m and d==1)) and 0<q<=k",
+    "spec": "b = false ∧ ((m = true ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 4) ∨ (m = false ∧ d = 1)) ∧ 0 < q.toNat ∧ q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E07",
+    "description": "Active unblocked member category 1 to 4; positive request leaves at least 1 quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=4 and 0<q<k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 4 ∧ 0 < q.toNat ∧ q.toNat < k.toNat"
+  },
+  {
+    "id": "E08",
+    "description": "Active unblocked member category 1 to 3; positive request at most twice category and within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=3 and 0<q<=d+d and q<=k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 3 ∧ 0 < q.toNat ∧ q.toNat ≤ d.toNat + d.toNat ∧ q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E09",
+    "description": "Active unblocked member category 1 to 4; request positive and at most half quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=4 and 0<q and q+q<=k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 4 ∧ 0 < q.toNat ∧ q.toNat + q.toNat ≤ k.toNat"
+  },
+  {
+    "id": "E10",
+    "description": "Active unblocked member category 1 to 4; zero request allowed only in category 1, all requests within quota",
+    "args": [
+      "m",
+      "b",
+      "d",
+      "q",
+      "k"
+    ],
+    "sig": "bbwww",
+    "ret": "b",
+    "oracle": "m and not b and 1<=d<=4 and (q>0 or d==1) and q<=k",
+    "spec": "m = true ∧ b = false ∧ 1 ≤ d.toNat ∧ d.toNat ≤ 4 ∧ (0 < q.toNat ∨ d = 1) ∧ q.toNat ≤ k.toNat"
+  }
+]

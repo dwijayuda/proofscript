@@ -172,7 +172,10 @@ jobs:
       - name: Independent domain proofs and actual pilot integration
         run: |
           set -euxo pipefail
-          python3 -m py_compile scripts/check_i1d.py
+          python3 -m py_compile scripts/check_i1d.py scripts/i1d_agent_eval.py
+          python3 scripts/i1d_agent_eval.py prepare "$RUNNER_TEMP/i1d-study" | tee i1d-study-plan.log
+          mkdir "$RUNNER_TEMP/i1d-empty-records"
+          if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
           python3 scripts/check_i1d.py | tee i1d-pilot.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -180,4 +183,5 @@ jobs:
           name: i1d-pilot-evidence
           path: |
             i1d-pilot.log
+            i1d-study-plan.log
             i1d-evidence/
