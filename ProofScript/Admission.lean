@@ -251,7 +251,7 @@ def correspondence (n : Name) (q : Quoted) (ts : List Ty) : MetaM (Expr × Expr)
     unless ← withTransparency .all (isDefEq lhs rhs) do
       throwError "PS_CORRESPONDENCE_PACKED {n}"
     let source ← mkLambdaFVars #[p] rhs
-    let statement ← mkAppM ``Core.Corresponds #[source,enc,q.code]
+    let statement ← indexed ``Core.Corresponds [(`D,dom),(`Γ,ctx),(`t,tyExpr q.ty)] [source,enc,q.code]
     let proof ← mkLambdaFVars #[p] (← mkEqRefl lhs)
     return (← instantiateMVars statement, ← instantiateMVars proof)
 
