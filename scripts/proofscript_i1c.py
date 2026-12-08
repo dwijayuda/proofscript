@@ -36,6 +36,7 @@ ABI = {
         "C/JS normative external parser and native toolchain fidelity conditional",
         "sufficient host resources; no arbitrary untrusted code execution"],
     "runtime": "not part of the formal native execution guarantee",
+    "runtime_test_modes": ["gcc -std=c11 -O0", "gcc -std=c11 -O2", "clang -std=c11 -O0", "clang -std=c11 -O2", "JS ES module default", "JS --jitless", "Wasm default", "Wasm --liftoff-only", "Wasm --no-liftoff"],
     "budget": "I1c saturating preflight v1; max cost 1024, max artifact 65536 bytes",
     "axioms": ["propext", "Classical.choice", "Quot.sound"],
 }
@@ -94,6 +95,19 @@ def read_files(bundle):
         result[name] = data
     return result
 
+def receipt_abi(receipt):
+    # A small, bounded metadata view only; proof text is never interpreted.
+    head = receipt.decode("utf-8", errors="strict").splitlines()[:4]
+    if len(head) != 4 or head[0] != "PS-Scalar-0.1 / I1c candidate v1" or not head[1].startswith("source=") or not head[2].startswith("signature=") or not head[3].startswith("result="):
+        raise ValueError("PS_RECEIPT_ABI")
+    raw = head[2][len("signature="):]
+    signature = raw.split(",") if raw else []
+    result = head[3][len("result="):]
+    allowed = {"bool", "word", "unit"}
+    if len(signature) > 16 or any(x not in allowed for x in signature) or result not in allowed:
+        raise ValueError("PS_RECEIPT_ABI")
+    return {"arguments": signature, "result": result}
+
 def metadata(revision, source, scope, declaration, source_bytes, files):
     return (json.dumps({
         "format": "proofscript-i1c-candidate-v1",
@@ -101,7 +115,7 @@ def metadata(revision, source, scope, declaration, source_bytes, files):
         "source_path": source, "source_sha256": sha(source_bytes),
         "scope": scope, "declaration": declaration,
         "toolchain": git("show", revision + ":lean-toolchain").decode().strip(),
-        "abi": ABI, "files": {name: sha(files[name]) for name in (*ARTIFACTS, "receipt.txt")},
+        "abi": {**ABI, **receipt_abi(files["receipt.txt"])}, "files": {name: sha(files[name]) for name in (*ARTIFACTS, "receipt.txt")},
     }, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
 
 def verify_snapshot(root, revision):
