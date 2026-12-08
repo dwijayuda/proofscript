@@ -185,43 +185,74 @@ def lean_string(s):
     # Generated paths are controlled POSIX temp paths, not bundle input.
     return json.dumps(str(s), ensure_ascii=True)
 
-def execute(root, source, scope, declaration, mode, files=None):
+def execute_many(root, source, scope, selections, mode):
+    """One fresh source module and one fresh kernel replay for the entire batch.
+
+    Selections are caller-trusted declaration names and (verify only) inert
+    artifact bytes. No bundle-supplied code, proof or module is imported.
+    A batch must succeed in full before any result can be published.
+    """
     if mode not in ("check", "emit", "verify"):
         raise ValueError("PS_MODE")
+    names = [n for n, _ in selections]
+    if not names or len(names) > 32 or len(set(names)) != len(names):
+        raise ValueError("PS_BATCH_SELECTION")
+    if not NAME.fullmatch(scope) or any(not NAME.fullmatch(n) or not n.startswith(scope + ".") for n in names):
+        raise ValueError("PS_DECLARATION")
     work = root / ".i1c-work"
     work.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="run-", dir=work) as tmp:
         d = Path(tmp)
-        out = d / "data"
-        out.mkdir()
-        # Each source compilation is fresh; no user/producer .olean supplied.
         lean_env(root, d, "lean", "-o", str(d / "I1cInput.olean"), str(root / source))
-        receipt = d / "receipt.txt"
-        if mode == "verify":
-            for name in ARTIFACTS:
-                (out / name).write_bytes(files[name])
-            arguments = f"{lean_string(out)} {lean_string(receipt)}"
-        elif mode == "emit":
-            arguments = lean_string(out)
-            receipt = out / "receipt.txt"
-        else:
-            arguments = lean_string(receipt)
+        lines = ["import ProofScript.ArtifactPipeline", "import I1cInput",
+                 "open Lean Meta Elab Command",
+                 "set_option maxRecDepth 100000",
+                 "set_option maxHeartbeats 8000000"]
+        receipts = {}
+        outputs = {}
+        for i, (declaration, files) in enumerate(selections):
+            folder = d / str(i)
+            folder.mkdir()
+            out = folder / "data"
+            out.mkdir()
+            receipt = folder / "receipt.txt"
+            if mode == "verify":
+                for name in ARTIFACTS:
+                    data = files[name]
+                    if len(data) > LIMITS[name]:
+                        raise ValueError("PS_BUNDLE_SIZE")
+                    (out / name).write_bytes(data)
+                arguments = f"{lean_string(out)} {lean_string(receipt)}"
+            elif mode == "emit":
+                arguments = lean_string(out)
+                receipt = out / "receipt.txt"
+            else:
+                arguments = lean_string(receipt)
+            receipts[declaration] = receipt
+            outputs[declaration] = out
+            # Separate command heartbeats, identical source-specific proof
+            # names in single or batch mode. Nothing from the bundle is code.
+            lines += ["run_cmd liftTermElabM do",
+                      f"  ProofScript.ArtifactPipeline.{mode} "
+                      + chr(96) + scope + " " + chr(96) + declaration + " " + arguments]
         driver = d / "I1cDriver.lean"
-        driver.write_text(
-            "import ProofScript.ArtifactPipeline\nimport I1cInput\n"
-            "open Lean Meta Elab Command\n"
-            "set_option maxRecDepth 100000\nset_option maxHeartbeats 8000000\n"
-            f"run_cmd liftTermElabM do\n  ProofScript.ArtifactPipeline.{mode} "
-            + chr(96) + scope + " " + chr(96) + declaration + " " + arguments + "\n")
+        driver.write_text("\n".join(lines) + "\n")
         lean_env(root, d, "lean", "-o", str(d / "I1cDriver.olean"), str(driver))
         lean_env(root, d, "leanchecker", "--fresh", "I1cDriver")
-        result = {"receipt.txt": receipt.read_bytes()}
-        if mode == "emit":
-            result.update({name: (out / name).read_bytes() for name in ARTIFACTS})
-        for name, data in result.items():
-            if len(data) > LIMITS[name]:
-                raise ValueError("PS_OUTPUT_SIZE")
-        return result
+        results = {}
+        for declaration in names:
+            result = {"receipt.txt": receipts[declaration].read_bytes()}
+            if mode == "emit":
+                result.update({name: (outputs[declaration] / name).read_bytes() for name in ARTIFACTS})
+            for name, data in result.items():
+                if len(data) > LIMITS[name]:
+                    raise ValueError("PS_OUTPUT_SIZE")
+            results[declaration] = result
+        return results
+
+
+def execute(root, source, scope, declaration, mode, files=None):
+    return execute_many(root, source, scope, [(declaration, files)], mode)[declaration]
 
 def write_bundle(path, files):
     dest = safe_parent(path)
