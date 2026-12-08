@@ -1,8 +1,8 @@
 # ProofScript regular-chat handoff
 
 Repository: dwijayuda/proofscript
-Branch: feature/i1b-admission
-PR: https://github.com/dwijayuda/proofscript/pull/5 (draft against research/i1a-feasibility; do not merge)
+Branch: feature/i1c-artifact-replay
+PR: https://github.com/dwijayuda/proofscript/pull/6 (draft against feature/i1b-admission; do not merge)
 Legacy expected tree: 50298d9793c67156fca6b1521d069d8e2a0097d3
 Main baseline: c4a4004f7057905230c239290c43593326825363
 
@@ -18,8 +18,9 @@ Owner explicitly approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0; exact
 |---|---|
 | T0–T8 | APPROVED |
 | I1a | APPROVED |
-| I1b | READY_FOR_APPROVAL subject to final exact review-head CI |
-| I1c–I1d, I2–I5 | NOT_STARTED |
+| I1b | APPROVED at 67b6a706db89c943f5dc05c614df29a0b55fe84c |
+| I1c | IN_PROGRESS |
+| I1d, I2–I5 | NOT_STARTED |
 
 T5b implementation baec2ed69e12314b8a874511bba2d451a9b5599f, [exact CI](https://github.com/dwijayuda/proofscript/actions/runs/47954006835) passed. 48 ES2025 theorems (13 no axioms reported, 5 propext only, 27 propext/Quot.sound, 3 all permitted standard axioms); 252 named theory theorems overall. Independent restricted exact integer Number semantics, constructive binary64 representability, unsigned normalization and Core primitives, Bool/Word/null Unit coverage and decoding, finite execution and host classification. Node v24.22.3 V8 13.6.233.17-node.63 default and --jitless 633 pairs each, C regressions green. Read T5B-RESEARCH.md and T5B-VERIFICATION.md for actual evidence, normative and reuse scope. No full IEEE754 implementation proof, full ECMAScript fidelity theorem, actual JS source translation or wrapper verification. No third-party dependency. Existing Foundation, Translation, Example, Core, C11 and legacy intended unchanged; workflow/audit expanded for new module and probes. Recover exact final head and CI, preservation comparison and PR before requesting approval.
 
@@ -39,5 +40,12 @@ Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1
 
 I1b first full candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982; 16 admissions, 32 generated theorems, 11/11 constructors, 21 refused definitions and independent statement audit, fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds strict primitive instance checks, 512 total quote visits, rollback, 23 negative fixtures and packed-order structural audit. Exact push 48010755694 and PR 48010765829 both completed success; logs inspected: 16/16 admitted, 23/23 refused with expected diagnostics, 11/11 constructors, 32 certificates independently audited, baseline and Independent fresh kernel replay passed. 3583 protected paths compared, no changes; main, theory PR #3, planning PR #4 and legacy unchanged. Evidence archive 16144783871. Read docs/I1B-ADMISSION.md. No change to T0–T8, no dependency/CLI/packaging.
 
+## I1c authorization and candidate
+
+Owner explicitly approved I1b at 67b6a706db89c943f5dc05c614df29a0b55fe84c and authorized I1c only. I1b exact push 48011782571 and PR 48011790944 succeeded. Separate branch feature/i1c-artifact-replay; draft PR #6 against the approved I1b branch, not merged. Approved T0–T8 and I1a/I1b executable source unchanged.
+
+Initial additive candidate includes ProofScript/ArtifactPipeline.lean, scripts/proofscript_i1c.py, scripts/check_i1c.py, tests/i1c and .github/workflows/i1c.yml. Refined pre-expansion path/work bound, exact archived tracked-blob inventory, explicit source/ABI/assumption/proof receipt and artifact binding, clean separate rebuilds, producer and verifier kernel exact-byte checks, independent 16-source corpus and 633 boundary/random pairs where applicable, rehashed proof/closure/cache/path/resource mutations. Prior 19 mutations and prior runtime probes remain in exact-head CI. Initial push 48027776242 passed preservation, clean additive Lean build and I1b independent audit when observed; later steps in progress. Subsequent b28aa93fb9160f3edce1048a56c020e73c8e89d7 introduces concurrent jobs and exact PR head checkout; push 48028980550 in progress at observation. These are NOT final acceptance results. See docs/I1C-ARTIFACT-REPLAY.md for claim boundary and pending tests.
+
 ## Next action
-Verify final review-head exact push/PR CI, inspect logs, confirm preservation, update PR #5 and stop for explicit I1b approval and separate I1c authorization. No merge or I1c implementation.
+
+Recover latest exact PR head and push/PR CI. Inspect actual pipeline, resource, fresh kernel replay, mutation and runtime logs. Repair all failures with specific refusal diagnostics (not generic timeout or compilation failures). Review saturated path/work guard against actual canonical emitters, physical and logical closure, source identity, ABI and assumptions, stale build and environment isolation. Preserve all approved code and tests. Publish reproducible actual evidence and verify exact final head before READY_FOR_APPROVAL; stop for owner approval only when every I1c gate is met. Do not merge, widen scope, adopt dependencies, start I1d or mark unobserved tests as passed.
