@@ -4,7 +4,7 @@ import ProofScript.Admission
 namespace I2aTextArtifactTests
 open ProofScript.Core ProofScript.Shared
 
-def calc : Term [.bool,.word,.word] .word :=
+def calcTerm : Term [.bool,.word,.word] .word :=
   .bind (.branch (.var .here)
     (.sub (.var (.there .here)) (.var (.there (.there .here))))
     (.add (.var (.there .here)) (.var (.there (.there .here)))))
@@ -37,7 +37,7 @@ def write (name : String) (e : Term Γ t) : IO Unit := do
 
 def runTests : IO Unit := do
   IO.FS.createDirAll "i2a-evidence"
-  write "calc" calc
+  write "calc" calcTerm
   write "unit" unitCalc
   for n in [10,20,50,100] do
     write ("double" ++ toString n) (doubling n)

@@ -4,7 +4,7 @@ import ProofScript.Admission
 namespace I2aWArtifactTests
 open ProofScript.Core ProofScript.Shared
 
-def calc : Term [.bool,.word,.word] .word :=
+def calcTerm : Term [.bool,.word,.word] .word :=
   .bind (.branch (.var .here)
     (.sub (.var (.there .here)) (.var (.there (.there .here))))
     (.add (.var (.there .here)) (.var (.there (.there .here)))))
@@ -17,6 +17,10 @@ def doubling : Nat → Term [.word] .word
   | 0 => .var .here
   | n+1 => .bind (doubling n) (.add (.var .here) (.var .here))
 
+def branches : Nat → Term [.bool,.word] .word
+  | 0 => .var (.there .here)
+  | n+1 => .add (.branch (.var .here) (.word 1) (.word 2)) (branches n)
+
 def write (name : String) (e : Term Γ t) : IO Unit := do
   unless preflight e do throw (IO.userError "I2A_WASM_REFUSED")
   let bytes := WArtifact.bytes e
@@ -28,11 +32,11 @@ def write (name : String) (e : Term Γ t) : IO Unit := do
 
 def runTests : IO Unit := do
   IO.FS.createDirAll "i2a-evidence"
-  write "calc" calc
+  write "calc" calcTerm
   write "unit" unitCalc
-  write "double10" (doubling 10)
-  write "double50" (doubling 50)
-  write "double100" (doubling 100)
+  for n in [10,20,50,100] do
+    write ("double" ++ toString n) (doubling n)
+    write ("branch" ++ toString n) (branches n)
   IO.println "I2A_WASM_ARTIFACT_FIXTURES_PASS"
 
 open Lean Meta Elab Command in
