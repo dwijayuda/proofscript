@@ -42,3 +42,8 @@ jobs:
         run: |
           set -euxo pipefail
           python3 scripts/check_c11.py
+      - name: ES2025 scalar conformance fixtures (not proof)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 scripts/check_es2025.py

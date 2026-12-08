@@ -8,7 +8,7 @@ import subprocess
 
 root = pathlib.Path(__file__).resolve().parents[1]
 modules = sorted((root / "ProofScript/Theory").glob("*.lean"))
-assert {p.stem for p in modules} == {"Foundation", "Translation", "Example", "Core", "C11"}
+assert {p.stem for p in modules} == {"Foundation", "Translation", "Example", "Core", "C11", "ES2025"}
 tail = r'''
 open Lean Elab Command in
 run_cmd do

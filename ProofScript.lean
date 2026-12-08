@@ -3,3 +3,4 @@ import ProofScript.Theory.Translation
 import ProofScript.Theory.Example
 import ProofScript.Theory.Core
 import ProofScript.Theory.C11
+import ProofScript.Theory.ES2025
