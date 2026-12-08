@@ -1,0 +1,238 @@
+name: I2a sharing and preserved regression gates
+on:
+  push:
+    branches: [feature/i2a-sharing]
+  pull_request:
+    branches: [research/i2-verified-computation]
+permissions:
+  contents: read
+concurrency:
+  group: i2a-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve approved theory, admission and prior tests
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py","scripts/i1d_openai_adapter.py","scripts/i1d_codex_preflight.py","scripts/i1d_judge_isolation.py"}
+          assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
+          print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean baseline and build additive module
+        run: |
+          set -euxo pipefail
+          lean --version
+          node --version
+          gcc --version
+          clang --version
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+          lake build ProofScript.ArtifactPipeline
+          lake env leanchecker --fresh ProofScript
+      - name: Deterministic resource limits
+        run: |
+          set -euxo pipefail
+          lake env lean --run tests/i1c/Resource.lean | tee i1c-resource.log
+      - name: I1c corpus, independent replay, mutations and runtime
+        run: |
+          set -euxo pipefail
+          python3 -m py_compile scripts/proofscript_i1c.py scripts/check_i1c.py
+          python3 scripts/check_i1c.py | tee i1c-evidence.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1c-evidence
+          path: |
+            i1c-evidence.log
+            i1c-resource.log
+            i1c-bundles/
+  prior-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve approved theory, admission and prior tests
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py","scripts/i1d_openai_adapter.py","scripts/i1d_codex_preflight.py","scripts/i1d_judge_isolation.py"}
+          assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
+          print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean baseline and build additive module
+        run: |
+          set -euxo pipefail
+          lean --version
+          node --version
+          gcc --version
+          clang --version
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+          lake build ProofScript.ArtifactPipeline
+          lake env leanchecker --fresh ProofScript
+      - name: Admission regression and independent audits
+        run: |
+          set -euxo pipefail
+          mkdir -p i1b-evidence
+          lake env lean -o i1b-evidence/Sources.olean tests/i1b/Sources.lean
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/AdmissionTests.olean tests/i1b/AdmissionTests.lean' | tee i1b-evidence/admission.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/Independent.olean tests/i1b/Independent.lean' | tee i1b-evidence/independent.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; leanchecker --fresh Independent'
+      - name: All prior theory audit, target probes and mutation gates
+        run: |
+          set -euxo pipefail
+          python3 scripts/audit_theory.py
+          python3 scripts/check_c11.py
+          python3 scripts/check_es2025.py
+          node tests/wasm1/scalar_probe.mjs
+          node --liftoff-only tests/wasm1/scalar_probe.mjs
+          node --no-liftoff tests/wasm1/scalar_probe.mjs
+          python3 scripts/check_t6.py
+          python3 scripts/check_t7.py
+          python3 scripts/check_t8.py t7-evidence
+          lake env lean --run tests/t8/Growth.lean
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1c-prior-regressions
+          path: |
+            i1b-evidence/
+            t7-evidence/
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve all approved implementation
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py","scripts/i1d_openai_adapter.py","scripts/i1d_codex_preflight.py","scripts/i1d_judge_isolation.py"}
+          assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
+          print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean baseline and build additive module
+        run: |
+          set -euxo pipefail
+          lean --version
+          node --version
+          gcc --version
+          clang --version
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+          lake build ProofScript.ArtifactPipeline
+          lake env leanchecker --fresh ProofScript
+      - name: Subscription runner and external containment preflight
+        run: |
+          set -euxo pipefail
+          python3 -B tests/i1d/subscription_preflight_test.py
+          python3 -B tests/i1d/subscription_preflight_test.py --docker-probe "$(command -v docker)"
+      - name: Independent domain proofs and actual pilot integration
+        run: |
+          set -euxo pipefail
+          python3 -m py_compile scripts/check_i1d.py scripts/i1d_agent_eval.py scripts/i1d_judge.py scripts/i1d_run_study.py scripts/i1d_openai_adapter.py
+          python3 scripts/i1d_openai_adapter.py --self-test | tee i1d-provider-schema.log
+          python3 scripts/i1d_run_study.py --self-test | tee i1d-coordinator.log
+          python3 scripts/i1d_judge.py --adapter-self-test | tee i1d-judge-adapter.log
+          python3 scripts/i1d_agent_eval.py self-test | tee i1d-reduced-plan-test.log
+          python3 scripts/i1d_agent_eval.py prepare "$RUNNER_TEMP/i1d-study" | tee i1d-study-plan.log
+          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["study_id"]=="i1d-reduced-exploratory-v1" and len(p["runs"])==54 and len(p["judge_sha256"])==9' "$RUNNER_TEMP/i1d-study/plan.json"
+          mkdir "$RUNNER_TEMP/i1d-empty-records"
+          if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
+          python3 scripts/check_i1d.py | tee i1d-pilot.log
+      - name: Trusted non-held-out judge smoke and negative controls
+        run: |
+          set -euxo pipefail
+          python3 scripts/i1d_judge.py --trusted-smoke | tee i1d-judge-smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1d-pilot-evidence
+          path: |
+            i1d-pilot.log
+            i1d-study-plan.log
+            i1d-reduced-plan-test.log
+            i1d-coordinator.log
+            i1d-judge-adapter.log
+            i1d-provider-schema.log
+            i1d-judge-smoke.log
+            i1d-evidence/
+  shared-ir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Shared IR build, axiom audit, fresh replay and growth
+        run: |
+          set -euxo pipefail
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake build ProofScript.Shared.Block ProofScript.Admission
+          mkdir -p i2a-evidence
+          lake env leanchecker --fresh ProofScript.Shared.Block
+          lake env lean -o i2a-evidence/BlockTests.olean tests/i2a/BlockTests.lean | tee i2a-evidence/axioms.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i2a-evidence:$LEAN_PATH"; leanchecker --fresh BlockTests'
+          lake env lean --run tests/i2a/BlockTests.lean | tee i2a-evidence/growth.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i2a-ir-evidence
+          path: i2a-evidence/

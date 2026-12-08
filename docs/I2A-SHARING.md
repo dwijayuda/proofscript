@@ -1,0 +1,14 @@
+# I2a — Sharing-preserving scalar lowering
+
+**IN_PROGRESS**, owner approved I1d.1 at 3b8b537ef7de99485eb0077d29e466c507540536 and authorized only I2a on 2026-12-08. Approved roadmap 4d6dbbe5b0c45acbe95d805b234081c9b7dded6f, planning approval record 767431edd521fe2af36bf236171abbf3dd8a0860. Exact I1d.1 push 48080093921 and PR 48080109285 passed 6/6 jobs (logs reviewed before approval). I1d.2 DEFERRED 0/54; no trial execution or change. Separate branch feature/i2a-sharing; no merge, new dependency, new source op/type, I2b.
+
+## Initial proof candidate
+
+Add ProofScript/Shared/Block.lean only; the original typed Core and artifact pipeline are unchanged. Atom uses intrinsic de Bruijn Var or literal. Prim operates on atoms. Block.bind scopes a value from a complete RHS block into a continuation; Block.branch selects a value-producing branch without copying enclosing continuation. Ren maps typed variables and shift/lift preserve lookup. Source lowering covers all 11 constructors. For binary ops, evaluate left then right once, with fresh scoped bindings; operands refer to newest locals in correct order. Prove selected-arm Runs sound/complete/total/deterministic, generalized renaming correctness, all-runs and definedness; bound counted syntactic nodes (atoms count as single references; not de Bruijn unary encoding or physical runtime) ≤5 source nodes, bind count ≤2 source nodes. Direct pre-expansion check preserves arity/depth and prospective node/slot caps conservatively; not a general elaboration/memory bound. Source proof construction must still scale independently. Tests include scope/operand mutation, type impossibility, 10/20/50/100 growth towers with 300 refusal, full namespace axiom audit and fresh kernel recheck. All are candidate code pending actual Lean CI.
+
+## Outstanding acceptance
+
+- Independent C and JS structured result-local syntax/semantics and grammar; Wasm local frame extension and existing Code instruction semantics with new exact module framing; proofs of all-runs, frame/stack/definite assignment, decoded observations and exact bytes.
+- Separate profile-specific source certificate/check/emit/verify, exact named ordinary admitted Lean source, fresh independent replay (not original substitution backend); guard before lowering, no old profile bytes changed, no untrusted proof/cache imports.
+- 16 I1b + 3 I1d.1 + 12 fresh sources; full independent runtime matrix, at least 12 new mutations and all inherited tests; ordinary-source and direct-Core depth 50 both families, measured size vs safe old path, resource refusals, actual exact-head CI. Existing 512 quotation visit/128 depth limits unchanged. No claim yet of source proof scalability or 10x emitted artifact reduction.
+- Final review and explicit owner approval before I2b. No old profile guarantee weakened.
