@@ -1,0 +1,215 @@
+"""I1c experimental check/emit/verify for trusted, tracked Lean sources.
+
+The caller supplies the expected revision, scope and declaration; bundles are
+data only. Fresh archive builds avoid trusting .olean files from the producer.
+The filesystem, Git object database, Python adapter and pinned Lean toolchain
+remain explicit trust boundaries. Never run this on an untrusted repository.
+"""
+import argparse
+import contextlib
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+ARTIFACTS = ("artifact.c", "artifact.mjs", "artifact.wasm")
+FILES = (*ARTIFACTS, "receipt.txt", "manifest.json")
+LIMITS = {**dict.fromkeys(ARTIFACTS, 65536), "receipt.txt": 1048576, "manifest.json": 65536}
+NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*")
+ABI = {
+    "entry": "ps_run",
+    "argument_order": "original Lean telescope; C/JS identifiers descending",
+    "c": "C11; uint32_t unsigned int, 32-bit int and unsigned int; Bool _Bool; Unit uint32_t zero",
+    "js": "ECMAScript 2025; exact uint32 Number, Boolean, null Unit",
+    "wasm": "Core 1.0; i32 parameters; Bool 0/1; Unit input zero; Unit output no result",
+    "assumptions": ["trusted pinned Lean kernel and library", "trusted reviewed source commands and imports",
+        "trusted quiescent filesystem, Git and byte adapter", "canonical restricted target grammar",
+        "C/JS normative external parser and native toolchain fidelity conditional",
+        "sufficient host resources; no arbitrary untrusted code execution"],
+    "runtime": "not part of the formal native execution guarantee",
+    "budget": "I1c saturating preflight v1; max cost 1024, max artifact 65536 bytes",
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+}
+
+def run(args, cwd=ROOT, **kwargs):
+    return subprocess.run(args, cwd=cwd, check=True, timeout=600, **kwargs)
+
+def git(*args):
+    return run(["git", *args], stdout=subprocess.PIPE).stdout
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def validate(revision, source, scope, declaration):
+    if not re.fullmatch("[0-9a-f]{40}", revision) or git("rev-parse", "HEAD").decode().strip() != revision:
+        raise ValueError("PS_EXPECTED_REVISION")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("PS_DIRTY_REVIEW_CHECKOUT")
+    p = PurePosixPath(source)
+    if str(p) != source or p.is_absolute() or ".." in p.parts or p.suffix != ".lean" or not re.fullmatch(r"[A-Za-z0-9_./-]+", source):
+        raise ValueError("PS_SOURCE_PATH")
+    if not NAME.fullmatch(scope) or not NAME.fullmatch(declaration) or not declaration.startswith(scope + "."):
+        raise ValueError("PS_DECLARATION")
+    mode = git("ls-tree", revision, "--", source).decode().split()
+    if not mode or mode[0] not in ("100644", "100755") or mode[1] != "blob":
+        raise ValueError("PS_SOURCE_NOT_TRACKED")
+    return git("show", revision + ":" + source)
+
+def safe_parent(path):
+    path = Path(os.path.abspath(path))
+    for p in reversed([path, *path.parents]):
+        if p.is_symlink():
+            raise ValueError("PS_SYMLINK")
+    return path
+
+def read_files(bundle):
+    bundle = safe_parent(bundle)
+    if not bundle.is_dir() or {p.name for p in bundle.iterdir()} != set(FILES):
+        raise ValueError("PS_BUNDLE_LAYOUT")
+    result = {}
+    for name in FILES:
+        p = bundle / name
+        if p.is_symlink() or not stat.S_ISREG(p.lstat().st_mode):
+            raise ValueError("PS_BUNDLE_FILE")
+        with p.open("rb") as f:
+            data = f.read(LIMITS[name] + 1)
+        if len(data) > LIMITS[name]:
+            raise ValueError("PS_BUNDLE_SIZE")
+        result[name] = data
+    return result
+
+def metadata(revision, source, scope, declaration, source_bytes, files):
+    return (json.dumps({
+        "format": "proofscript-i1c-candidate-v1",
+        "revision": revision, "tree": git("rev-parse", revision + "^{tree}").decode().strip(),
+        "source_path": source, "source_sha256": sha(source_bytes),
+        "scope": scope, "declaration": declaration,
+        "toolchain": git("show", revision + ":lean-toolchain").decode().strip(),
+        "abi": ABI, "files": {name: sha(files[name]) for name in (*ARTIFACTS, "receipt.txt")},
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
+
+@contextlib.contextmanager
+def workspace(revision):
+    with tempfile.TemporaryDirectory(prefix="proofscript-i1c-") as tmp:
+        root = Path(tmp)
+        # The tree is caller-trusted; exclude symlinks/special entries even here.
+        archive = git("archive", "--format=tar", revision)
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tf:
+            for member in tf:
+                p = PurePosixPath(member.name)
+                if p.is_absolute() or ".." in p.parts or not (member.isdir() or member.isfile()):
+                    raise ValueError("PS_REVIEW_TREE_PATH")
+                tf.extract(member, root)
+        if (root / ".lake").exists() or (root / ".i1c-work").exists():
+            raise ValueError("PS_STALE_CACHE")
+        run(["lake", "update"], root)
+        manifest = json.loads((root / "lake-manifest.json").read_text())
+        if manifest["packages"] != []:
+            raise ValueError("PS_EXTERNAL_DEPENDENCY")
+        run(["lake", "build", "ProofScript.ArtifactPipeline"], root)
+        yield root
+
+def lean_env(root, module_dir, *args):
+    # Fixed shell program: no source or manifest strings are evaluated as shell.
+    run(["lake", "env", "bash", "-c", 'export LEAN_PATH="$1:$LEAN_PATH"; shift; exec "$@"',
+         "ps", str(module_dir), *args], root)
+
+def lean_string(s):
+    # Generated paths are controlled POSIX temp paths, not bundle input.
+    return json.dumps(str(s), ensure_ascii=True)
+
+def execute(root, source, scope, declaration, mode, files=None):
+    if mode not in ("check", "emit", "verify"):
+        raise ValueError("PS_MODE")
+    work = root / ".i1c-work"
+    work.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="run-", dir=work) as tmp:
+        d = Path(tmp)
+        out = d / "data"
+        out.mkdir()
+        # Each source compilation is fresh; no user/producer .olean supplied.
+        lean_env(root, d, "lean", "-o", str(d / "I1cInput.olean"), str(root / source))
+        receipt = d / "receipt.txt"
+        if mode == "verify":
+            for name in ARTIFACTS:
+                (out / name).write_bytes(files[name])
+            arguments = f"{lean_string(out)} {lean_string(receipt)}"
+        elif mode == "emit":
+            arguments = lean_string(out)
+            receipt = out / "receipt.txt"
+        else:
+            arguments = lean_string(receipt)
+        driver = d / "I1cDriver.lean"
+        driver.write_text(
+            "import ProofScript.ArtifactPipeline\nimport I1cInput\n"
+            "open Lean Meta Elab Command\n"
+            "set_option maxRecDepth 100000\nset_option maxHeartbeats 8000000\n"
+            f"run_cmd liftTermElabM do\n  ProofScript.ArtifactPipeline.{mode} "
+            + chr(96) + scope + " " + chr(96) + declaration + " " + arguments + "\n")
+        lean_env(root, d, "lean", "-o", str(d / "I1cDriver.olean"), str(driver))
+        lean_env(root, d, "leanchecker", "--fresh", "I1cDriver")
+        result = {"receipt.txt": receipt.read_bytes()}
+        if mode == "emit":
+            result.update({name: (out / name).read_bytes() for name in ARTIFACTS})
+        for name, data in result.items():
+            if len(data) > LIMITS[name]:
+                raise ValueError("PS_OUTPUT_SIZE")
+        return result
+
+def write_bundle(path, files):
+    dest = safe_parent(path)
+    if dest.exists() or not dest.parent.is_dir():
+        raise ValueError("PS_OUTPUT_EXISTS_OR_PARENT")
+    with tempfile.TemporaryDirectory(prefix=".i1c-stage-", dir=dest.parent) as tmp:
+        stage = Path(tmp) / "bundle"
+        stage.mkdir()
+        for name in FILES:
+            (stage / name).write_bytes(files[name])
+        stage.rename(dest)
+
+def operation(mode, revision, source, scope, declaration, bundle=None):
+    source_bytes = validate(revision, source, scope, declaration)
+    files = read_files(bundle) if mode == "verify" else None
+    if files is not None and files["manifest.json"] != metadata(revision, source, scope, declaration, source_bytes, files):
+        raise ValueError("PS_MANIFEST_MISMATCH")
+    with workspace(revision) as root:
+        if (root / source).read_bytes() != source_bytes:
+            raise ValueError("PS_SOURCE_MISMATCH")
+        result = execute(root, source, scope, declaration, mode, files)
+    if mode == "emit":
+        result["manifest.json"] = metadata(revision, source, scope, declaration, source_bytes, result)
+        write_bundle(bundle, result)
+    elif mode == "verify" and result["receipt.txt"] != files["receipt.txt"]:
+        raise ValueError("PS_RECEIPT_MISMATCH")
+    return result
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=("check", "emit", "verify"))
+    p.add_argument("--revision", required=True)
+    p.add_argument("--source", required=True)
+    p.add_argument("--scope", required=True)
+    p.add_argument("--declaration", required=True)
+    p.add_argument("--bundle", type=Path)
+    a = p.parse_args()
+    if (a.mode == "check") != (a.bundle is None):
+        p.error("emit/verify require --bundle; check does not accept it")
+    try:
+        operation(a.mode, a.revision, a.source, a.scope, a.declaration, a.bundle)
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        print(f"PS_REFUSED {e}", file=sys.stderr)
+        return 1
+    print(f"PS_{a.mode.upper()}_PASS {a.declaration}")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
