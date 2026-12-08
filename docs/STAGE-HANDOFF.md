@@ -18,7 +18,7 @@ Owner explicitly approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0; exact
 |---|---|
 | T0–T8 | APPROVED |
 | I1a | APPROVED |
-| I1b | IN_PROGRESS |
+| I1b | READY_FOR_APPROVAL subject to final exact review-head CI |
 | I1c–I1d, I2–I5 | NOT_STARTED |
 
 T5b implementation baec2ed69e12314b8a874511bba2d451a9b5599f, [exact CI](https://github.com/dwijayuda/proofscript/actions/runs/47954006835) passed. 48 ES2025 theorems (13 no axioms reported, 5 propext only, 27 propext/Quot.sound, 3 all permitted standard axioms); 252 named theory theorems overall. Independent restricted exact integer Number semantics, constructive binary64 representability, unsigned normalization and Core primitives, Bool/Word/null Unit coverage and decoding, finite execution and host classification. Node v24.22.3 V8 13.6.233.17-node.63 default and --jitless 633 pairs each, C regressions green. Read T5B-RESEARCH.md and T5B-VERIFICATION.md for actual evidence, normative and reuse scope. No full IEEE754 implementation proof, full ECMAScript fidelity theorem, actual JS source translation or wrapper verification. No third-party dependency. Existing Foundation, Translation, Example, Core, C11 and legacy intended unchanged; workflow/audit expanded for new module and probes. Recover exact final head and CI, preservation comparison and PR before requesting approval.
@@ -37,7 +37,7 @@ I1a comparative report: docs/I1A-COMPARATIVE-FEASIBILITY.md. Actual strengthened
 
 Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only. Branch feature/i1b-admission, separate draft PR against research/i1a-feasibility. Prior planning and theory branches unchanged.
 
-I1b first full candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982; 16 admissions, 32 generated theorems, 11/11 constructors, 21 refused definitions and independent statement audit, fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds strict primitive instance checks, 512 total quote visits, rollback, 23 negative fixtures and packed-order structural audit. Exact push 48010755694 and PR 48010765829 passed fixture steps, full replay pending at report creation. Read docs/I1B-ADMISSION.md. No change to T0–T8, no dependency/CLI/packaging.
+I1b first full candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982; 16 admissions, 32 generated theorems, 11/11 constructors, 21 refused definitions and independent statement audit, fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds strict primitive instance checks, 512 total quote visits, rollback, 23 negative fixtures and packed-order structural audit. Exact push 48010755694 and PR 48010765829 both completed success; logs inspected: 16/16 admitted, 23/23 refused with expected diagnostics, 11/11 constructors, 32 certificates independently audited, baseline and Independent fresh kernel replay passed. 3583 protected paths compared, no changes; main, theory PR #3, planning PR #4 and legacy unchanged. Evidence archive 16144783871. Read docs/I1B-ADMISSION.md. No change to T0–T8, no dependency/CLI/packaging.
 
 ## Next action
-Verify strengthened and final review-head exact push/PR CI, inspect logs, confirm preservation, update PR #5 and stop for explicit I1b approval and separate I1c authorization. No merge or I1c implementation.
+Verify final review-head exact push/PR CI, inspect logs, confirm preservation, update PR #5 and stop for explicit I1b approval and separate I1c authorization. No merge or I1c implementation.

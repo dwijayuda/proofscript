@@ -1,6 +1,6 @@
 # I1b — Proof-producing admission of ordinary Lean declarations
 
-Status: I1b review candidate; final exact-head CI and owner approval required. Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only. No I1c CLI, artifact packaging, production backend changes, profile widening, external dependency adoption or merge. Feature branch feature/i1b-admission; draft PR #5 against research/i1a-feasibility.
+Status: I1b READY_FOR_APPROVAL subject to final exact review-head CI and preservation verification; owner approval required. Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only. No I1c CLI, artifact packaging, production backend changes, profile widening, external dependency adoption or merge. Feature branch feature/i1b-admission; draft PR #5 against research/i1a-feasibility.
 
 ## Architecture and research
 
@@ -47,10 +47,27 @@ Separate tests/i1b/Sources.lean (ordinary Lean definitions, no ProofScript impor
 
 Run exact workflow .github/workflows/i1b.yml: install pinned Lean; lake update and assert zero external packages; clean baseline build; lake build ProofScript.Admission; compile fixture source, generated theorem module and independent review module; fresh kernel replay of ProofScript and Independent. LEAN_PATH contains separate i1b-evidence directory for fixture modules. Source, statement and dependency logs and compiled test modules archived by CI for reviewer, not a trusted producer bundle. No I1c replay of untrusted files. Approved theory and planning files protected by Git diff from approved baseline. 
 
-First fully successful candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6: [push 48010379929](https://github.com/dwijayuda/proofscript/actions/runs/48010379929), [PR 48010386982](https://github.com/dwijayuda/proofscript/actions/runs/48010386982), completed success. Actual logs: 16 automatic source admissions (32 curried+packed proofs), 11/11 constructor coverage, 21 negative definitions refused with expected diagnostics, independent review 32 certificates, clean baseline build and fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds explicit instance shape recognition, total traversal limit, rollback and packed source-order audit, plus implemented_by and expansion refusal cases (23 negative definitions). Both push 48010755694 and PR 48010765829 passed admission/build/independent fixture tests at observation; full fresh replay outcomes must be confirmed separately. Review-head exact CI is required before declaring READY_FOR_APPROVAL.
+First fully successful candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6: [push 48010379929](https://github.com/dwijayuda/proofscript/actions/runs/48010379929), [PR 48010386982](https://github.com/dwijayuda/proofscript/actions/runs/48010386982), completed success. Actual logs: 16 automatic source admissions (32 curried+packed proofs), 11/11 constructor coverage, 21 negative definitions refused with expected diagnostics, independent review 32 certificates, clean baseline build and fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds explicit instance shape recognition, total traversal limit, rollback and packed source-order audit, plus implemented_by and expansion refusal cases (23 negative definitions). Both [push 48010755694](https://github.com/dwijayuda/proofscript/actions/runs/48010755694) and [PR 48010765829](https://github.com/dwijayuda/proofscript/actions/runs/48010765829) completed successfully, logs inspected: 16 admissions, 23/23 expected negative diagnostics, 11/11 constructor coverage, 32/32 independent audits, fresh kernel recheck of approved theory and independent certificate module. [Evidence archive](https://github.com/dwijayuda/proofscript/actions/runs/48010755694/artifacts/16144783871), 49,397 bytes, SHA256 a882924012fcf7e949bd272354134718a8b476d96eb5fd483f0b71ef9595528a. Final documentation-only review head must also pass exact push/PR CI before requesting approval.
 
 Early candidates failed on Lean reserved identifier, negative fixture missing noncomputable modifier, expected diagnostic mismatch, dependent encoder inverse simplification and dependent Core.Corresponds index inference. Fixed with explicit constructor equations and indices, without weakening approved theory or acceptance gates. No prior theorem modified. See Git history and failed workflow logs for actual intermediate outcomes.
 
 ## Next stage boundary
 
 I1b only. I1c remains unauthorized: generalize exact artifact evidence and resource-bounded generation/replay with the admitted Core and theorem identities, strict input/ABI metadata, exact file closure, adversarial mutations and independent runtime oracle as specified by roadmap. Do not begin I1c or merge until explicit owner approval at verified I1b review SHA.
+
+## Acceptance matrix
+
+| Gate | Disposition |
+|---|---|
+| Ordinary elaborated Lean declaration admission, no fixture-name mapping | PASS at hardened executable head; actual generated typed terms and theorems |
+| At least 12 unseen definitions covering all eleven Core constructors | PASS 16 definitions, 11/11 |
+| At least 12 negative cases including unsafe assumptions and substitution | PASS 23 diagnostic refusals; wrong-order and wrong-helper theorem counterexamples independently checked |
+| Exact source identity and ordered arguments | PASS independent curried and packed theorem statement audit, checked named original declaration and nested Env.cons/projections |
+| Nonempty input coverage | PASS generic Args inhabited, encode/decode inverse and encoder surjectivity theorems |
+| Dependency closure and strict axiom checks | PASS source and certificate transitive axioms checked, direct pinned primitive and checked helper allowlist, logical environment closure inventory |
+| Independent recheck | PASS 32 certificates inspected, reference kernel fresh replay succeeded; not independent kernel implementation |
+| Preserve T0–T8 and I1a | PASS 3583 protected paths compared against exact T8 tree with zero changes; original PR #3/#4 heads, main and legacy unchanged at review |
+| Final exact review-head CI | Required; check push and PR completion on exact final commit |
+| Owner authorization | I1b pending owner approval; I1c not authorized |
+
+No claim of I1c external closure/byte identity, arbitrary Lean source support or native execution correctness. No dependency adoption. The protected baseline runtime and artifact regression programs are unchanged; the I1b workflow checks clean baseline build and fresh kernel replay, not a rerun of all previous native runtime conformance tests. The previously approved T8 exact CI remains their evidence. No CLI or artifact packaging.
