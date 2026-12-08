@@ -1,6 +1,6 @@
 # ProofScript staged development protocol
 
-Status: T0–T7 approved; T8 closeout candidate, final review-head CI and owner approval required. I1 and later not authorized.
+Status: T0–T8 APPROVED at recorded exact commits. Revised application-driven roadmap approved; I1a only: READY_FOR_APPROVAL subject to final documentation-only tree preservation verification. All later implementation stages NOT_STARTED.
 
 ## Gate rules
 Use states NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_APPROVAL, APPROVED. Only owner approval can transition READY_FOR_APPROVAL to APPROVED, recorded with exact reviewed commit and scope. A subsequent change invalidating a prerequisite reopens it. Gate approval is distinct from merge approval. Prior stage must be APPROVED before starting next. T0 is initial review, T1–T3 sources are drafts, not approved. If owner explicitly approves T0 on reviewed documentation, begin T1. No production work until T8 approval plus separate I1 authorization.
@@ -64,35 +64,53 @@ Require T7 approval. Independently audit T0–T7, theorem dependencies, source/t
 
 **Acceptance:** All theory gates approved against pinned head; no unresolved blocker for declared scope; reproducible build/proof replay, claim matrix, open limitations and recommendation; owner explicitly approves theory completion and whether to begin I1. No automatic merge or implementation.
 
-### I1 — Lean-native production transpiler
+### I1a — Comparative feasibility and reuse
 
-Only after T8 and explicit production authorization. Establish a separate reviewed implementation branch/PR from approved baseline. Build minimal Lean-native source workflow (.lean first, .ps alias if proven workable), extraction, canonical C/JS/Wasm output, proof companion, check/emit/verify CLI and structured diagnostics using proven theory. Do not introduce own parser/kernel; keep untrusted frontend and exact artifact checker boundaries. Avoid extra targets and optimizers until gate.
+Inspect exact licenses, pin versions, attempt actual isolated builds and matched scalar experiments for Lean, Peregrine, Trust-Lean, VeIR; distinguish build, proof, emission, native and blocked status. Evaluate vcgen and evidence workflow. No production frontend or dependencies.
 
-**Acceptance:** Real reproducible CLI with source-to-artifact workflow for declared subset; exact certificates checked, negative fixtures, build and CI, documented trust/unsupported features and user guide; request I2 approval.
+**Acceptance:** Reproducible experiment source/logs, matched workload, per-tool scope/compatibility/licensing, blocked cases honestly recorded, reasoned reuse decision, measurable downstream gates. An unavailable tool is not a successful benchmark; if material uncertainty prevents decision, mark BLOCKED. Stop for explicit owner approval and separately authorize the next named stage.
 
-### I2 — Additional target backends
+### I1b — Proof-producing admission
 
-Require I1 approval. Add Rust, Go, Python, PHP, C++ in separate owner-approved subgates in that order unless evidence warrants reprioritization. Each backend starts from normative subset and type/operation/value relation proof; then canonical AST emission and exact-text evidence, real tools and integration tests. No blanket assurance across languages or hidden Wasm runtime.
+Use elaborated Lean Expr and trusted declaration environment, emit typed Core and checked source theorem; refuse unsupported types, recursion, extern/unsafe/axiom and unknown dependency closure. No new parser/kernel; ordinary Lean first.
 
-**Acceptance:** Per-target source/AST/text proof or clearly conditional coverage under approved policy, compiler/interpreter tests, mutation checks, dependencies and supported profile; separate confirmation for each backend. Request I3 approval after all intended targets.
+**Acceptance:** At least 12 unseen scalar declarations covering every Core constructor and 12 negative cases, including wrong argument order, shadowing, helper substitution, unsupported operations and malicious proof assumptions. Exact named theorem, dependency closure, nonempty input coverage; independently recheck proofs. Preserve T0–T8. Stop for explicit owner approval and separately authorize the next named stage.
 
-### I3 — Practical software and agent evaluation
+### I1c — Scalable artifacts and independent replay
 
-Require I2 approval or explicit approved reduced target scope. Build one useful pure cross-platform library with realistic host adapters; benchmark ordinary Lean+libraries and competing systems on matched tasks, proofs, budgets and evidence; report negative results. No whole-app verification claims.
+Generalize beyond six fixtures; implement check/emit/verify and canonical C11/JS/Wasm evidence. Enforce resource bounds before expansion, or prove sharing in separately reviewed additive theory. Use trusted isolated environments; do not execute producer scripts in verifier.
 
-**Acceptance:** Reproducible library integrations, spec and proof artifacts, measured agent/task performance and maintenance effort, host contracts, known exclusions; decide go/no-go with owner. Request I4 approval.
+**Acceptance:** All I1b positives on three targets, exact observed bytes and source proof replay; all prior 19 mutations plus source substitution, proof replacement, stale build, path and budget refusal tests. Enforce documented deterministic pre-expansion limits; growth tower must terminate/refuse under budget. Independent oracle tests at least 633 pairs where applicable; pinned exact-head CI and reproducible CLI user guide. Stop for explicit owner approval and separately authorize the next named stage.
 
-### I4 — Systems and effect profiles
+### I1d — Practical scalar pilot and agent evaluation
 
-Require I3 approval. Research and stage explicit memory/ownership/ABI, allocation, IO, exceptions, concurrency, MMIO and resources as separate subgates, beginning with the smallest necessary system component. Formal operational/trace semantics, simulation, definedness and liveness as relevant. Never quietly extend portable profile or equate output equality to safety.
+Build independently specified permission, bounded inventory and eligibility rules within PS-Scalar-0.1. Prove domain invariants separately from translation correctness. Compare ordinary Lean and available verified/conventional systems with matched tasks and budgets.
 
-**Acceptance:** Each new capability has model, theorem, real concrete use case, adversarial tests, exact CI and approved scope. Request I5 approval only after required system capabilities are demonstrated.
+**Acceptance:** At least 3 useful rules with domain proofs, actual integration in C/JS/Wasm, 30 held-out matched tasks with 3 repetitions per available system or owner-approved documented reduced protocol before measurement, report proof validity, task success, tokens, elapsed time, repair attempts, size and negative results. Owner go/no-go; no scope widening. Stop for explicit owner approval and separately authorize the next named stage.
 
-### I5 — Self-hosting and bootstrap
+### I2 — Useful verified computation
 
-Require I4 approval. Design seed compiler and self-hosting path (direct native or C subset) using existing toolchains, explicit compiler/assembler/linker/runtime dependencies, reproducible staged compilation and independent checking/diverse bootstrap. Implement only smallest approved subset; no claim full C or Lean compatibility.
+Expand only in separate owner-approved subgates driven by pilot: sharing, product/sum types, numeric operations, bounded collections, recursion/loops. Reuse relevant libraries and vcgen when applicable.
 
-**Acceptance:** Reproducible seed and successor build, actual self-hosting within supported subset, semantic proof and provenance/trust report, negative tests, no claim matching binaries proves correctness; owner reviews future infrastructure goals.
+**Acceptance:** Each subgate specifies semantics, actual useful workload, source/target/ABI preservation, exact artifacts, adversarial tests, resource bounds and CI. At least one useful verified library; no automatic target proliferation. Stop for explicit owner approval and separately authorize the next named stage.
 
-## Handoff / regular chat
-See [stage prompts](STAGE-PROMPTS.md) and [current handoff](STAGE-HANDOFF.md). Copy only the next authorized stage prompt; full common protocol is included in each. In regular chat, "continue T1" means resume current T1 work, not approve T1 or authorize T2. If owner explicitly approves T1 and authorizes T2, record approval and use T2. For T5/I2/I4 subgates treat each as distinct stage with owner checkpoints.
+### I3 — Demand-driven ecosystem interoperability
+
+Compare direct native code and shared Wasm/host binding options; additional targets individually authorized based on integration evidence, licensing and cost.
+
+**Acceptance:** At least two concrete host integrations with explicit ABI/admission and source/target evidence; each new native backend has separate normative model and certificate gate. Report native conditional vs modeled guarantees. Stop for explicit owner approval and separately authorize the next named stage.
+
+### I4 — Stateful components and systems
+
+Separate owner-approved profiles for state, memory, persistence, IO, concurrency and hardware as required; investigate Lean vcgen and existing verified infrastructure first.
+
+**Acceptance:** Each extension has independently stated domain invariant, operational/trace model, applicable simulation/definedness/liveness, concrete use case, host contracts, tests and CI; no automatic whole-app proof. Stop for explicit owner approval and separately authorize the next named stage.
+
+### I5 — Optional verified infrastructure and bootstrap
+
+Evaluate benefit of verified replacements and self-hosting versus reuse; only build a seed/compiler subset if separately approved and justified.
+
+**Acceptance:** Reproducible seed/successor with explicit TCB and semantic evidence if selected, or justified reuse/no-go decision. Binary equality alone is not correctness. No automatic merge. Stop for explicit owner approval and separately authorize the next named stage.
+
+## Handoff
+Read STAGE-HANDOFF.md and STAGE-PROMPTS.md. Each substage separately approved. Earlier roadmap superseded; no I1b until authorized.

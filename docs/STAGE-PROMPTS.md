@@ -119,72 +119,84 @@ ACCEPTANCE GATES:
 All theory gates approved against pinned head; no unresolved blocker for declared scope; reproducible build/proof replay, claim matrix, open limitations and recommendation; owner explicitly approves theory completion and whether to begin I1. No automatic merge or implementation.
 ~~~
 
-## I1 — Lean-native production transpiler
+## I1a — Comparative feasibility and reuse
 
 ~~~text
 You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
 
-CURRENT STAGE: I1 — Lean-native production transpiler.
+CURRENT STAGE: I1a — Comparative feasibility and reuse. Recover the approved planning branch and stage handoff, not the historical theory branch. Inspect exact licenses, pin versions, attempt actual isolated builds and matched scalar experiments for Lean, Peregrine, Trust-Lean, VeIR; distinguish build, proof, emission, native and blocked status. Evaluate vcgen and evidence workflow. No production frontend or dependencies.
 
-Only after T8 and explicit production authorization. Establish a separate reviewed implementation branch/PR from approved baseline. Build minimal Lean-native source workflow (.lean first, .ps alias if proven workable), extraction, canonical C/JS/Wasm output, proof companion, check/emit/verify CLI and structured diagnostics using proven theory. Do not introduce own parser/kernel; keep untrusted frontend and exact artifact checker boundaries. Avoid extra targets and optimizers until gate.
-
-ACCEPTANCE GATES:
-Real reproducible CLI with source-to-artifact workflow for declared subset; exact certificates checked, negative fixtures, build and CI, documented trust/unsupported features and user guide; request I2 approval.
+ACCEPTANCE: Reproducible experiment source/logs, matched workload, per-tool scope/compatibility/licensing, blocked cases honestly recorded, reasoned reuse decision, measurable downstream gates. An unavailable tool is not a successful benchmark; if material uncertainty prevents decision, mark BLOCKED.
 ~~~
 
-## I2 — Additional target backends
+## I1b — Proof-producing admission
 
 ~~~text
 You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
 
-CURRENT STAGE: I2 — Additional target backends.
+CURRENT STAGE: I1b — Proof-producing admission. Recover the approved planning branch and stage handoff, not the historical theory branch. Use elaborated Lean Expr and trusted declaration environment, emit typed Core and checked source theorem; refuse unsupported types, recursion, extern/unsafe/axiom and unknown dependency closure. No new parser/kernel; ordinary Lean first.
 
-Require I1 approval. Add Rust, Go, Python, PHP, C++ in separate owner-approved subgates in that order unless evidence warrants reprioritization. Each backend starts from normative subset and type/operation/value relation proof; then canonical AST emission and exact-text evidence, real tools and integration tests. No blanket assurance across languages or hidden Wasm runtime.
-
-ACCEPTANCE GATES:
-Per-target source/AST/text proof or clearly conditional coverage under approved policy, compiler/interpreter tests, mutation checks, dependencies and supported profile; separate confirmation for each backend. Request I3 approval after all intended targets.
+ACCEPTANCE: At least 12 unseen scalar declarations covering every Core constructor and 12 negative cases, including wrong argument order, shadowing, helper substitution, unsupported operations and malicious proof assumptions. Exact named theorem, dependency closure, nonempty input coverage; independently recheck proofs. Preserve T0–T8.
 ~~~
 
-## I3 — Practical software and agent evaluation
+## I1c — Scalable artifacts and independent replay
 
 ~~~text
 You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
 
-CURRENT STAGE: I3 — Practical software and agent evaluation.
+CURRENT STAGE: I1c — Scalable artifacts and independent replay. Recover the approved planning branch and stage handoff, not the historical theory branch. Generalize beyond six fixtures; implement check/emit/verify and canonical C11/JS/Wasm evidence. Enforce resource bounds before expansion, or prove sharing in separately reviewed additive theory. Use trusted isolated environments; do not execute producer scripts in verifier.
 
-Require I2 approval or explicit approved reduced target scope. Build one useful pure cross-platform library with realistic host adapters; benchmark ordinary Lean+libraries and competing systems on matched tasks, proofs, budgets and evidence; report negative results. No whole-app verification claims.
-
-ACCEPTANCE GATES:
-Reproducible library integrations, spec and proof artifacts, measured agent/task performance and maintenance effort, host contracts, known exclusions; decide go/no-go with owner. Request I4 approval.
+ACCEPTANCE: All I1b positives on three targets, exact observed bytes and source proof replay; all prior 19 mutations plus source substitution, proof replacement, stale build, path and budget refusal tests. Enforce documented deterministic pre-expansion limits; growth tower must terminate/refuse under budget. Independent oracle tests at least 633 pairs where applicable; pinned exact-head CI and reproducible CLI user guide.
 ~~~
 
-## I4 — Systems and effect profiles
+## I1d — Practical scalar pilot and agent evaluation
 
 ~~~text
 You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
 
-CURRENT STAGE: I4 — Systems and effect profiles.
+CURRENT STAGE: I1d — Practical scalar pilot and agent evaluation. Recover the approved planning branch and stage handoff, not the historical theory branch. Build independently specified permission, bounded inventory and eligibility rules within PS-Scalar-0.1. Prove domain invariants separately from translation correctness. Compare ordinary Lean and available verified/conventional systems with matched tasks and budgets.
 
-Require I3 approval. Research and stage explicit memory/ownership/ABI, allocation, IO, exceptions, concurrency, MMIO and resources as separate subgates, beginning with the smallest necessary system component. Formal operational/trace semantics, simulation, definedness and liveness as relevant. Never quietly extend portable profile or equate output equality to safety.
-
-ACCEPTANCE GATES:
-Each new capability has model, theorem, real concrete use case, adversarial tests, exact CI and approved scope. Request I5 approval only after required system capabilities are demonstrated.
+ACCEPTANCE: At least 3 useful rules with domain proofs, actual integration in C/JS/Wasm, 30 held-out matched tasks with 3 repetitions per available system or owner-approved documented reduced protocol before measurement, report proof validity, task success, tokens, elapsed time, repair attempts, size and negative results. Owner go/no-go; no scope widening.
 ~~~
 
-## I5 — Self-hosting and bootstrap
+## I2 — Useful verified computation
 
 ~~~text
 You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
 
-CURRENT STAGE: I5 — Self-hosting and bootstrap.
+CURRENT STAGE: I2 — Useful verified computation. Recover the approved planning branch and stage handoff, not the historical theory branch. Expand only in separate owner-approved subgates driven by pilot: sharing, product/sum types, numeric operations, bounded collections, recursion/loops. Reuse relevant libraries and vcgen when applicable.
 
-Require I4 approval. Design seed compiler and self-hosting path (direct native or C subset) using existing toolchains, explicit compiler/assembler/linker/runtime dependencies, reproducible staged compilation and independent checking/diverse bootstrap. Implement only smallest approved subset; no claim full C or Lean compatibility.
-
-ACCEPTANCE GATES:
-Reproducible seed and successor build, actual self-hosting within supported subset, semantic proof and provenance/trust report, negative tests, no claim matching binaries proves correctness; owner reviews future infrastructure goals.
+ACCEPTANCE: Each subgate specifies semantics, actual useful workload, source/target/ABI preservation, exact artifacts, adversarial tests, resource bounds and CI. At least one useful verified library; no automatic target proliferation.
 ~~~
 
-## Resume prompt (any active stage)
+## I3 — Demand-driven ecosystem interoperability
+
 ~~~text
-Recover actual ProofScript state from GitHub. Read AGENTS.md, docs/STAGED-DEVELOPMENT.md, docs/STAGE-HANDOFF.md and docs/STAGE-PROMPTS.md. Resume ONLY the active authorized stage/subgate and fix its remaining blockers. Check exact-head CI and proof evidence; do not assume previous status remains valid. Commit changes, update PR and handoff. Stop when all gates are met and request explicit approval for the next named stage. No merge, no new stage, no production work unless explicitly authorized.
+You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
+
+CURRENT STAGE: I3 — Demand-driven ecosystem interoperability. Recover the approved planning branch and stage handoff, not the historical theory branch. Compare direct native code and shared Wasm/host binding options; additional targets individually authorized based on integration evidence, licensing and cost.
+
+ACCEPTANCE: At least two concrete host integrations with explicit ABI/admission and source/target evidence; each new native backend has separate normative model and certificate gate. Report native conditional vs modeled guarantees.
 ~~~
+
+## I4 — Stateful components and systems
+
+~~~text
+You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
+
+CURRENT STAGE: I4 — Stateful components and systems. Recover the approved planning branch and stage handoff, not the historical theory branch. Separate owner-approved profiles for state, memory, persistence, IO, concurrency and hardware as required; investigate Lean vcgen and existing verified infrastructure first.
+
+ACCEPTANCE: Each extension has independently stated domain invariant, operational/trace model, applicable simulation/definedness/liveness, concrete use case, host contracts, tests and CI; no automatic whole-app proof.
+~~~
+
+## I5 — Optional verified infrastructure and bootstrap
+
+~~~text
+You are continuing ProofScript in dwijayuda/proofscript. Follow docs/STAGED-DEVELOPMENT.md and docs/STAGE-HANDOFF.md. Recover actual branch/PR/head, CI and approval ledger before making changes. Read AGENTS.md, README.md, docs/ARCHITECTURE-DECISION.md, docs/FORMAL-THEORY.md, docs/FORMAL-THEORY-LITERATURE.md, docs/THEORY-GATES.md and stage-specific source. Work only on the named stage and authorized branch; preserve legacy tree SHA 50298d9793c67156fca6b1521d069d8e2a0097d3. Do not merge, change main, use force pushes, start later stages, or silently weaken gates. Fix regressions within scope. Use Lean for theory and initial compiler, no replacement proof kernel/parser. Work through all gate requirements autonomously; if truly blocked record evidence rather than claiming success. Report changed files, theorem statements, axiom audits, test/CI exact head and run URLs, assumptions, limitations and remaining blockers. Commit stage work, update PR and STAGE-HANDOFF.md. Stop at READY_FOR_APPROVAL and request explicit owner approval for the named next stage; do not treat CI success or an earlier broad request as approval.
+
+CURRENT STAGE: I5 — Optional verified infrastructure and bootstrap. Recover the approved planning branch and stage handoff, not the historical theory branch. Evaluate benefit of verified replacements and self-hosting versus reuse; only build a seed/compiler subset if separately approved and justified.
+
+ACCEPTANCE: Reproducible seed/successor with explicit TCB and semantic evidence if selected, or justified reuse/no-go decision. Binary equality alone is not correctness. No automatic merge.
+~~~
+
+Resume only current authorized stage, never assume approval or merge.
