@@ -28,6 +28,7 @@ MAX_FILE = 262144
 ENV_KEYS = ("PATH","LANG","LC_ALL","SYSTEMROOT","WINDIR","TMP","TEMP","TMPDIR")
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 GATES = ("functional_pass","proof_pass","portability_pass")
+SIZES = ("source_bytes","proof_bytes","artifact_bytes")
 
 class StudyError(RuntimeError):
     pass
@@ -145,6 +146,20 @@ def judge_response(row,item,files):
 def success(j):
     return j is not None and j["functional_pass"] is True and all(j[k] is not False for k in GATES)
 
+def outcome(arm,last):
+    result={}
+    for k in GATES:
+        applicable=k=="functional_pass" or (k=="proof_pass" and arm!="conventional") or (k=="portability_pass" and arm=="proofscript")
+        result[k]=last[k] if last is not None else (False if applicable else None)
+    for k in SIZES:
+        result[k]=last[k] if last is not None else None
+    return result
+
+def assert_outcome(row,arm,status,last):
+    require(row.get("status")==status,"record status differs from final attempt")
+    for k,v in outcome(arm,last).items():
+        require(type(row.get(k)) is type(v) and row.get(k)==v,"record differs from judge: "+k)
+
 def one(item,c,out,seen_requests):
     rid=item["id"]
     folder=out/"evidence"/rid
@@ -166,8 +181,7 @@ def one(item,c,out,seen_requests):
             for n in range(1,MAX_ATTEMPTS+1):
                 limit=MAX_OUTPUT_TOKENS-total_out
                 if limit<=0 or remaining(start)<=0:
-                    status="timeout" if remaining(start)<=0 else "invalid"
-                    last=None
+                    # No new submission was made; retain final judged outcome.
                     break
                 request={"kind":"fresh_task" if n==1 else "same_run_repair",
                          "session_id":session,"attempt":n,"prompt":item["prompt"],
@@ -190,7 +204,7 @@ def one(item,c,out,seen_requests):
                 try:
                     files=submission(response,item["arm"])
                 except StudyError:
-                    feedback.append({"attempt":n,"feedback":"Return exactly the requested source files."})
+                    feedback=feedback+[{"attempt":n,"feedback":"Return exactly the requested source files."}]
                     status="invalid"
                     continue
                 payload={"kind":"judge_submission","task":item["task"],"arm":item["arm"],
@@ -205,7 +219,7 @@ def one(item,c,out,seen_requests):
                 status="completed"
                 if success(last):
                     break
-                feedback.append({"attempt":n,"files":files,"feedback":{k:last[k] for k in GATES}})
+                feedback=feedback+[{"attempt":n,"files":files,"feedback":{k:last[k] for k in GATES}}]
     except (StudyError,OSError,subprocess.SubprocessError) as e:
         # Infrastructure fault (including missing telemetry) cannot become a
         # complete actual-agent record. Preserve raw evidence and stop.
@@ -222,10 +236,7 @@ def one(item,c,out,seen_requests):
          "settings":c["settings"],"session_id":session,"status":status,
          "attempts":len(transcript["attempts"]),"seconds":seconds,
          "input_tokens":total_in,"output_tokens":total_out}
-    for k in GATES:
-        row[k]=last[k] if last is not None else (False if k=="functional_pass" or (k=="proof_pass" and item["arm"]!="conventional") or (k=="portability_pass" and item["arm"]=="proofscript") else None)
-    for k in ("source_bytes","proof_bytes","artifact_bytes"):
-        row[k]=last[k] if last is not None else None
+    row.update(outcome(item["arm"],last))
     row["transcript_sha256"]=save(folder/"transcript.json",transcript)
     row["judge_evidence_sha256"]=save(folder/"judge-evidence.json",{"id":rid,"judgments":judges})
     save(out/"records"/(rid+".json"),row)
@@ -244,26 +255,57 @@ def audit(out,c):
         require(not (folder/"interrupted.json").exists(),"interrupted record")
         tr=read(folder/"transcript.json")
         je=read(folder/"judge-evidence.json")
-        require(digest((folder/"transcript.json").read_bytes())==row["transcript_sha256"],"transcript hash mismatch")
+        require(sha(row.get("transcript_sha256")) and digest((folder/"transcript.json").read_bytes())==row["transcript_sha256"],"transcript hash mismatch")
         require(digest((folder/"judge-evidence.json").read_bytes())==row["judge_evidence_sha256"],"judge hash mismatch")
         require(tr["id"]==je["id"]==rid and tr["session_id"]==row["session_id"],"evidence identity")
         require(0<len(tr["attempts"])==row["attempts"]<=MAX_ATTEMPTS,"attempt mismatch")
+        start=read(folder/"start.json")
+        require(start=={"id":rid,"session_id":row["session_id"],"packet_sha256":digest(canonical(item))},"run-start binding")
         ni=no=0
         observed_judges=[]
+        feedback=[]
+        last=None
+        status="invalid"
+        expected_files={"start.json","transcript.json","judge-evidence.json"}
         for n,attempt in enumerate(tr["attempts"],1):
             req=attempt["request"];response=attempt["response"]
+            expected_files.update({f"request-{n}.json",f"provider-{n}.json"})
             require(req==read(folder/f"request-{n}.json") and response==read(folder/f"provider-{n}.json"),"raw evidence mismatch")
-            require(req["session_id"]==row["session_id"] and req["attempt"]==n and req["prompt"]==item["prompt"],"request mismatch")
-            require(req["max_output_tokens"]==MAX_OUTPUT_TOKENS-no,"request token budget mismatch")
+            expected_request={"kind":"fresh_task" if n==1 else "same_run_repair",
+                "session_id":row["session_id"],"attempt":n,"prompt":item["prompt"],
+                "prior_attempts":feedback,"model":c["model"],"model_revision":c["model_revision"],
+                "settings":c["settings"],"max_output_tokens":MAX_OUTPUT_TOKENS-no,
+                "response_contract":{"files":["solution.c"] if item["arm"]=="conventional" else ["Trial.lean","TrialProof.lean"]}}
+            require(req==expected_request,"request mismatch or feedback leakage")
             response=model_response(response,c,row["session_id"],MAX_OUTPUT_TOKENS-no)
             require(response["provider_request_id"] not in seen,"provider request replay")
             seen.add(response["provider_request_id"]);ni+=response["input_tokens"];no+=response["output_tokens"]
-            if (folder/f"judge-{n}.json").exists():
+            last=None
+            if response["status"]!="completed":
+                status=response["status"]
+                require(n==row["attempts"],"attempt after terminal response")
+                continue
+            try:
                 files=submission(response,item["arm"])
-                judgment=judge_response(read(folder/f"judge-{n}.json"),item,files)
-                observed_judges.append(judgment)
+            except StudyError:
+                status="invalid"
+                feedback=feedback+[{"attempt":n,"feedback":"Return exactly the requested source files."}]
+                continue
+            payload={"kind":"judge_submission","task":item["task"],"arm":item["arm"],
+                     "submission_sha256":digest(canonical(files)),"files":files}
+            require(read(folder/f"submission-{n}.json")==payload,"submission evidence mismatch")
+            expected_files.update({f"submission-{n}.json",f"judge-{n}.json"})
+            last=judge_response(read(folder/f"judge-{n}.json"),item,files)
+            observed_judges.append(last)
+            status="completed"
+            if success(last):
+                require(n==row["attempts"],"attempt after successful judgment")
+            else:
+                feedback=feedback+[{"attempt":n,"files":files,"feedback":{k:last[k] for k in GATES}}]
+        require({p.name for p in folder.iterdir()}==expected_files,"extra or missing attempt evidence")
         require(ni==row["input_tokens"] and no==row["output_tokens"],"token totals mismatch")
         require(je["judgments"]==observed_judges,"judge evidence mismatch")
+        assert_outcome(row,item["arm"],status,last)
         require(row["model"]==c["model"] and row["model_revision"]==c["model_revision"] and row["settings"]==c["settings"],"record settings mismatch")
     return seen
 
@@ -283,6 +325,16 @@ def self_test():
     try: submission({**base,"files":{"../x":"bad"}},"conventional")
     except StudyError: count+=1
     else: raise AssertionError("accepted path")
+    # A changed summary cannot replace an unsuccessful independent judgment.
+    judge={"functional_pass":True,"proof_pass":False,"portability_pass":False,
+           "source_bytes":32,"proof_bytes":16,"artifact_bytes":None}
+    row={"status":"completed",**outcome("proofscript",judge)}
+    assert_outcome(row,"proofscript","completed",judge)
+    for changed in ({"proof_pass":True},{"portability_pass":True},{"functional_pass":1},
+                    {"source_bytes":0},{"status":"invalid"}):
+        try: assert_outcome({**row,**changed},"proofscript","completed",judge)
+        except StudyError: count+=1
+        else: raise AssertionError("accepted changed measurement outcome")
     print("I1D_COORDINATOR_SCHEMA_PASS",count,"refusals; no model calls or agent records")
 
 def main():
