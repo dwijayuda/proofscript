@@ -236,3 +236,36 @@ jobs:
         with:
           name: i2a-ir-evidence
           path: i2a-evidence/
+  textual-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: C11 and JS local models, axiom audit and fresh replay
+        run: |
+          set -euxo pipefail
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake build ProofScript.Shared.CLocal ProofScript.Shared.JLocal ProofScript.Admission
+          mkdir -p i2a-evidence
+          lake env leanchecker --fresh ProofScript.Shared.CLocal
+          lake env leanchecker --fresh ProofScript.Shared.JLocal
+          lake env lean -o i2a-evidence/TargetTests.olean tests/i2a/TargetTests.lean | tee i2a-evidence/axioms.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i2a-evidence:$LEAN_PATH"; leanchecker --fresh TargetTests'
+          lake env lean --run tests/i2a/TargetTests.lean | tee i2a-evidence/target-model.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i2a-textual-model-evidence
+          path: i2a-evidence/

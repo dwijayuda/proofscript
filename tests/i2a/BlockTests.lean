@@ -39,7 +39,7 @@ example (v : Var [] .word) : False := by cases v
 
 open Lean Meta Elab Command in
 run_cmd liftTermElabM do
-  let mut count := 0
+  let mut count : Nat := 0
   for (n, _) in (← getEnv).constants.toList do
     if (`ProofScript.Shared).isPrefixOf n || n.toString.startsWith "_private.ProofScript.Shared." then
       ProofScript.Admission.audit n

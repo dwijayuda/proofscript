@@ -122,3 +122,5 @@ Owner replied “ok i approve” to the explicit request to approve the proposed
 ## Owner approved I1d.1 and I2a only
 
 Owner explicitly approved I1d.1 at 3b8b537ef7de99485eb0077d29e466c507540536 and authorized I2a only. I2 roadmap approved at 4d6dbbe5b0c45acbe95d805b234081c9b7dded6f (approval record 767431edd521fe2af36bf236171abbf3dd8a0860). Prior exact-head I1d.1 CI push 48080093921 / PR 48080109285 SUCCESS. I1d.2 DEFERRED, 0/54 and frozen. Work on separate branch feature/i2a-sharing, read docs/I2A-SHARING.md. Preserve all previous executable code, no profile widening beyond sharing, no external dependencies, merge, I2b or agent trials. I2a IN_PROGRESS until all approved roadmap acceptance gates and exact-head CI pass, then request owner approval.
+
+I2a continuation: initial shared module compiled and fresh kernel replay passed on ed1f4f8395cffa8d73d56eef9bc77f24bcb91c1a; audit harness type inference failed, repaired with explicit Nat annotation. Candidate C/JS structured result-local models added, separate CI. Target proofs and corrected growth tests pending; no artifact or native claims yet. Recover exact-head CI and continue I2a only.
