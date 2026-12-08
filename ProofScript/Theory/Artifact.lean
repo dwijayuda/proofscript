@@ -201,13 +201,13 @@ theorem code_grammar (p : Wasm1.Code n h k) (hn : n < 4294967296) :
   | ifZero a b ihA ihB => exact .ifZero ihA ihB
   | ifOne a b ihA ihB => exact .ifOne ihA ihB
 
-def section (id : Nat) (payload : Bytes) : Bytes := [id] ++ uleb payload.length ++ payload
+def wSection (id : Nat) (payload : Bytes) : Bytes := [id] ++ uleb payload.length ++ payload
 
 def SectionGrammar (id : Nat) (payload bs : Bytes) : Prop :=
   ∃ sz, U32Grammar payload.length sz ∧ bs = [id] ++ sz ++ payload
 
 theorem section_grammar (id : Nat) (payload : Bytes) (h : payload.length < 4294967296) :
-    SectionGrammar id payload (section id payload) :=
+    SectionGrammar id payload (wSection id payload) :=
   ⟨uleb payload.length,uleb_grammar _ h,rfl⟩
 
 def magic : Bytes := [0,97,115,109,1,0,0,0]
@@ -224,8 +224,8 @@ def moduleFits (n k : Nat) (body : Bytes) : Bool :=
     (bodyPayload body).length < 4294967296 ∧ (codePayload body).length < 4294967296)
 
 def wFile (p : Wasm1.Code n 0 k) : Bytes :=
-  magic ++ section 1 (typePayload n k) ++ section 3 functionPayload ++
-    section 7 exportPayload ++ section 10 (codePayload (wCode p))
+  magic ++ wSection 1 (typePayload n k) ++ wSection 3 functionPayload ++
+    wSection 7 exportPayload ++ wSection 10 (codePayload (wCode p))
 
 /-- Independent relational module framing, using declarative byte length
 rules and actual typed instruction grammar. One function, no imports,
@@ -245,8 +245,8 @@ theorem module_grammar (p : Wasm1.Code n 0 k) (h : moduleFits n k (wCode p) = tr
   have hf := of_decide_eq_true h
   rcases hf with ⟨hn,hk,ht,hb,hc⟩
   refine ⟨uleb n,uleb k,wCode p,uleb (bodyPayload (wCode p)).length,
-    section 1 (typePayload n k),section 3 functionPayload,section 7 exportPayload,
-    section 10 (codePayload (wCode p)),hk,uleb_grammar n hn,uleb_grammar k (by omega),
+    wSection 1 (typePayload n k),wSection 3 functionPayload,wSection 7 exportPayload,
+    wSection 10 (codePayload (wCode p)),hk,uleb_grammar n hn,uleb_grammar k (by omega),
     code_grammar p hn,?_,?_,?_,?_,?_,rfl⟩
   · simpa [bodyPayload] using uleb_grammar _ hb
   · exact section_grammar 1 _ ht
