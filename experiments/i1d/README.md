@@ -62,3 +62,8 @@ CI executes only `--adapter-self-test` (two trusted non-held-out C fixtures and 
 ## Active reduced plan verification
 
 `python3 scripts/i1d_agent_eval.py self-test` checks the exact nine tasks, 54 unique runs, 18 per arm, family/arm-position balance, unchanged budgets, and nonvacuous oracles. `prepare` creates the 54 packets and nine judge-only files, with study ID and selected tasks in the manifest. `report` refuses incomplete ledgers and reports arm totals, per-task summaries and matched differences by family, with explicit missingness and task means. Do not reuse an earlier full-plan ledger or switch subset after measurement. Actual model and external isolation remain required. No model calls have been made.
+
+
+## Execution blocker research (active reduced study)
+
+See 2026-12-08 research in docs/I1D-SCALAR-PILOT.md for cost assumptions, pinned model candidate, credential separation, optional VM/rootless-container isolation and required controls. Adapter attestation flag alone is not isolation. Judge shares trusted producer baseline only: separate fresh check and emit kernel replays and receipt equality, independent verify freshly rebuilt. Timing markers are infrastructure feasibility evidence, not agent results. Existing 900s budget unchanged. Actual access and reviewed isolation outstanding; 0/54. No spending or new runtime adopted.

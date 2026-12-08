@@ -155,8 +155,37 @@ def export(t,tmp):
     args=["--revision",localrev,"--source",source,"--scope","Trial","--declaration","Trial.solution"]
     cli=[sys.executable,str(repo/"scripts/proofscript_i1c.py")]
     bundle=tmp/"bundle"
-    for mode in ("check","emit","verify"):
-        print(call(cli+[mode]+args+([] if mode=="check" else ["--bundle",str(bundle)]),repo),end="")
+    # Share only the trusted producer baseline; compile source/driver and
+    # freshly replay the kernel separately for check and emit. Verify still
+    # independently archives and rebuilds its workspace via the public CLI.
+    producer = r"""
+import sys,time
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd()/"scripts"))
+from proofscript_i1c import validate, workspace, execute, metadata, write_bundle
+rev,source,scope,decl,dest=sys.argv[1:]
+src=validate(rev,source,scope,decl)
+start=time.monotonic()
+with workspace(rev) as root:
+    if (root/source).read_bytes()!=src:
+        raise ValueError("PS_SOURCE_MISMATCH")
+    print("I1D_PRODUCER_BASELINE_SECONDS",time.monotonic()-start,flush=True)
+    checked=execute(root,source,scope,decl,"check")
+    print("PS_CHECK_PASS",decl,flush=True)
+    emitted=execute(root,source,scope,decl,"emit")
+    if checked["receipt.txt"]!=emitted["receipt.txt"]:
+        raise ValueError("I1D_CHECK_EMIT_RECEIPT_MISMATCH")
+    emitted["manifest.json"]=metadata(rev,source,scope,decl,src,emitted)
+write_bundle(Path(dest),emitted)
+print("PS_EMIT_PASS",decl,flush=True)
+print("I1D_PRODUCER_SHARED_BASELINE_PASS",time.monotonic()-start,flush=True)
+"""
+    start=time.monotonic()
+    print(call([sys.executable,"-c",producer,localrev,source,"Trial","Trial.solution",str(bundle)],repo),end="")
+    t=time.monotonic()
+    print(call(cli+["verify"]+args+["--bundle",str(bundle)],repo),end="")
+    print("I1D_INDEPENDENT_VERIFIER_SECONDS",time.monotonic()-t,flush=True)
+    print("I1D_EXPORT_TOTAL_SECONDS",time.monotonic()-start,flush=True)
     return bundle
 
 def judge(t,arm,folder):
