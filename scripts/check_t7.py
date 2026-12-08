@@ -1,7 +1,7 @@
 """Emit, independently replay, mutate exact files, and execute emitted files.
 Runtime validation is separate from theorem checking."""
 import pathlib, tempfile, shutil, subprocess, random, sys
-from replay_t7 import ROOT, PATHS, FIXTURES, TARGETS, paths, replay, verify_closure
+from replay_t7 import ROOT, PATHS, FIXTURES, TARGETS, paths, replay, verify_closure, revision_record, verify_revision
 edges=[0,1,2,3,0x7ffffffe,0x7fffffff,0x80000000,0x80000001,0xfffffffd,0xfffffffe,0xffffffff]
 rng=random.Random(0x73e7)
 pairs=[(a,b) for a in edges for b in edges]+[(rng.getrandbits(32),rng.getrandbits(32)) for _ in range(512)]
@@ -21,6 +21,7 @@ with tempfile.TemporaryDirectory(prefix="proofscript-t7-") as tmp:
     root=pathlib.Path(tmp)
     bundle=root/"bundle"
     run(["lake","env","lean","--run","tests/t7/Emit.lean",str(bundle)])
+    (bundle/"revision.txt").write_bytes(revision_record())
     run([sys.executable,"scripts/replay_t7.py",str(bundle)])
     # Mutation tests: use fresh replay proof of false, not merely a process failure.
     for t in TARGETS:
@@ -65,6 +66,12 @@ with tempfile.TemporaryDirectory(prefix="proofscript-t7-") as tmp:
     try:verify_closure(copy)
     except ValueError:print("T7_MUTANT_REJECTED actual helper closure",flush=True)
     else:raise AssertionError("helper mutation accepted")
+    rev=bundle/"revision.txt";original=rev.read_bytes()
+    rev.write_bytes(original+b"changed\n")
+    try:verify_revision(bundle)
+    except ValueError:print("T7_MUTANT_REJECTED reviewed revision envelope",flush=True)
+    else:raise AssertionError("revision mutation accepted")
+    rev.write_bytes(original)
     # Repeat independent positive replay after restoring all emitted artifacts.
     run([sys.executable,"scripts/replay_t7.py",str(bundle)])
     # Compile the emitted C files unchanged. Macro rename of export is a
@@ -87,4 +94,4 @@ with tempfile.TemporaryDirectory(prefix="proofscript-t7-") as tmp:
     output=ROOT/"t7-evidence"
     if output.exists():shutil.rmtree(output)
     shutil.copytree(bundle,output)
-    print("T7_ALL_PASS 18 artifacts; independent kernel replay; 18 mutation cases; 9 runtime modes",flush=True)
+    print("T7_ALL_PASS 18 artifacts; independent kernel replay; 19 mutation cases; 9 runtime modes",flush=True)

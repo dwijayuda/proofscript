@@ -421,7 +421,7 @@ def closure : List (String × String) :=
    ("lean-toolchain","00f848359b1cdaf7c12cd6b7acc5b4364752e154")]
 
 def profile : Target → String
-  | .c => "c11; flags=-std=c11 -Wall -Wextra -pedantic -O0|-O2; ABI=uint32_t unsigned int, int32, _Bool 0/1, Unit u32 zero; headers=stdint.h,limits.h; assumptions=standard headers,faithful parser/compiler,canonical inputs,sufficient resources"
+  | .c => "c11; flags=-std=c11 -Wall -Wextra -pedantic -O0|-O2; harness-linking=-Dps_run=ps_<fixture>; ABI=uint32_t unsigned int, int32, _Bool 0/1, Unit u32 zero; headers=stdint.h,limits.h; assumptions=standard headers,faithful parser/compiler,canonical inputs,sufficient resources"
   | .js => "es2025; flags=ES module default|--jitless; ABI=Number u32, Boolean, null Unit; assumptions=faithful parser/engine,exact Number,canonical inputs,sufficient resources"
   | .wasm => "wasm-core-1.0-2019; flags=default|--liftoff-only|--no-liftoff; ABI=i32 Word and Bool 0/1,Unit input zero and no result; assumptions=valid instantiation,faithful engine,canonical inputs,sufficient resources"
 
@@ -432,7 +432,7 @@ def manifest (f : Fixture) (t : Target) : Bytes :=
     "\nsource=" ++ s.sourceId ++ "\ntheorem=" ++ s.theoremId ++ "\nhelpers=" ++ s.helpers ++
     "\nargs=" ++ String.intercalate "," (s.Γ.map typeName) ++ "\nresult=" ++ typeName s.t ++
     "\nexport=ps_run\nprofile=" ++ profile t ++
-    "\ntrusted-new-module=ProofScript/Theory/Artifact.lean (reviewed replay revision)\n" ++
+    "\ntrusted-new-module=ProofScript/Theory/Artifact.lean (revision.txt binds reviewed replay revision)\n" ++
     String.intercalate "\n" (closure.map fun p => "closure=" ++ p.1 ++ " " ++ p.2) ++ "\n")
 
 def bundleBytes (f : Fixture) (t : Target) : Bytes := artifact t (spec f).term
@@ -541,5 +541,144 @@ theorem inc_wasm_property (bs metadata : Bytes) (h : checkBundle .inc .wasm bs m
     (x : Core.Word) (o : Theory.Outcome Core.Word) :
     wasmByteBehavior .inc bs x o ↔ o = .returned (x+1) :=
   wasm_bundle_end_to_end .inc bs metadata h x o
+
+
+/-! Declarative canonical text grammar. This relation is independent of the
+recursive printer, while sharing the primitive numeral/name spelling helpers.
+It is not a proof of a general external language parser or elaborator. -/
+inductive CExprGrammar : {Γ : List C11.CType} → {t : C11.CType} → C11.Expr Γ t → String → Prop where
+  | var (v : C11.Var Γ t) : CExprGrammar (.var v) (cVarName v)
+  | lit (v : C11.Value t) : CExprGrammar (.lit v) (cLit t v)
+  | toBool {a : C11.Expr Γ a} {s : String} : CExprGrammar a s → CExprGrammar (.toBool a) (cCast .bool s)
+  | to32 {a : C11.Expr Γ a} {s : String} : CExprGrammar a s → CExprGrammar (.to32 a) (cCast .u32 s)
+  | to64 {a : C11.Expr Γ a} {s : String} : CExprGrammar a s → CExprGrammar (.to64 a) (cCast .u64 s)
+  | lnot {a : C11.Expr Γ a} {s : String} : CExprGrammar a s → CExprGrammar (.lnot a) (par ("!" ++ s))
+  | add32 {a b : C11.Expr Γ .u32} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.add32 a b) (binaryText "+" s u)
+  | sub32 {a b : C11.Expr Γ .u32} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.sub32 a b) (binaryText "-" s u)
+  | add64 {a b : C11.Expr Γ .u64} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.add64 a b) (binaryText "+" s u)
+  | sub64 {a b : C11.Expr Γ .u64} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.sub64 a b) (binaryText "-" s u)
+  | eq32 {a b : C11.Expr Γ .u32} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.eq32 a b) (binaryText "==" s u)
+  | lt32 {a b : C11.Expr Γ .u32} {s u : String} : CExprGrammar a s → CExprGrammar b u → CExprGrammar (.lt32 a b) (binaryText "<" s u)
+
+theorem c_expr_grammar (e : C11.Expr Γ t) : CExprGrammar e (cExpr e) := by
+  induction e with
+  | var v => exact .var v
+  | lit v => exact .lit v
+  | toBool a ih => exact .toBool ih
+  | to32 a ih => exact .to32 ih
+  | to64 a ih => exact .to64 ih
+  | lnot a ih => exact .lnot ih
+  | add32 a b ihA ihB => exact .add32 ihA ihB
+  | sub32 a b ihA ihB => exact .sub32 ihA ihB
+  | add64 a b ihA ihB => exact .add64 ihA ihB
+  | sub64 a b ihA ihB => exact .sub64 ihA ihB
+  | eq32 a b ihA ihB => exact .eq32 ihA ihB
+  | lt32 a b ihA ihB => exact .lt32 ihA ihB
+
+inductive CBodyGrammar : {Γ : List C11.CType} → {t : C11.CType} → C11.Body Γ t → String → Prop where
+  | ret {e : C11.Expr Γ t} {s : String} : CExprGrammar e s → CBodyGrammar (.ret e) ("return " ++ s ++ ";\n")
+  | local {e : C11.Expr Γ a} {rest : C11.Body (a :: Γ) t} {s u : String} :
+    CExprGrammar e s → CBodyGrammar rest u → CBodyGrammar (.local e rest)
+      (cTypeName a ++ " " ++ ident Γ.length ++ " = " ++ s ++ ";\n" ++ u)
+  | branch {c : C11.Expr Γ a} {l r : C11.Body Γ t} {s u v : String} :
+    CExprGrammar c s → CBodyGrammar l u → CBodyGrammar r v →
+    CBodyGrammar (.branch c l r) ("if (" ++ s ++ ") {\n" ++ u ++ "} else {\n" ++ v ++ "}\n")
+
+theorem c_body_grammar (p : C11.Body Γ t) : CBodyGrammar p (cBody p) := by
+  induction p with
+  | ret e => exact .ret (c_expr_grammar e)
+  | «local» e rest ih => exact .local (c_expr_grammar e) ih
+  | branch c l r ihL ihR => exact .branch (c_expr_grammar c) ihL ihR
+
+def CFileGrammar (p : C11.Body Γ t) (bs : Bytes) : Prop :=
+  ∃ s, CBodyGrammar p s ∧ bs = textBytes (cHeader ++ cTypeName t ++ " ps_run(" ++ (if Γ.isEmpty then "void" else String.intercalate ", " (cParams Γ)) ++ ") {\n" ++ s ++ "}\n")
+
+theorem c_file_grammar (p : C11.Body Γ t) : CFileGrammar p (cFile p) :=
+  ⟨cBody p,c_body_grammar p,rfl⟩
+
+theorem c_bundle_text_grammar (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .c bs metadata = true) : CFileGrammar (cProgram (spec f).term) bs := by
+  rw [(bundle_sound f .c bs metadata h).2.1]
+  exact c_file_grammar _
+
+def cTextBehavior (f : Fixture) (bs : Bytes) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) : Prop :=
+  CFileGrammar (cProgram (spec f).term) bs ∧ cNorm (spec f).term ((spec f).input d) o
+
+theorem c_bundle_text_end_to_end (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .c bs metadata = true) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) :
+    cTextBehavior f bs d o ↔ o = .returned ((spec f).source d) := by
+  have hg := c_bundle_text_grammar f bs metadata h
+  have hn := c_norm_iff (spec f).term ((spec f).input d) o
+  rw [(spec f).correspondence d] at hn
+  exact ⟨fun ho => hn.mp ho.2, fun ho => ⟨hg,hn.mpr ho⟩⟩
+
+/-! Declarative canonical text grammar. This relation is independent of the
+recursive printer, while sharing the primitive numeral/name spelling helpers.
+It is not a proof of a general external language parser or elaborator. -/
+inductive JExprGrammar : {Γ : List ES2025.JType} → {t : ES2025.JType} → ES2025.Expr Γ t → String → Prop where
+  | var (v : ES2025.Var Γ t) : JExprGrammar (.var v) (jVarName v)
+  | lit (v : ES2025.Value t) : JExprGrammar (.lit v) (jLit t v)
+  | asNumber {a : ES2025.Expr Γ .word} {s : String} : JExprGrammar a s → JExprGrammar (.asNumber a) (s)
+  | shiftZero {a : ES2025.Expr Γ .exact} {s : String} : JExprGrammar a s → JExprGrammar (.shiftZero a) (binaryText ">>>" s "0")
+  | not {a : ES2025.Expr Γ .bool} {s : String} : JExprGrammar a s → JExprGrammar (.not a) (par ("!" ++ s))
+  | plus {a b : ES2025.Expr Γ .word} {s u : String} : JExprGrammar a s → JExprGrammar b u → JExprGrammar (.plus a b) (binaryText "+" s u)
+  | minus {a b : ES2025.Expr Γ .word} {s u : String} : JExprGrammar a s → JExprGrammar b u → JExprGrammar (.minus a b) (binaryText "-" s u)
+  | strictEq {a b : ES2025.Expr Γ .word} {s u : String} : JExprGrammar a s → JExprGrammar b u → JExprGrammar (.strictEq a b) (binaryText "===" s u)
+  | less {a b : ES2025.Expr Γ .word} {s u : String} : JExprGrammar a s → JExprGrammar b u → JExprGrammar (.less a b) (binaryText "<" s u)
+  | cond {c : ES2025.Expr Γ .bool} {a b : ES2025.Expr Γ t} {s u v : String} : JExprGrammar c s → JExprGrammar a u → JExprGrammar b v → JExprGrammar (.cond c a b) (par (s ++ " ? " ++ u ++ " : " ++ v))
+
+theorem j_expr_grammar (e : ES2025.Expr Γ t) : JExprGrammar e (jExpr e) := by
+  induction e with
+  | var v => exact .var v
+  | lit v => exact .lit v
+  | asNumber a ih => exact .asNumber ih
+  | shiftZero a ih => exact .shiftZero ih
+  | not a ih => exact .not ih
+  | plus a b ihA ihB => exact .plus ihA ihB
+  | minus a b ihA ihB => exact .minus ihA ihB
+  | strictEq a b ihA ihB => exact .strictEq ihA ihB
+  | less a b ihA ihB => exact .less ihA ihB
+  | cond c a b ihC ihA ihB => exact .cond ihC ihA ihB
+
+inductive JBodyGrammar : {Γ : List ES2025.JType} → {t : ES2025.JType} → ES2025.Body Γ t → String → Prop where
+  | ret {e : ES2025.Expr Γ t} {s : String} : JExprGrammar e s → JBodyGrammar (.ret e) ("return " ++ s ++ ";\n")
+  | bind {e : ES2025.Expr Γ a} {rest : ES2025.Body (a :: Γ) t} {s u : String} :
+    JExprGrammar e s → JBodyGrammar rest u → JBodyGrammar (.bind e rest)
+      ("const " ++ ident Γ.length ++ " = " ++ s ++ ";\n" ++ u)
+  | branch {c : ES2025.Expr Γ .bool} {l r : ES2025.Body Γ t} {s u v : String} :
+    JExprGrammar c s → JBodyGrammar l u → JBodyGrammar r v →
+    JBodyGrammar (.branch c l r) ("if (" ++ s ++ ") {\n" ++ u ++ "} else {\n" ++ v ++ "}\n")
+
+theorem j_body_grammar (p : ES2025.Body Γ t) : JBodyGrammar p (jBody p) := by
+  induction p with
+  | ret e => exact .ret (j_expr_grammar e)
+  | bind e rest ih => exact .bind (j_expr_grammar e) ih
+  | branch c l r ihL ihR => exact .branch (j_expr_grammar c) ihL ihR
+
+def JFileGrammar (p : ES2025.Body Γ t) (bs : Bytes) : Prop :=
+  ∃ s, JBodyGrammar p s ∧ bs = textBytes ("export function ps_run(" ++ String.intercalate ", " (jParams Γ) ++ ") {\n" ++ s ++ "}\n")
+
+theorem j_file_grammar (p : ES2025.Body Γ t) : JFileGrammar p (jFile p) :=
+  ⟨jBody p,j_body_grammar p,rfl⟩
+
+theorem j_bundle_text_grammar (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .js bs metadata = true) : JFileGrammar (jProgram (spec f).term) bs := by
+  rw [(bundle_sound f .js bs metadata h).2.1]
+  exact j_file_grammar _
+
+def jTextBehavior (f : Fixture) (bs : Bytes) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) : Prop :=
+  JFileGrammar (jProgram (spec f).term) bs ∧ jNorm (spec f).term ((spec f).input d) o
+
+theorem j_bundle_text_end_to_end (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .js bs metadata = true) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) :
+    jTextBehavior f bs d o ↔ o = .returned ((spec f).source d) := by
+  have hg := j_bundle_text_grammar f bs metadata h
+  have hn := j_norm_iff (spec f).term ((spec f).input d) o
+  rw [(spec f).correspondence d] at hn
+  exact ⟨fun ho => hn.mp ho.2, fun ho => ⟨hg,hn.mpr ho⟩⟩
 
 end ProofScript.Artifact

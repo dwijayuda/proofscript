@@ -19,6 +19,22 @@ def verify_closure(closure_root):
         if actual!=expected:
             raise ValueError("closure mismatch: "+p)
     return True
+REVIEW_PATHS=("ProofScript/Theory/Artifact.lean","ProofScript.lean","scripts/replay_t7.py",
+    "scripts/check_t7.py","tests/t7/Emit.lean","tests/t7/runtime.c","tests/t7/runtime.mjs")
+def revision_record():
+    head=git("rev-parse","HEAD").decode().strip()
+    lines=["ProofScript T7 reviewed revision v1","revision="+head]
+    for p in REVIEW_PATHS:
+        expected=git("show",head+":"+p)
+        if (ROOT/p).read_bytes()!=expected:
+            raise ValueError("reviewed revision file mismatch: "+p)
+        blob=git("rev-parse",head+":"+p).decode().strip()
+        lines.append("reviewed="+p+" "+blob)
+    return ("\n".join(lines)+"\n").encode()
+def verify_revision(bundle):
+    if (bundle/"revision.txt").read_bytes()!=revision_record():
+        raise ValueError("reviewed revision envelope mismatch")
+    return True
 def paths(bundle,f,t):
     d=bundle/f/t
     ext="mjs" if t=="js" else t
@@ -38,6 +54,11 @@ def evidence(bundle, selections, reject=False):
         if not reject and t=="wasm":
             lines += [f"theorem {n}_grammar : ModuleGrammar (ProofScript.Certified.wProgram (spec .{f}).term) {n}_bytes := bundle_wasm_grammar .{f} _ _ {n}_checked",
                       f"theorem {n}_semantic (d : (spec .{f}).D) (o : ProofScript.Theory.Outcome (ProofScript.Core.Val (spec .{f}).t)) : wasmByteBehavior .{f} {n}_bytes d o ↔ o = .returned ((spec .{f}).source d) := wasm_bundle_end_to_end .{f} _ _ {n}_checked d o"]
+        if not reject and t in ("c","js"):
+            p="c" if t=="c" else "j"
+            grammar="CFileGrammar" if t=="c" else "JFileGrammar"
+            lines += [f"theorem {n}_grammar : {grammar} (ProofScript.Certified.{p}Program (spec .{f}).term) {n}_bytes := {p}_bundle_text_grammar .{f} _ _ {n}_checked",
+                      f"theorem {n}_semantic (d : (spec .{f}).D) (o : ProofScript.Theory.Outcome (ProofScript.Core.Val (spec .{f}).t)) : {p}TextBehavior .{f} {n}_bytes d o ↔ o = .returned ((spec .{f}).source d) := {p}_bundle_text_end_to_end .{f} _ _ {n}_checked d o"]
         if not reject and f=="inc" and t=="wasm":
             lines += ["theorem inc_exact_property (x : ProofScript.Core.Word) (o : ProofScript.Theory.Outcome ProofScript.Core.Word) : wasmByteBehavior .inc inc_wasm_bytes x o ↔ o = .returned (x+1) := inc_wasm_property _ _ inc_wasm_checked x o",
                       "#print axioms inc_exact_property"]
@@ -56,5 +77,8 @@ def replay(bundle, selections=None, reject=False):
 if __name__=="__main__":
     if len(sys.argv)!=2: raise SystemExit("usage: replay_t7.py BUNDLE_DIRECTORY")
     verify_closure(ROOT)
-    replay(pathlib.Path(sys.argv[1]))
-    print("T7_REPLAY_PASS 18 observed byte/manifest pairs; 6 Wasm grammar + semantic proofs")
+    bundle=pathlib.Path(sys.argv[1])
+    verify_revision(bundle)
+    replay(bundle)
+    (bundle/"Replay.lean").write_text(evidence(bundle,[(f,t) for f in FIXTURES for t in TARGETS]))
+    print("T7_REPLAY_PASS 18 observed byte/manifest pairs; 18 canonical grammar + semantic proofs")
