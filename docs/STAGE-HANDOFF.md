@@ -112,3 +112,8 @@ The owner explicitly authorized: split I1d into I1d.1 Practical Scalar Pilot and
 - Separate stacked planning branch research/i2-verified-computation from recorded I1d head; PR against feature/i1d-scalar-pilot. No change to I1d branch or approved implementation, and no merge. I1d branch exact-head CI continues separately. Documentation-only review is not new technical proof. Recover actual head and CI rather than assuming these recorded states are current.
 
 Active I2 proposal: [I2-RESEARCH-ROADMAP.md](I2-RESEARCH-ROADMAP.md). Supersedes historical I1d blocking instructions only as stated above.
+
+
+## Owner approval of I2 roadmap — 2026-12-08
+
+Owner replied “ok i approve” to the explicit request to approve the proposed I2 roadmap at 4d6dbbe5b0c45acbe95d805b234081c9b7dded6f. Record roadmap/design APPROVED at that exact revision (including proposed dependency order and separately gated scope). This is not approval of I1d.1 or authorization to start I2a: the immediately preceding request expressly held implementation pending I1d.1 independent exact-head review and explicit approval. I1d.2 remains DEFERRED, 0/54, no waiver or protocol change. I1d.1 head 3b8b537ef7de99485eb0077d29e466c507540536: push 48080093921 pending; PR 48080109285 running, subscription runner/containment preflight step passed, full technical gates not yet complete at inspection. Stop before I2 implementation; recover actual I1d.1 head and both CI outcomes, audit logs and preserved prerequisites, then request explicit owner approval of I1d.1 at its verified SHA and authorization of I2a only under the approved roadmap. No merge or dependency adoption. This is a documentation-only approval record, not a new technical proof.
