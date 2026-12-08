@@ -4,7 +4,7 @@
 
 > Semantic architecture research refinement: [SEMANTIC-ARCHITECTURE](SEMANTIC-ARCHITECTURE.md), [WASM witness research](WASM-EQUIVALENCE-RESEARCH.md), [equivalence calculus](EQUIVALENCE-CALCULUS.md) and [decision gates](SEMANTIC-RESEARCH-GATES.md) elaborate the candidate proof architecture. The current phase remains documentation-only; no implementation or final selection is authorized.
 
-Status: draft for design review. Not a normative implemented grammar.
+Status: original candidate retained for history. T4 now implements a narrower [portable scalar Core](../ProofScript/Theory/Core.lean), documented in [T4 research](T4-RESEARCH.md) and [verification](T4-VERIFICATION.md). No target grammar or production extraction. The earlier feature table is a roadmap, not a claim all features are implemented.
 
 ## Scope
 Use mathematical definitions in Lean for reasoning and a restricted executable calculus for target-independent behavior. Prefer typed deep embedding, with explicit, checkable source quotation or elaboration relation. A semantic function is not the same as a host-language runtime. Evaluate shallow embedding (ordinary Lean defs plus checked reification) vs deep embedding (typed constructors plus generated definitions). Avoid independent kernel; no raw Lean Expr treated as execution semantics without relation.

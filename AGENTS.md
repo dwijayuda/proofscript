@@ -7,3 +7,52 @@ Semantic architecture review: also read docs/SEMANTIC-ARCHITECTURE.md, WASM-EQUI
 
 
 Latest recommended baseline (pending owner review): read docs/ARCHITECTURE-DECISION.md, PROOF-PIPELINE.md, ARCHITECTURE-EVIDENCE-REVIEW.md and ARCHITECTURE-ACCEPTANCE.md before design work. Prefer reuse-first proof-producing extraction, compositional certified canonical emitters and exact target bytes evidence; use reverse reification/SAT selectively. Do not add a second IR or require WASM without demonstrated need. D0 only; no implementation.
+
+
+Owner has authorized theory research and initial Lean formalization only. On research/formal-theory, read docs/FORMAL-THEORY.md, FORMAL-THEORY-LITERATURE.md and THEORY-GATES.md. The earlier D0 prohibition remains for production compiler, actual target backends and runtime; it does not prohibit this small theory package and its CI. Do not claim machine-checked results before exact-head build success. Do not merge without review.
+
+
+T0 review executed; status READY_FOR_APPROVAL, owner approval pending. Read docs/T0-REVIEW.md, FORMAL-THEORY-V0.2.md, T0-THEOREM-INVENTORY.md, STAGED-DEVELOPMENT.md and STAGE-HANDOFF.md. v0.2 is the proposed reviewed specification. Do not repair CI or change Lean code until explicit T0 approval and T1 authorization. No merge. Exact-head CI failed before build at reviewed parent; no proof or axiom claims.
+
+
+Owner approved T0 at b72fbebcfaac16c5e8700e121b83978ce938aa72 and authorized T1 only. T1 implementation CI passed at 1e06d81c8f07ca22fded1f8b348632d7d4b1346a. Read docs/T1-VERIFICATION.md and docs/STAGE-HANDOFF.md; these supersede earlier pending T0 status. Check final exact PR head CI and request T1 approval; do not start T2 or merge.
+
+
+T1 owner approved at 3b5323dbf2bf78c80041c5215dddd6e5beb802ca; T2 only authorized and implementation CI passed at 25eae0bcdd16d45d99bda8e724dc73ed47375cc7. Read T2-VERIFICATION.md, T2-RESEARCH.md and STAGE-HANDOFF.md; supersede earlier pending T1 status. Check exact final head CI, stop for T2 approval and do not start T3 or merge.
+
+
+Latest owner instruction: further review and strengthen T2 only. See docs/T2-ADVERSARIAL-REVIEW.md and STAGE-HANDOFF.md. Implementation cd5d426ca6112060c1f4691aadff1b1ba88ff88d passed CI 47931277374. Check final review head and request T2 approval only. Do not begin T3 or merge.
+
+
+Owner approved strengthened T2 at 417c41db4c134a7bf99c166b44f3e469c12bc3cc and authorized T3 only. T3 implementation CI passed at 12e14d82e702547b4964fc808570598825f4384a. See docs/T3-RESEARCH.md, T3-VERIFICATION.md and STAGE-HANDOFF.md for latest state superseding earlier T2 instructions. Check final exact-head CI; stop for T3 approval. No T4, production work or merge.
+
+
+Owner approved T3 at a7a9f79eaf71a34f422db79cadd0f6ad638d0096 and authorized T4 only. T4 implementation CI passed at fe8252a4411edffd904555f1b1daa688bf219449. Read docs/T4-RESEARCH.md, T4-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T3 notes. Final exact-head CI and T4 approval required. No T5a or other target work, no production implementation or merge. If later authorized, T5a/T5b/T5c have separate gates.
+
+
+Owner approved T4 at 2d8fe224c023a64b4a324e99bcbc8201527583c3 and authorized T5a only. T5a implementation CI passed at c281a1c13ef9dab9a6759b96328a25f34accb935. Read docs/T5A-RESEARCH.md, T5A-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T4 notes. Check final exact-head CI, request T5a approval. No T5b, T5c, T6, production work or merge.
+
+
+Owner approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0 and authorized T5b only. T5b implementation CI passed at baec2ed69e12314b8a874511bba2d451a9b5599f. Read docs/T5B-RESEARCH.md, T5B-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T5a instructions. Check final exact-head CI and stop for T5b approval. No T5c, T6, production work or merge.
+
+
+Owner approved T5b at fd28997ef5cb72403c132dfec299c576100a1ed4 and authorized T5c only. Read docs/T5C-RESEARCH.md and STAGE-HANDOFF.md. T5c is IN_PROGRESS until exact-head CI, audit and preservation evidence; no T6, production work or merge.
+
+
+T5c strengthened implementation CI passed at 9df99e7d0207b8210e4b81c6107181bfa7943875, push 47980116691 and PR 47980122748. See docs/T5C-VERIFICATION.md and STAGE-HANDOFF.md. Check final review-head CI and stop for explicit T5c approval. No T6 or production work or merge.
+
+
+Owner approved T5c at 1596d71126ab371f5d5192ad7a5384a9432c0724 and authorized T6 only. T6 is IN_PROGRESS. No T7, production work or merge. See STAGE-HANDOFF.md.
+
+
+T6 full implementation and tests passed at 3ff749752c86fe68ad33616f3898fe1f50f0ed07, push 47982098483 and PR 47982103882. Read docs/T6-RESEARCH.md, T6-VERIFICATION.md and STAGE-HANDOFF.md. Check final exact review-head CI and stop for T6 approval. No T7, production work or merge.
+
+Owner approved T6 at 9f5967e956d186d39732c4e97c53f59f6d078ca3 and authorized T7 only. No T8, production work or merge. See STAGE-HANDOFF.md.
+
+
+T7 first complete artifact exact push 47984134459 and strengthened PR 47984398626 succeeded; see docs/T7-RESEARCH.md, T7-VERIFICATION.md and STAGE-HANDOFF.md. Check final exact review-head push/PR CI and stop for T7 approval. No T8, production work or merge.
+
+Owner approved T7 at 38557effbadf350566e449c087041377fff7e78c and authorized T8 only. No I1 production implementation or merge. See STAGE-HANDOFF.md.
+
+
+T8 initial implementation fb92316a09311cdeb90b4549fec2c9db3c056d50 passed exact push 47986855665. Read T8-CLOSEOUT.md, T8-VERIFICATION.md, SUPPORTED-PROFILE.md and STAGE-HANDOFF.md; final reviewed-head CI required. Stop for explicit T8 approval and separate I1 authorization. No production changes or merge.

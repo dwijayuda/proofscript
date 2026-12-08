@@ -1,5 +1,7 @@
 # Architecture decision — proof-producing semantic compiler
 
+> T0 review refinement: see [FORMAL-THEORY-V0.2.md](FORMAL-THEORY-V0.2.md), [T0-THEOREM-INVENTORY.md](T0-THEOREM-INVENTORY.md) and [T0-REVIEW.md](T0-REVIEW.md). The v0.2 specification is recommended for owner approval; earlier theory/architecture remains valid where compatible. No new Lean proof or implementation claim.
+
 Date: 2026-12-08. Status: recommended baseline for owner review; D0 remains documentation only. This supersedes the provisional preference for making independent reverse semantic translation the default for every program in SEMANTIC-ARCHITECTURE.md. Option B remains adopted. No implementation, dependency choice or empirical optimality claim.
 
 ## Goals and decision criteria
@@ -43,3 +45,7 @@ Lean proof companion, C and JS are first comparative assurance representatives (
 
 ## Decision review
 Owner may approve as default while retaining research gates. Compare proof-producing extraction vs deep-by-construction, canonical verified emitter+byte checker vs reverse reification, Core vs Wasm witness on same programs and proof scopes. If reuse framework meets hard requirements and cost better, adopt it or contribute to it; a separate project must justify itself. No benchmark or source inspection of complete external proof repositories has been performed; optimality remains a qualitative engineering judgment.
+
+
+## T8 closeout amendment (supersedes aspirational implementation claims)
+Retain Lean-native proof-producing admission + typed portable Core + compositional certified AST lowering + exact canonical evidence for initial PS-Scalar-0.1 only. See SUPPORTED-PROFILE.md and T8-CLOSEOUT.md. Peregrine (partially verified Lean frontend, Rocq middle-end and broad existing backends), Trust-Lean and VeIR are required comparative reuse candidates before expanding infrastructure. No broad novelty or optimality claim. I1 separately authorized pilot, .lean first, reject unsupported terms and resource growth, prove sharing before larger use. No new syntax/kernel, automatic equivalence by binary identity, native correctness claim, merge or production implementation authorized at T8.

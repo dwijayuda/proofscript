@@ -1,55 +1,23 @@
 # ProofScript
 
-**Lean-native verified software construction — Option B.**
+Lean-native research prototype for portable software with explicit mathematical evidence.
 
-ProofScript is a proposed restricted executable dialect of Lean 4, with full Lean available for specifications and proofs. Its purpose is to enable humans and AI agents to build portable software with explicit, machine-checkable correctness evidence, eventually including foundational software infrastructure.
+## Current status
 
-Current phase: **pre-implementation research and design**. The previous implementation is preserved exactly in [legacy/](legacy/). No new implementation has started.
+T0–T7 approved; T8 independent theory closeout candidate, final exact review-head CI and owner approval required. No production CLI, general automatic extraction, merge or I1 authorization. The previous implementation is preserved in [legacy/](legacy/). The supported profile and exact assurance labels are frozen for review in [SUPPORTED-PROFILE.md](docs/SUPPORTED-PROFILE.md), with the independent [T8 closeout review](docs/T8-CLOSEOUT.md), [verification](docs/T8-VERIFICATION.md) and [stage handoff](docs/STAGE-HANDOFF.md).
 
-## Research direction: transpiler first
+- Pure typed Bool/U32/Unit Core, eleven constructors, finite deterministic mathematical behavior.
+- Machine-checked translations to restricted C11, ECMAScript 2025 and Wasm Core 1.0 ASTs, with normalized observation agreement.
+- Canonical .c/.mjs/.wasm printers/encoder, exact artifact/manifest checks and checked grammar derivations, six named source functions and 18 actual artifact paths.
+- Independent replay reads exact observed bytes and reconstructs proof; narrow independent Wasm byte interpreter for increment. C/JS normative external parsing conditional; general Wasm decoding/native engine proof not established.
+- Actual runtime tests, negative mutations, clean builds, axiom audits and fresh kernel recheck on pinned Lean 4.36.0; no external Lake dependencies.
 
-Investigate one Lean-compatible source (.ps or .lean) emitting ordinary source modules in Lean, C, Rust, JavaScript, Python, C++ and PHP, with a shared typed core and explicit per-target assurance. Lean/C are proposed initial assurance targets; early emitters may be experimental. The exact .ps workflow, target order and proof strategy remain design decisions to test after approval.
+ProofScript is not a general verified native compiler, not a replacement proof kernel, and not a guarantee about arbitrary Lean code, software specification correctness, external native compilers/host runtimes or execution resources. Read the claim matrix before interpreting proof/test counts.
 
-## Recommended architecture (read first)
+## Reproduce and inspect
 
-- [Architecture decision](docs/ARCHITECTURE-DECISION.md): proof-producing Lean extraction, shared Core, compositional certified canonical emitters and exact-text checking, with optional independent translation validation and Wasm deployment.
-- [Proof pipeline](docs/PROOF-PIPELINE.md): theorem composition, canonical byte checker and evidence boundaries.
-- [Architecture evidence review](docs/ARCHITECTURE-EVIDENCE-REVIEW.md): primary literature and reuse-first evaluation.
-- [Architecture acceptance](docs/ARCHITECTURE-ACCEPTANCE.md): decision criteria and falsifiable hypotheses.
+Use a trusted exact reviewed Git checkout with full history. See [supported-profile reproduction instructions](docs/SUPPORTED-PROFILE.md) and [T7 artifact verification](docs/T7-VERIFICATION.md). The theory modules are in [ProofScript/Theory](ProofScript/Theory); [T8 Closeout.lean](ProofScript/Theory/Closeout.lean) contains independent decoder and counterexample proofs. The proof-side replay is not a production command-line tool. Do not import untrusted proof files or .olean caches.
 
-This is the recommended D0 baseline, pending owner review; implementation remains unauthorized. Go is an explicit additional target. No dependency has been chosen.
+## Architecture and future stages
 
-## Earlier semantic architecture research
-
-- [Semantic architecture](docs/SEMANTIC-ARCHITECTURE.md) — compare shared semantic core, verified emitters, independent target reification and WASM deployment.
-- [WASM equivalence research](docs/WASM-EQUIVALENCE-RESEARCH.md) — conditions, limitations and alternative witness paths.
-- [Equivalence calculus](docs/EQUIVALENCE-CALCULUS.md) — formal proof composition, certificates and trust policy.
-- [Architecture research sources](docs/ARCHITECTURE-RESEARCH-SOURCES.md) — primary references and reuse candidates.
-- [Semantic research gates](docs/SEMANTIC-RESEARCH-GATES.md) — falsifiable future comparisons, no implementation authorized.
-
-The earlier reverse-reification-first candidate is retained for comparison. The recommended default now uses compositional canonical emission with exact artifact checking; independent reverse reification remains optional for optimized or alternative output. WASM remains an optional witness and deployment target.
-
-## Read in order
-
-- [Pre-implementation review](docs/PREIMPLEMENTATION-REVIEW.md) — audit and alternatives
-- [Transpiler-first proposal](docs/TRANSPILER-FIRST.md) — product, pipeline and workflow
-- [Portable core candidate](docs/PORTABLE-CORE.md) — initial semantic scope
-- [Target matrix](docs/TARGET-MATRIX.md) — interoperability and target hazards
-- [Assurance architecture](docs/ASSURANCE.md) — evidence and trust boundaries
-- [Related work review](docs/RELATED-WORK-REVIEW.md) — focused research with sources
-- [Experiments and decision gates](docs/EXPERIMENTS.md) — proposed development after design approval
-
-## Foundational decisions and long-term plans
-
-- [Option B](docs/OPTION-B.md)
-- [Core semantics and verification](docs/CORE-AND-VERIFICATION.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Bootstrapping and self-hosting](docs/BOOTSTRAPPING.md)
-- [Research agenda](docs/RESEARCH.md)
-- [Legacy migration](docs/LEGACY-MIGRATION.md)
-
-The new research refines the early roadmap, not the adopted Lean-native foundation. The current milestone is D0 documentation review; do not start implementation until authorized. Prioritize the smallest end-to-end slice and compare against ordinary Lean with libraries. No new compiler, runtime or proof guarantees are claimed. Historical npm and PSKernel artifacts are not active project dependencies.
-
-## License
-
-See [LICENSE](LICENSE), copied unchanged from the preserved snapshot.
+[Architecture decision](docs/ARCHITECTURE-DECISION.md), [formal design v0.2](docs/FORMAL-THEORY-V0.2.md), [literature](docs/FORMAL-THEORY-LITERATURE.md), [theory gates](docs/THEORY-GATES.md), [staged protocol](docs/STAGED-DEVELOPMENT.md). The earlier design's broad language targets, agent friendliness, self-hosting and general extraction are research goals only. Reuse study (especially Peregrine, Trust-Lean, VeIR) required before broader implementation. T8 approval and separate I1 authorization required, then separate implementation branch/PR. No automatic merge.

@@ -1,6 +1,6 @@
 # Backend strategy, compatibility and semantic hazards
 
-Status: candidate target order; no support currently implemented.
+Status: restricted Core-to-C11/ES2025/Wasm AST translations and canonical artifact evidence implemented. T0–T6 approved, T7 final review-head CI/approval pending. No general external parser or native execution theorem.
 
 | Target | Intended output | Early value | Main hazards / gates |
 |---|---|---|---|
@@ -33,3 +33,18 @@ The max value plus one yields zero; ordinary JS/Python/PHP addition does not do 
 Native C exports have explicit layouts, ownership and error conventions; JS/PHP/Python wrappers validate range, types and missing/extra inputs, no truthiness. Specify field order, endianness, encoding, allocation ownership, exceptional behavior, and ABI version when data crosses a boundary. Prefer pure library modules; host code owns database, HTTP, display, OS and side effects. Interop contracts state what host may do and which assumptions it must satisfy. A safe Rust function signature does not guarantee C FFI safety. A PHP scalar type declaration may coerce depending on caller context. Use explicit validation or expose only a trusted internal API with clear preconditions.
 
 Target runtime is optional for scalar pure profile, likely necessary for rich collections/strings/effects. No hidden runtime dependency; inventory and test any helpers and model them as part of translation. Avoid hand-editing generated code; use separate adapters. Check generated code using real compilers/interpreters and independent parsers or AST roundtrip; compile with strict warnings, sanitizers where relevant, debug/release and optimization variation. Tests do not certify semantics.
+
+
+T5b: [ES2025 restricted semantic model](../ProofScript/Theory/ES2025.lean) implemented and verified at implementation head baec2ed. See [report](T5B-VERIFICATION.md) for exact binary64 integer bounds, >>>0, primitive/value bridges and actual runtime probes. No actual target code generation or source artifact guarantee. T5b subsequently approved; see latest T5c update below.
+
+
+T5c: [Wasm1 scalar model](../ProofScript/Theory/Wasm1.lean) and [verification](T5C-VERIFICATION.md), implementation 9df99e7d. Word i32 bit pattern, Bool canonical i32 0/1, Unit zero results. Typed stack/local control, arithmetic and representation bridges, actual runtime probes; full binary/text/host fidelity remains unverified. T6 not authorized.
+
+
+T6: [certified structural AST translations](../ProofScript/Theory/Certified.lean) verified for all approved Core constructors; see [T6 report](T6-VERIFICATION.md). Word, Bool, Unit and canonical inputs decoded to normalized source observations, all modeled runs covered. No verified target printer, binary encoder, real host wrapper or native toolchain theorem. T7 not authorized.
+
+
+T7: actual canonical .c, .mjs and .wasm artifacts with exact manifest/source/closure binding and independent replay for six named functions. C/JS canonical modeled grammar derivation, explicitly conditional normative external parser correspondence; restricted Wasm binary grammar membership and all modeled source observations proved. See [T7 report](T7-VERIFICATION.md). T8 not authorized.
+
+
+T8: public profile and assurance labels in SUPPORTED-PROFILE.md supersede aspirational earlier matrix. Closed named source registry, generic modeled AST correctness, conditional external parser, independent narrow Wasm byte interpreter and finite runtime evidence. No native or general parser theorem, no additional targets authorized.
