@@ -3,6 +3,9 @@ import ProofScript.Theory.Certified
 namespace ProofScript.Artifact
 open Certified
 
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
 abbrev Bytes := List Nat
 def textBytes (s : String) : Bytes := s.toUTF8.data.toList.map UInt8.toNat
 def par (s : String) : String := "(" ++ s ++ ")"
@@ -248,7 +251,7 @@ theorem module_grammar (p : Wasm1.Code n 0 k) (h : moduleFits n k (wCode p) = tr
     wSection 1 (typePayload n k),wSection 3 functionPayload,wSection 7 exportPayload,
     wSection 10 (codePayload (wCode p)),hk,uleb_grammar n hn,uleb_grammar k (by omega),
     code_grammar p hn,?_,?_,?_,?_,?_,rfl⟩
-  · simpa [bodyPayload] using uleb_grammar _ hb
+  · simpa [bodyPayload, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using uleb_grammar _ hb
   · exact section_grammar 1 _ ht
   · exact section_grammar 3 _ (by decide)
   · exact section_grammar 7 _ (by decide)
@@ -434,13 +437,13 @@ def manifest (f : Fixture) (t : Target) : Bytes :=
 
 def bundleBytes (f : Fixture) (t : Target) : Bytes := artifact t (spec f).term
 
-def checkBundle (f : Fixture) (t : Target) (bs meta : Bytes) : Bool :=
-  checkBytes t (spec f).term bs && (meta == manifest f t)
+def checkBundle (f : Fixture) (t : Target) (bs metadata : Bytes) : Bool :=
+  checkBytes t (spec f).term bs && (metadata == manifest f t)
 
-theorem bundle_sound (f : Fixture) (t : Target) (bs meta : Bytes)
-    (h : checkBundle f t bs meta = true) :
-    fits t (spec f).term = true ∧ bs = bundleBytes f t ∧ meta = manifest f t := by
-  have he : checkBytes t (spec f).term bs = true ∧ meta = manifest f t := by
+theorem bundle_sound (f : Fixture) (t : Target) (bs metadata : Bytes)
+    (h : checkBundle f t bs metadata = true) :
+    fits t (spec f).term = true ∧ bs = bundleBytes f t ∧ metadata = manifest f t := by
+  have he : checkBytes t (spec f).term bs = true ∧ metadata = manifest f t := by
     simpa [checkBundle, Bool.and_eq_true] using h
   obtain ⟨hf,hb⟩ := check_bytes_sound _ _ _ he.1
   exact ⟨hf,hb,he.2⟩
@@ -450,8 +453,8 @@ theorem bundle_complete (f : Fixture) (t : Target)
     checkBundle f t (bundleBytes f t) (manifest f t) = true := by
   simp [checkBundle,bundleBytes,check_bytes_complete _ _ h]
 
-theorem bundle_wasm_grammar (f : Fixture) (bs meta : Bytes)
-    (h : checkBundle f .wasm bs meta = true) :
+theorem bundle_wasm_grammar (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .wasm bs metadata = true) :
     ModuleGrammar (wProgram (spec f).term) bs := by
   have he : checkBytes .wasm (spec f).term bs = true := (Bool.and_eq_true.mp h).1
   exact wasm_checked_grammar _ _ he
@@ -463,25 +466,25 @@ def wasmByteBehavior (f : Fixture) (bs : Bytes) (d : (spec f).D)
     (o : Theory.Outcome (Core.Val (spec f).t)) : Prop :=
   ModuleGrammar (wProgram (spec f).term) bs ∧ wNorm (spec f).term ((spec f).input d) o
 
-theorem wasm_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
-    (h : checkBundle f .wasm bs meta = true) (d : (spec f).D)
+theorem wasm_bundle_end_to_end (f : Fixture) (bs metadata : Bytes)
+    (h : checkBundle f .wasm bs metadata = true) (d : (spec f).D)
     (o : Theory.Outcome (Core.Val (spec f).t)) :
     wasmByteBehavior f bs d o ↔ o = .returned ((spec f).source d) := by
-  have hg := bundle_wasm_grammar f bs meta h
+  have hg := bundle_wasm_grammar f bs metadata h
   have hn := w_norm_iff (spec f).term ((spec f).input d) o
   rw [(spec f).correspondence d] at hn
   exact ⟨fun ho => hn.mp ho.2,fun ho => ⟨hg,hn.mpr ho⟩⟩
 
 /-- For either textual language, external parser agreement is an explicit
 hypothesis. This is not a proof of the external parser. -/
-theorem c_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
+theorem c_bundle_end_to_end (f : Fixture) (bs metadata : Bytes)
     (parse : Bytes → Option (C11.Body ((spec f).Γ.map cTy) (cTy (spec f).t)))
     (hp : parse (bundleBytes f .c) = some (cProgram (spec f).term))
-    (h : checkBundle f .c bs meta = true) (d : (spec f).D)
+    (h : checkBundle f .c bs metadata = true) (d : (spec f).D)
     (o : Theory.Outcome (Core.Val (spec f).t)) :
     (∃ p, parse bs = some p ∧ normalized (C11.behavior p (cEnv ((spec f).input d))) (cDecode (spec f).t) o) ↔
       o = .returned ((spec f).source d) := by
-  have he := (bundle_sound f .c bs meta h).2.1
+  have he := (bundle_sound f .c bs metadata h).2.1
   have hparse : parse bs = some (cProgram (spec f).term) := he ▸ hp
   have hn := c_norm_iff (spec f).term ((spec f).input d) o
   rw [(spec f).correspondence d] at hn
@@ -493,14 +496,14 @@ theorem c_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
   · intro ho
     exact ⟨_,hparse,hn.mpr ho⟩
 
-theorem js_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
+theorem js_bundle_end_to_end (f : Fixture) (bs metadata : Bytes)
     (parse : Bytes → Option (ES2025.Body ((spec f).Γ.map jTy) (jTy (spec f).t)))
     (hp : parse (bundleBytes f .js) = some (jProgram (spec f).term))
-    (h : checkBundle f .js bs meta = true) (d : (spec f).D)
+    (h : checkBundle f .js bs metadata = true) (d : (spec f).D)
     (o : Theory.Outcome (Core.Val (spec f).t)) :
     (∃ p, parse bs = some p ∧ normalized (ES2025.behavior p (jEnv ((spec f).input d))) (jDecode (spec f).t) o) ↔
       o = .returned ((spec f).source d) := by
-  have he := (bundle_sound f .js bs meta h).2.1
+  have he := (bundle_sound f .js bs metadata h).2.1
   have hparse : parse bs = some (jProgram (spec f).term) := he ▸ hp
   have hn := j_norm_iff (spec f).term ((spec f).input d) o
   rw [(spec f).correspondence d] at hn
@@ -512,17 +515,17 @@ theorem js_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
   · intro ho
     exact ⟨_,hparse,hn.mpr ho⟩
 
-theorem bytes_mutation_rejected (f : Fixture) (t : Target) (bs meta : Bytes)
-    (h : bs ≠ bundleBytes f t) : checkBundle f t bs meta = false := by
-  cases he : checkBundle f t bs meta
+theorem bytes_mutation_rejected (f : Fixture) (t : Target) (bs metadata : Bytes)
+    (h : bs ≠ bundleBytes f t) : checkBundle f t bs metadata = false := by
+  cases he : checkBundle f t bs metadata
   · rfl
-  · exact False.elim (h (bundle_sound f t bs meta he).2.1)
+  · exact False.elim (h (bundle_sound f t bs metadata he).2.1)
 
-theorem manifest_mutation_rejected (f : Fixture) (t : Target) (bs meta : Bytes)
-    (h : meta ≠ manifest f t) : checkBundle f t bs meta = false := by
-  cases he : checkBundle f t bs meta
+theorem manifest_mutation_rejected (f : Fixture) (t : Target) (bs metadata : Bytes)
+    (h : metadata ≠ manifest f t) : checkBundle f t bs metadata = false := by
+  cases he : checkBundle f t bs metadata
   · rfl
-  · exact False.elim (h (bundle_sound f t bs meta he).2.2)
+  · exact False.elim (h (bundle_sound f t bs metadata he).2.2)
 
 theorem wrong_source_manifest_rejected :
     checkBundle .inc .wasm (bundleBytes .inc .wasm) (manifest .update .wasm) = false := by decide
@@ -533,9 +536,9 @@ theorem appended_byte_rejected :
 theorem inc_wasm_canonical :
     checkBundle .inc .wasm (bundleBytes .inc .wasm) (manifest .inc .wasm) = true := by decide
 
-theorem inc_wasm_property (bs meta : Bytes) (h : checkBundle .inc .wasm bs meta = true)
+theorem inc_wasm_property (bs metadata : Bytes) (h : checkBundle .inc .wasm bs metadata = true)
     (x : Core.Word) (o : Theory.Outcome Core.Word) :
     wasmByteBehavior .inc bs x o ↔ o = .returned (x+1) :=
-  wasm_bundle_end_to_end .inc bs meta h x o
+  wasm_bundle_end_to_end .inc bs metadata h x o
 
 end ProofScript.Artifact
