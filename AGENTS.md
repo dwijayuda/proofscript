@@ -59,3 +59,5 @@ T8 initial implementation fb92316a09311cdeb90b4549fec2c9db3c056d50 passed exact 
 
 
 Latest owner instruction supersedes earlier I1 roadmap: T8 APPROVED at 4f4be783f06db4c74daa8e1506743088fd716e50; revised roadmap approved; I1a only authorized on research/i1a-feasibility. Isolated feasibility experiments permitted, production admission/CLI/backend changes and dependency adoption prohibited. No merge, I1b or wider scope. Read revised STAGED-DEVELOPMENT.md, ROADMAP.md, STAGE-PROMPTS.md, STAGE-HANDOFF.md.
+
+I1a experimental code head dad492e50caec0b40d593e01e60094f9bb517a24 passed exact push 47995484542 and PR 47995493531 (bounded external blockers explicit). See docs/I1A-COMPARATIVE-FEASIBILITY.md. Final documentation-only tree comparison required, then stop for explicit I1a approval and I1b only. No dependency adoption, production changes or merge.
