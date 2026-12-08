@@ -346,4 +346,149 @@ theorem j_defined (e : Core.Term Γ t) (env : Core.Env Γ) :
     Theory.AllDefined (ES2025.behavior (jProgram e) (jEnv env)) :=
   ES2025.behavior_defined _ _
 
+
+/-! Wasm translation with a syntax-only substitution into stack code.
+All internal values occupy one i32 slot; Unit is zero internally and
+discarded at the function result boundary. Inlining pure total let bindings
+avoids allocating mutable scratch locals; parameter frame is read-only. -/
+def wEncode : (t : Core.Ty) → Core.Val t → Wasm1.I32
+  | .bool, b => Wasm1.truth b
+  | .word, w => Wasm1.encodeWord w
+  | .unit, _ => Wasm1.bits 0
+
+abbrev wSub (Γ : List Core.Ty) (n : Nat) :=
+  ∀ {t}, Core.Var Γ t → (h : Nat) → Wasm1.Code n h (h+1)
+
+def wExtend (σ : wSub Γ n) (x : ∀ h, Wasm1.Code n h (h+1)) : wSub (a :: Γ) n :=
+  fun {_} v => match v with
+    | .here => x
+    | .there v => σ v
+
+def wIndex : Core.Var Γ t → Fin Γ.length
+  | .here => 0
+  | .there v => (wIndex v).succ
+
+def wEnv : Core.Env Γ → Wasm1.Locals Γ.length
+  | .nil => fun i => Fin.elim0 i
+  | .cons (t := t) v rest => Fin.cases (wEncode t v) (wEnv rest)
+
+theorem w_lookup (v : Core.Var Γ t) (env : Core.Env Γ) :
+    wEnv env (wIndex v) = wEncode t (Core.lookup v env) := by
+  induction v with
+  | here => cases env; rfl
+  | there v ih => cases env with | cons x rest => exact ih rest
+
+def wCompile (e : Core.Term Γ t) (σ : wSub Γ n) (h : Nat) : Wasm1.Code n h (h+1) :=
+  match e with
+  | .var v => σ v h
+  | .boolean b => .single (.const (wEncode .bool b))
+  | .word w => .single (.const (wEncode .word w))
+  | .unit => .single (.const (wEncode .unit ()))
+  | .bind a b => wCompile b (wExtend σ (fun k => wCompile a σ k)) h
+  | .branch c a b => .seq (wCompile c σ h) (.ifOne (wCompile a σ 0) (wCompile b σ 0))
+  | .bnot a => .seq (wCompile a σ h) (.single .eqz)
+  | .add a b => .seq (wCompile a σ h) (.seq (wCompile b σ (h+1)) (.single .add))
+  | .sub a b => .seq (wCompile a σ h) (.seq (wCompile b σ (h+1)) (.single .sub))
+  | .eqWord a b => .seq (wCompile a σ h) (.seq (wCompile b σ (h+1)) (.single .eq))
+  | .ult a b => .seq (wCompile a σ h) (.seq (wCompile b σ (h+1)) (.single .ltU))
+termination_by structural e
+
+def wGood (σ : wSub Γ n) (env : Core.Env Γ) (l : Wasm1.Locals n) : Prop :=
+  ∀ {t} (v : Core.Var Γ t) (h : Nat) (s : Wasm1.Stack h),
+    Wasm1.exec (σ v h) (l,s) = (l,.push (wEncode t (Core.lookup v env)) s)
+
+theorem w_stack_correct (e : Core.Term Γ t) (l : Wasm1.Locals n)
+    (env : Core.Env Γ) (σ : wSub Γ n) (hs : wGood σ env l)
+    (h : Nat) (s : Wasm1.Stack h) :
+    Wasm1.exec (wCompile e σ h) (l,s) = (l,.push (wEncode t (Core.eval e env)) s) := by
+  revert env σ hs h s
+  induction e with
+  | var v =>
+    intro env σ hs h s
+    exact hs v h s
+  | boolean b => intros; rfl
+  | word w => intros; rfl
+  | unit => intros; rfl
+  | bind a b ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Core.eval]
+    apply ihB (.cons (Core.eval a env) env) (wExtend σ (fun k => wCompile a σ k)) ?_ h s
+    intro t v k st
+    cases v with
+    | here => exact ihA env σ hs k st
+    | there v => exact hs v k st
+  | branch c a b ihC ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ihC env σ hs h s]
+    simp only [Wasm1.top, Wasm1.pop, wEncode, Wasm1.condition_bridge]
+    cases hc : Core.eval c env with
+    | false => simp [hc, ihB env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval]
+    | true => simp [hc, ihA env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval]
+  | bnot a ih =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ih env σ hs h s]
+    simp [Wasm1.exec, Wasm1.step, Wasm1.top, Wasm1.pop, wEncode, Core.eval, Wasm1.not_bridge]
+  | add a b ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ihA env σ hs h s, ihB env σ hs (h+1) _]
+    simp [Wasm1.exec, Wasm1.step, Wasm1.binary, Wasm1.top, Wasm1.pop, wEncode, Core.eval, Wasm1.add_bridge]
+  | sub a b ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ihA env σ hs h s, ihB env σ hs (h+1) _]
+    simp [Wasm1.exec, Wasm1.step, Wasm1.binary, Wasm1.top, Wasm1.pop, wEncode, Core.eval, Wasm1.sub_bridge]
+  | eqWord a b ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ihA env σ hs h s, ihB env σ hs (h+1) _]
+    simp [Wasm1.exec, Wasm1.step, Wasm1.binary, Wasm1.top, Wasm1.pop, wEncode, Core.eval, Wasm1.eq_bridge]
+  | ult a b ihA ihB =>
+    intro env σ hs h s
+    simp only [wCompile, Wasm1.exec]
+    rw [ihA env σ hs h s, ihB env σ hs (h+1) _]
+    simp [Wasm1.exec, Wasm1.step, Wasm1.binary, Wasm1.top, Wasm1.pop, wEncode, Core.eval, Wasm1.lt_bridge]
+
+def wInput (v : Core.Var Γ t) (h : Nat) : Wasm1.Code Γ.length h (h+1) :=
+  .single (.get (wIndex v))
+
+theorem w_input_good (env : Core.Env Γ) : wGood wInput env (wEnv env) := by
+  intro t v h s
+  simp [wInput, Wasm1.exec, Wasm1.step, w_lookup]
+
+def wArity : Core.Ty → Nat
+  | .unit => 0
+  | .bool | .word => 1
+
+def wResult : (t : Core.Ty) → Core.Val t → Wasm1.Stack (wArity t)
+  | .unit, _ => .nil
+  | .bool, b => .push (wEncode .bool b) .nil
+  | .word, w => .push (wEncode .word w) .nil
+
+def wProgram : {t : Core.Ty} → Core.Term Γ t → Wasm1.Code Γ.length 0 (wArity t)
+  | .unit, e => .seq (wCompile e wInput 0) (.single .drop)
+  | .bool, e => wCompile e wInput 0
+  | .word, e => wCompile e wInput 0
+
+theorem w_correct (e : Core.Term Γ t) (env : Core.Env Γ) :
+    Wasm1.exec (wProgram e) (wEnv env,.nil) = (wEnv env,wResult t (Core.eval e env)) := by
+  cases t <;> simp [wProgram, wResult, Wasm1.exec, w_stack_correct _ _ env _ (w_input_good env), Wasm1.step, Wasm1.pop]
+
+theorem w_all_runs (e : Core.Term Γ t) (env : Core.Env Γ) (r : Wasm1.State Γ.length (wArity t)) :
+    Wasm1.Runs (wProgram e) (wEnv env,.nil) r ↔ r = (wEnv env,wResult t (Core.eval e env)) := by
+  constructor
+  · intro h
+    exact (Wasm1.runs_sound h).symm.trans (w_correct e env)
+  · intro h
+    rw [h, ← w_correct e env]
+    exact Wasm1.runs_complete _ _
+
+theorem w_defined (e : Core.Term Γ t) (env : Core.Env Γ) :
+    Theory.HasBehavior (Wasm1.behavior (wProgram e) (wEnv env,.nil)) ∧
+    Theory.MustReturn (Wasm1.behavior (wProgram e) (wEnv env,.nil)) ∧
+    Theory.AllDefined (Wasm1.behavior (wProgram e) (wEnv env,.nil)) :=
+  Wasm1.behavior_defined _ _
+
 end ProofScript.Certified
