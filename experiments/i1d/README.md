@@ -1,5 +1,7 @@
 # I1d held-out evaluation packets
 
+**Active owner-authorized protocol: 9 held-out tasks × 2 repetitions × 3 arms = 54 actual runs.** The 30-task bank is unchanged. See the amendment in docs/I1D-SCALAR-PILOT.md. Older instructions below referring to 270 runs or no reduced approval are historical and superseded by this active protocol. The current scripts default only to the frozen 54-run plan.
+
 Frozen 30 tasks (P01–P10, I01–I10, E01–E10) and independently expressed Nat/Prop specifications and Python natural-number oracle. These are distinct from the three pilot rules. Use `python3 scripts/i1d_agent_eval.py prepare /tmp/i1d-study` to generate 270 matched packets and judge-only vectors. The public packet has only the task/contract and exact theorem statement, not its proof, judge vectors, implementation or answer. Isolate fresh model sessions from judge-only files and the repository task oracle. Public task names are not secret. This is a held-out-from-pilot task split, not a guarantee of secrecy from future models or proof of contamination absence.
 
 ## Execution contract
@@ -56,3 +58,7 @@ Inside an operator-provisioned, reviewed no-network/no-secret resource-bounded e
 An external launcher must place each submission in that isolated environment and provide the review receipt. The coordinator's judge_command should invoke that launcher, NOT the bare judge on an ordinary host. This implementation does not create a sandbox. The adapter validates the exact JSON envelope and submission hash before writing fixed file names, refuses dirty/mismatched revision, credentials, missing baseline and incorrect Lean version, records tool versions, independent raw judge logs, proof/runtime outcome, exact emitted bundle file hashes and manifest where applicable, and returns the coordinator's expected JSON. Full generated bundles are still ephemeral in the judge; the source/proof and manifest/hash evidence are retained by the coordinator. Retain actual bundle archives separately if needed. Judge evidence and review references are not cryptographic attestations. Invalid source/proof lexical prechecks are negative judgments rather than transport failures. The actual isolation and review of each submitted program remain operator responsibilities.
 
 CI executes only `--adapter-self-test` (two trusted non-held-out C fixtures and malformed envelope refusals) and the separate trusted three-arm smoke; neither is actual agent measurement. No model key or new dependency is required for these tests.
+
+## Active reduced plan verification
+
+`python3 scripts/i1d_agent_eval.py self-test` checks the exact nine tasks, 54 unique runs, 18 per arm, family/arm-position balance, unchanged budgets, and nonvacuous oracles. `prepare` creates the 54 packets and nine judge-only files, with study ID and selected tasks in the manifest. `report` refuses incomplete ledgers and reports arm totals, per-task summaries and matched differences by family, with explicit missingness and task means. Do not reuse an earlier full-plan ledger or switch subset after measurement. Actual model and external isolation remain required. No model calls have been made.

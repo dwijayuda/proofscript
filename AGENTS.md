@@ -73,3 +73,6 @@ Owner explicitly approved I1b at 67b6a706db89c943f5dc05c614df29a0b55fe84c and au
 
 
 Owner explicitly approved I1c at c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb; I1d only authorized on feature/i1d-scalar-pilot. Read docs/I1D-SCALAR-PILOT.md and STAGE-HANDOFF.md. Preserve all previous executable code/tests. Do not merge, adopt dependencies, widen PS-Scalar-0.1 or start I2. Full matched agent evaluation required; no fabricated or reduced results without owner approval.
+
+
+Active owner-approved I1d reduced exploratory protocol (2026-12-08): 9 named held-out tasks x 2 repetitions x 3 original arms = 54 actual trials. Supersedes prior full-run count, not any proof/runtime/telemetry/isolation gate. Read active amendment and handoff. No actual trials yet; no I2, merge, dependency adoption, live API spending or fabricated results.

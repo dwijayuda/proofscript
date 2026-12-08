@@ -344,7 +344,7 @@ def main():
     p.add_argument("--out",type=Path)
     p.add_argument("--execute",action="store_true",help="explicitly authorize actual calls using reviewed config")
     p.add_argument("--audit-only",action="store_true")
-    p.add_argument("--limit",type=int,help="pause after this many additional records; full gate still 270")
+    p.add_argument("--limit",type=int,help="pause after this many additional records; reduced gate still 54")
     a=p.parse_args()
     if a.self_test:
         self_test()

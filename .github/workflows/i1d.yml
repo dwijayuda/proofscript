@@ -176,7 +176,9 @@ jobs:
           python3 scripts/i1d_openai_adapter.py --self-test | tee i1d-provider-schema.log
           python3 scripts/i1d_run_study.py --self-test | tee i1d-coordinator.log
           python3 scripts/i1d_judge.py --adapter-self-test | tee i1d-judge-adapter.log
+          python3 scripts/i1d_agent_eval.py self-test | tee i1d-reduced-plan-test.log
           python3 scripts/i1d_agent_eval.py prepare "$RUNNER_TEMP/i1d-study" | tee i1d-study-plan.log
+          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["study_id"]=="i1d-reduced-exploratory-v1" and len(p["runs"])==54 and len(p["judge_sha256"])==9' "$RUNNER_TEMP/i1d-study/plan.json"
           mkdir "$RUNNER_TEMP/i1d-empty-records"
           if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
           python3 scripts/check_i1d.py | tee i1d-pilot.log
@@ -191,6 +193,7 @@ jobs:
           path: |
             i1d-pilot.log
             i1d-study-plan.log
+            i1d-reduced-plan-test.log
             i1d-coordinator.log
             i1d-judge-adapter.log
             i1d-provider-schema.log

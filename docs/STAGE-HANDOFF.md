@@ -88,3 +88,8 @@ Both overall pilot jobs failed in the separate trusted judge smoke, after the co
 
 
 I1d continuation: direct judge adapter in scripts/i1d_judge.py and offline trusted C adapter fixtures, docs updated. No new deps. External isolated launcher and reviewed model/budget/key remain blocked. Recover latest exact head and inspect preceding 48054242752/48054456291 and PR counterpart jobs for root-path repair and adapter tests; continue resolving actual CI failures. Full 270 actual measurements still required; no synthetic records. I1d IN_PROGRESS, no I2 or merge.
+
+
+## I1d reduced-study authorization (active handoff)
+
+Owner explicitly selected reduced evaluation before any measurement. Active protocol i1d-reduced-exploratory-v1: P03/P06/P10, I02/I04/I10, E02/E06/E09; 2 repetitions x 3 matched arms = 54 actual trials, 18 per arm. Prior technically verified e644ee58c29ab755ff059b5b9478abab5b4328bc push 48056129039 and PR 48056137682 passed all six jobs including repaired judge. Read active amendment in docs/I1D-SCALAR-PILOT.md. Original task bank/oracle, actual execution, budgets, proof/portability gates and technical CI unchanged. Study remains exploratory, report paired/task-cluster descriptive results and failures; no significance/superiority claim. Actual model access and reviewed external isolation still needed, 0/54; no charges or further approval inferred. Recover exact-head CI, complete actual trial evidence/report, stop for owner go/no-go. No merge, I2 or dependency adoption.

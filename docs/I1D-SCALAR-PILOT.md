@@ -1,5 +1,7 @@
 # I1d — Practical scalar pilot and agent evaluation (pre-registration)
 
+**Active protocol:** owner-authorized reduced exploratory study (54 actual trials); see the final amendment below. Earlier experiment requirements and gate ledgers are retained as historical records.
+
 Owner approved I1c at `c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb` and authorized I1d only. Exact push 48046837635 and PR 48046845915 succeeded; final I1c evidence archives 16162856459 and 16161682449. Stacked branch feature/i1d-scalar-pilot, against feature/i1c-artifact-replay. State IN_PROGRESS; no merge, dependencies, profile widening, I2 or earlier executable edits.
 
 ## Independently specified pilot
@@ -65,3 +67,35 @@ At candidate b067e69a24dc28e8a36f27cf2a116b26ce65c96d, a separate host-side Java
 Review found wording ambiguity in P01/P07/P08: blocked-user exclusion explicit in formal proposition/oracle but missing or ambiguous in conventional-arm prose. Clarified those descriptions, I01 invalid fallback, and shared definitions of valid stock/default return behavior before any measurement. No mathematical specification, oracle, task ID, repetition count, or budget changed. All 270 real trials remain required. Re-generate packets from this new frozen revision; no records exist to invalidate. All 30 tasks still held out from pilot. Latest judge repair and adapter tests not yet complete; no other implementation change.
 
 Both prior I1c artifact regression jobs at 0ff1b5f0a1db1bb9f1d701bba861b27805784bdd now passed (push 48052312701 / PR 48052320445): 16 admissions, 48 artifacts, 62,739 runtime observations, 30 refusals, public check/emit/verify. PR archive https://github.com/dwijayuda/proofscript/actions/runs/48052320445/artifacts/16165616243. No model access or actual agent runs.
+
+## Active owner-authorized reduced evaluation — 2026-12-08
+
+The owner explicitly selected “Reduced evaluation: explicitly authorize a smaller, scientifically defensible study before measurement.” This authorizes a reduced pre-registered experimental workload under the existing I1d acceptance clause, **not** a waiver of actual agent measurement, approval of I1d, API spending, scope expansion, or I2. The detailed design below is the implementation decision under that authorization. No agent measurements exist before this amendment (exact-head CI at e644ee58c29ab755ff059b5b9478abab5b4328bc confirmed 0/270 actual records). Earlier references to 270 required runs/no reduced authorization in this document and the historical handoff describe the superseded protocol.
+
+### Reduced exploratory protocol (i1d-reduced-exploratory-v1)
+
+Nine purposively selected held-out tasks, three per family, two independent repetitions, all three original arms = 54 actual trials (18 per arm, 6 per family per arm). Selection based on policy/arithmetical coverage, not outcomes, since no actual trials were run. Not a random sample of the whole bank. The 30-task bank, independent propositions, expected results, oracle vectors, admissible profile, all technical acceptance gates and matched per-trial budgets remain unchanged.
+
+| Task | Coverage rationale |
+|---|---|
+| P03 | Public resource exception and authenticated owner |
+| P06 | Owner authentication, nonzero ID and blocking |
+| P10 | Compound administrator/owner and ordered IDs |
+| I02 | Saturating withdrawal; underflow/invalid stock |
+| I04 | Saturating replenishment; overflow/capacity |
+| I10 | Half-stock constraint with exact Nat arithmetic |
+| E02 | Exact positive quota and category range |
+| E06 | Inactive applicant exception, disjunctive policy |
+| E09 | Half-quota bound without overflow |
+
+Each task/repetition contains all three arms in a predetermined rotated order. Within every family each arm occupies each of the three positions exactly twice across six matched blocks. Fresh isolated sessions, same actual pinned model/settings, same three-attempt, 12,000 cumulative output-token and 900-second wall-clock limits per trial; same source/proof and portability requirements, separate independently judged correctness gates, no hidden evaluator material in agent context. Maximum planned output tokens 648,000 excluding input, an 80% reduction. No model selected and no billable API calls authorized by this amendment.
+
+Report all 54 trial outcomes (failures retained), per-arm and per-family/task denominators, matched functional pass/fail cross-tabulations, proof validity for both formal arms, portability only for ProofScript, actual input/output tokens, elapsed time, repairs, source/proof/artifact sizes and negative cases. Paired descriptive differences use matching task and repetition; report per-task means and aggregate them with equal task weights, explicit missingness and paired denominators. Two repetitions within a task are not independent tasks. Do not use trial counts as 54 independent population samples or claim statistical significance/general superiority; this exploratory small purposive study supports feasibility and follow-up priorities only, for the selected model and tasks. Cost comparisons reflect different deliverables, not equal assurance. No post-hoc exclusions, replacing failures, adaptive subset changes or early stopping for favorable outcomes. A partial run or offline fixture is not acceptance. Preserve actual provider telemetry and independent judge logs; external containment review remains required.
+
+### Technical evidence at pre-amendment head
+
+e644ee58c29ab755ff059b5b9478abab5b4328bc: both exact push 48056129039 and PR 48056137682 SUCCESS, all six jobs. Actual logs: 3 rules, 11 domain theorems freshly replayed twice per run, 9 independent artifacts, 312,939 matching pilot observations, 3 domain mutants and six invalid host inputs per mode refused; I1c 48 artifacts/62,739 observations/30 refusals; T7 18 artifacts/19 mutants; I1b 32 certs; T8 4151 results. All three trusted judge arms passed 1,874 cases each, ProofScript actual three-target export/replay, two negative controls; provider 9, coordinator 12, judge-adapter 5 envelope refusals. Evidence: https://github.com/dwijayuda/proofscript/actions/runs/48056129039/artifacts/16166948251 and https://github.com/dwijayuda/proofscript/actions/runs/48056137682/artifacts/16168224974. This does not establish actual agent performance.
+
+### Acceptance after amendment
+
+Technical pilot and inherited proof/artifact/runtime gates remain unchanged and passed on the prior head. Revised plan/ledger and final exact-head CI must be verified. All 54 actual trials and comparative report still required, currently 0/54; actual independent model access and reviewed isolation still blocked. No fabricated or proxy results, no I1d approval request until all acceptance gates satisfied. No merge, new dependencies, scope widening or I2.

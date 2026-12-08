@@ -18,7 +18,11 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 TASKS=ROOT/"experiments/i1d/tasks.json"
 ARMS=("proofscript","lean","conventional")
-REPS=3
+# Owner-authorized reduced exploratory protocol, frozen before measurement.
+# Full original 30-task bank remains unchanged; only the planned subset changes.
+STUDY_ID="i1d-reduced-exploratory-v1"
+SELECTED_TASK_IDS=["P03","P06","P10","I02","I04","I10","E02","E06","E09"]
+REPS=2
 MAX_ATTEMPTS=3
 MAX_OUTPUT_TOKENS=12000
 MAX_SECONDS=900
@@ -100,7 +104,10 @@ def prompt(t,arm):
     return common+f"Return two files: Trial.lean defining Trial.solution {bind} : {ret}; TrialProof.lean importing Trial and proving theorem Trial.correct {bind} : {goal}. No sorry/admit or new axioms. {extra}"
 
 def plan():
-    tasks=load()
+    bank={t["id"]:t for t in load()}
+    assert len(SELECTED_TASK_IDS)==9 and len(set(SELECTED_TASK_IDS))==9
+    assert all(sum(i.startswith(f) for i in SELECTED_TASK_IDS)==3 for f in "PIE")
+    tasks=[bank[i] for i in SELECTED_TASK_IDS]
     items=[]
     # Rotate arms across task/repetition; each independent invocation starts fresh.
     for i,t in enumerate(tasks):
@@ -126,7 +133,8 @@ def prepare(out):
         (public/(item["id"]+".json")).write_bytes(canonical(item))
     # Judge material must not enter agent contexts. Git revision and hashes
     # identify the frozen inputs; they do not prove isolation.
-    ledger={"task_sha256":digest(TASKS.read_bytes()),"script_sha256":digest(Path(__file__).read_bytes()),
+    ledger={"study_id":STUDY_ID,"selected_task_ids":SELECTED_TASK_IDS,
+            "task_sha256":digest(TASKS.read_bytes()),"script_sha256":digest(Path(__file__).read_bytes()),
             "arms":ARMS,"repetitions":REPS,"runs":[{k:v for k,v in x.items() if k!="prompt"} for x in items],
             "judge_sha256":{p.name:digest(p.read_bytes()) for p in private.iterdir()}}
     (out/"plan.json").write_bytes(canonical(ledger))
@@ -167,7 +175,7 @@ def report(records):
         assert len({r["session_id"] for r in seen.values()})==len(seen),"session reuse"
     for arm in ARMS:
         rows=[r for id,r in seen.items() if required[id]["arm"]==arm]
-        summary={"arm":arm,"expected":90,"recorded":len(rows),"functional_pass":sum(r["functional_pass"] is True for r in rows),
+        summary={"arm":arm,"expected":sum(x["arm"]==arm for x in items),"recorded":len(rows),"functional_pass":sum(r["functional_pass"] is True for r in rows),
                  "proof_pass":None if arm=="conventional" else sum(r["proof_pass"] is True for r in rows),
                  "portability_pass":None if arm!="proofscript" else sum(r["portability_pass"] is True for r in rows),
                  "outcomes":{s:sum(r["status"]==s for r in rows) for s in ("completed","invalid","refused","timeout","error","blocked")}}
@@ -177,18 +185,83 @@ def report(records):
         repairs=[max(r["attempts"]-1,0) for r in rows]
         summary["repairs"]={"n":len(repairs),"median":statistics.median(repairs) if repairs else None,"total":sum(repairs)}
         print(json.dumps(summary,sort_keys=True))
+    # Matched descriptive analysis. Repetitions are nested within task, not
+    # independent task samples. Retain missing pairs and all negative outcomes.
+    # Compare common functional gate across arms; proofs only across formal arms.
+    groups={(x["task"],x["repetition"]):{} for x in items}
+    for rid,row in seen.items():
+        x=required[rid]
+        groups[(x["task"],x["repetition"])][x["arm"]]=row
+    for task in SELECTED_TASK_IDS:
+        for arm in ARMS:
+            rows=[g[arm] for (t,_),g in groups.items() if t==task and arm in g]
+            print("I1D_TASK_SUMMARY",json.dumps({"task":task,"arm":arm,"expected":REPS,
+                  "recorded":len(rows),"functional_pass":sum(r["functional_pass"] is True for r in rows),
+                  "proof_pass":None if arm=="conventional" else sum(r["proof_pass"] is True for r in rows),
+                  "portability_pass":None if arm!="proofscript" else sum(r["portability_pass"] is True for r in rows)},sort_keys=True))
+    for a,b in itertools.combinations(ARMS,2):
+        for family in ("all","P","I","E"):
+            planned=[(k,g) for k,g in groups.items() if family=="all" or k[0].startswith(family)]
+            pairs=[(k,g[a],g[b]) for k,g in planned if a in g and b in g]
+            summary={"arms":[a,b],"family":family,"expected_pairs":len(planned),"recorded_pairs":len(pairs)}
+            for gate in ("functional_pass","proof_pass"):
+                if gate=="proof_pass" and "conventional" in (a,b):
+                    continue
+                scored=[(x[gate] is True,y[gate] is True) for _,x,y in pairs]
+                summary[gate]={"both_pass":sum(x and y for x,y in scored),
+                               "a_only":sum(x and not y for x,y in scored),
+                               "b_only":sum(y and not x for x,y in scored),
+                               "neither":sum(not x and not y for x,y in scored)}
+            for metric in ("input_tokens","output_tokens","seconds","attempts","source_bytes","proof_bytes"):
+                vals=[(k,x[metric]-y[metric]) for k,x,y in pairs if x[metric] is not None and y[metric] is not None]
+                by_task={t:[v for (tid,_),v in vals if tid==t] for t in SELECTED_TASK_IDS}
+                task_means=[statistics.mean(v) for v in by_task.values() if v]
+                summary[metric+"_a_minus_b"]={"pairs":len(vals),"tasks":len(task_means),
+                    "median_pair_difference":statistics.median(v for _,v in vals) if vals else None,
+                    "mean_task_difference":statistics.mean(task_means) if task_means else None,
+                    "task_means":{t:statistics.mean(v) for t,v in by_task.items() if v}}
+            print("I1D_PAIRED_SUMMARY",json.dumps(summary,sort_keys=True))
     missing=sorted(set(required)-set(seen))
     print("I1D_AGENT_LEDGER",len(seen),"/",len(required),"records;",len(missing),"missing")
     # A ledger format check alone cannot establish real independent execution,
     # token telemetry authenticity, or isolation. Inspect underlying evidence.
     return 1 if missing else 0
 
+def self_test():
+    tasks,items=plan()
+    assert [t["id"] for t in tasks]==SELECTED_TASK_IDS
+    assert len(load())==30 and len(tasks)==9 and len(items)==54
+    assert len({x["id"] for x in items})==54
+    assert all(sum(x["arm"]==a for x in items)==18 for a in ARMS)
+    for f in "PIE":
+        local=[x for x in items if x["task"].startswith(f)]
+        assert len(local)==18
+        for a in ARMS:
+            assert sum(x["arm"]==a for x in local)==6
+            assert all(sum(local[j]["arm"]==a for j in range(pos,len(local),3))==2 for pos in range(3))
+    for t in tasks:
+        for rep in range(1,REPS+1):
+            block=[x for x in items if x["task"]==t["id"] and x["repetition"]==rep]
+            assert set(x["arm"] for x in block)==set(ARMS)
+            assert all(x["budget"]=={"attempts":3,"output_tokens":12000,"seconds":900} for x in block)
+        rows=vectors(t)
+        outputs=[w for _,w in rows]
+        if t["ret"]=="b":
+            assert set(outputs)=={True,False}
+        else:
+            assert any(a[0]!=w for a,w in rows) and any(a[0]==w for a,w in rows)
+    print("I1D_REDUCED_PLAN_PASS 9 tasks 54 trials 18 per arm; balanced family/position; nonvacuous oracles; no agent records")
+    return 0
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     s=p.add_subparsers(dest="mode",required=True)
+    s.add_parser("self-test")
     a=s.add_parser("prepare");a.add_argument("out",type=Path)
     a=s.add_parser("report");a.add_argument("records",type=Path)
     args=p.parse_args()
+    if args.mode=="self-test":
+        return self_test()
     if args.mode=="prepare":
         prepare(args.out)
         return 0
