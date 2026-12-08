@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 from proofscript_i1c import (ROOT, ARTIFACTS, git, validate, workspace, execute,
-    metadata, read_files, write_bundle, operation, run, verify_in_workspace, verify_snapshot)
+    metadata, read_files, write_bundle, operation, run, verify_in_workspace, verify_snapshot, execute_many)
 
 SOURCE = "tests/i1b/Sources.lean"
 SCOPE = "I1bSources"
@@ -102,23 +102,32 @@ def main():
         # Producer and verifier have different clean archive workspaces and
         # each declaration has a fresh source/proof module directory.
         with workspace(revision) as producer:
+            selections = [(SCOPE+"."+name,None) for name in CASES]
+            results = execute_many(producer,SOURCE,SCOPE,selections,"emit")
             for name in CASES:
                 decl = SCOPE+"."+name
                 src = validate(revision,SOURCE,SCOPE,decl)
-                files = execute(producer,SOURCE,SCOPE,decl,"emit")
+                files = results[decl]
                 files["manifest.json"] = metadata(revision,SOURCE,SCOPE,decl,src,files)
                 write_bundle(bundles/name,files)
                 print("I1C_EMIT",decl,flush=True)
             growth = "tests/i1c/GrowthSource.lean"
             reject("pre-expansion let tower",lambda:execute(producer,growth,"GrowthSource","GrowthSource.tower","emit"),"PS_ARTIFACT_BUDGET")
         with workspace(revision) as verifier:
+            selections = []
             for name in CASES:
                 decl = SCOPE+"."+name
                 src = validate(revision,SOURCE,SCOPE,decl)
                 files = read_files(bundles/name)
                 assert files["manifest.json"] == metadata(revision,SOURCE,SCOPE,decl,src,files)
-                verify_in_workspace(verifier,revision,SOURCE,SCOPE,decl,src,files)
+                selections.append((decl,files))
+            # Independent process, clean tracked snapshot, separately compiled
+            # proof module and fresh kernel replay over every source certificate.
+            replayed = execute_many(verifier,SOURCE,SCOPE,selections,"verify")
+            for decl,files in selections:
+                assert replayed[decl]["receipt.txt"] == files["receipt.txt"], decl
                 print("I1C_REPLAY",decl,flush=True)
+            print("I1C_BATCH_REPLAY_PASS",len(replayed), "named declarations", flush=True)
             files = read_files(bundles/"add")
             # Rehashed artifact mutations cannot pass the independent kernel
             # byte check. Call verifier directly to bypass the envelope check.
