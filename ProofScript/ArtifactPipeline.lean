@@ -11,32 +11,52 @@ def cap (n : Nat) : Nat := min (limit + 1) n
 def times (a b : Nat) : Nat := cap (a * b)
 def plus (a b : Nat) : Nat := cap (a + b)
 
--- All leaves are positive. Bound work without constructing a target AST.
--- Products conservatively account for continuation duplication in C/JS and
--- the environment records the cost of duplicated substituted let RHSs.
-def varCost : Core.Var Γ t → List Nat → Nat
+-- Positive path counts and aggregate per-path work bound. Counting both
+-- syntactic branches, even mutually exclusive ones, is intentional. A bind
+-- stores its RHS summary rather than materializing the substituted tree.
+-- Sequential composition multiplies path counts (C/JS CPS duplication);
+-- aggregate work is additive on a straight-line, branch-free chain.
+structure Work where
+  paths : Nat
+  weight : Nat
+  deriving Repr
+
+def leaf : Work := ⟨1, 2⟩
+def overflow : Work := ⟨limit+1, limit+1⟩
+
+def sequence (a b : Work) (overhead : Nat) : Work :=
+  let p := times a.paths b.paths
+  ⟨p, plus (plus (times a.weight b.paths) (times b.weight a.paths)) (times overhead p)⟩
+
+def alternatives (a b : Work) : Work :=
+  ⟨plus a.paths b.paths, plus a.weight b.weight⟩
+
+def varCost : Core.Var Γ t → List Work → Work
   | .here, x :: _ => x
   | .there v, _ :: xs => varCost v xs
-  | _, [] => limit + 1
+  | _, [] => overflow
 
-def cost : Core.Term Γ t → List Nat → Nat
+def cost : Core.Term Γ t → List Work → Work
   | .var v, env => varCost v env
-  | .boolean _, _ => 1
-  | .word _, _ => 1
-  | .unit, _ => 1
+  | .boolean _, _ => leaf
+  | .word _, _ => leaf
+  | .unit, _ => leaf
   | .bind a b, env =>
     let x := cost a env
-    times (times 3 x) (cost b (x :: env))
+    sequence x (cost b (x :: env)) 1
   | .branch c a b, env =>
-    times (times 3 (cost c env)) (plus (cost a env) (cost b env))
-  | .bnot a, env => times 3 (cost a env)
-  | .add a b, env => times (times 3 (cost a env)) (cost b env)
-  | .sub a b, env => times (times 3 (cost a env)) (cost b env)
-  | .eqWord a b, env => times (times 3 (cost a env)) (cost b env)
-  | .ult a b, env => times (times 3 (cost a env)) (cost b env)
+    sequence (cost c env) (alternatives (cost a env) (cost b env)) 3
+  | .bnot a, env =>
+    let x := cost a env
+    ⟨x.paths, plus x.weight (times 3 x.paths)⟩
+  | .add a b, env => sequence (cost a env) (cost b env) 3
+  | .sub a b, env => sequence (cost a env) (cost b env) 3
+  | .eqWord a b, env => sequence (cost a env) (cost b env) 3
+  | .ult a b, env => sequence (cost a env) (cost b env) 3
 
 def preflight (e : Core.Term Γ t) : Bool :=
-  Γ.length <= 16 && cost e (List.replicate Γ.length 1) <= limit
+  let work := cost e (List.replicate Γ.length leaf)
+  Γ.length <= 16 && work.paths <= limit && work.weight <= limit
 
 -- No claim that external parser or native toolchain implements the model.
 theorem checked_source (target : Target) (e : Core.Term Γ t) (bs : Bytes)
@@ -87,13 +107,19 @@ def prepare (scope source : Name) : MetaM Admission.Admission := do
   proveTrue `I1cCertificate.budget (← mkAppM ``preflight #[a.code]) "PS_ARTIFACT_BUDGET"
   return a
 
-def receipt (a : Admission.Admission) (source : Name) : String :=
-  String.intercalate "\n" [
+def receipt (a : Admission.Admission) (source : Name) : MetaM String := do
+  let sourceAxioms ← collectAxioms source
+  let sourceProofAxioms ← collectAxioms `I1cCertificate.source
+  let packedProofAxioms ← collectAxioms `I1cCertificate.source.packed
+  return String.intercalate "\n" [
     "PS-Scalar-0.1 / I1c candidate v1",
     "source=" ++ toString source,
     "signature=" ++ reprStr a.signature,
     "result=" ++ reprStr a.result,
     "helpers=" ++ reprStr a.helpers,
+    "sourceAxioms=" ++ reprStr sourceAxioms,
+    "sourceProofAxioms=" ++ reprStr sourceProofAxioms,
+    "packedProofAxioms=" ++ reprStr packedProofAxioms,
     "deps=" ++ reprStr a.deps,
     "statement=" ++ reprStr a.statement,
     "proof=" ++ reprStr a.proof,
@@ -102,7 +128,7 @@ def receipt (a : Admission.Admission) (source : Name) : String :=
 
 def check (scope source : Name) (out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
-  IO.FS.writeFile out (receipt a source)
+  IO.FS.writeFile out (← receipt a source)
 
 def targets : List (Target × String) := [(.c,"artifact.c"),(.js,"artifact.mjs"),(.wasm,"artifact.wasm")]
 
@@ -110,7 +136,7 @@ def targets : List (Target × String) := [(.c,"artifact.c"),(.js,"artifact.mjs")
 -- subsequently checked by the separate kernel replay path below.
 unsafe def emit (scope source : Name) (out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
-  IO.FS.writeFile (out / "receipt.txt") (receipt a source)
+  IO.FS.writeFile (out / "receipt.txt") (← receipt a source)
   for (target, file) in targets do
     let expr ← mkAppM ``artifact #[targetExpr target, a.code]
     let bytes ← evalExpr (List Nat) (mkApp (mkConst ``List [Level.zero]) (mkConst ``Nat)) expr
@@ -122,7 +148,7 @@ unsafe def emit (scope source : Name) (out : System.FilePath) : MetaM Unit := do
 -- packed source certificate and the existing grammar theorem.
 def verify (scope source : Name) (input out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
-  IO.FS.writeFile out (receipt a source)
+  IO.FS.writeFile out (← receipt a source)
   for (target, file) in targets do
     let bytes ← IO.FS.readBinFile (input / file)
     unless bytes.size <= 65536 do throwError "PS_ARTIFACT_SIZE"
