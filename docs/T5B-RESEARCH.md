@@ -1,6 +1,6 @@
 # T5b research — restricted ECMAScript 2025 scalar semantics
 
-T5a explicitly approved at 63e3883c24335e038bc3adb2e660e01b75ba7be0, run 47949086066 success. T5b only authorized. No Wasm, Core-to-target compiler, source artifact or production implementation. New proof candidates require CI.
+T5a explicitly approved at 63e3883c24335e038bc3adb2e660e01b75ba7be0, run 47949086066 success. T5b only authorized. No Wasm, Core-to-target compiler, source artifact or production implementation. Implementation exact-head CI passed in run 47954006835; see T5B-VERIFICATION.md for actual theorem and runtime evidence.
 
 ## Version and normative derivation
 Pin ECMA-262 16th edition, June 2025, https://tc39.es/ecma262/2025/ (stable archived edition, not a claim latest; 2026 exists). Relevant sections:

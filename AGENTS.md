@@ -31,3 +31,6 @@ Owner approved T3 at a7a9f79eaf71a34f422db79cadd0f6ad638d0096 and authorized T4 
 
 
 Owner approved T4 at 2d8fe224c023a64b4a324e99bcbc8201527583c3 and authorized T5a only. T5a implementation CI passed at c281a1c13ef9dab9a6759b96328a25f34accb935. Read docs/T5A-RESEARCH.md, T5A-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T4 notes. Check final exact-head CI, request T5a approval. No T5b, T5c, T6, production work or merge.
+
+
+Owner approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0 and authorized T5b only. T5b implementation CI passed at baec2ed69e12314b8a874511bba2d451a9b5599f. Read docs/T5B-RESEARCH.md, T5B-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T5a instructions. Check final exact-head CI and stop for T5b approval. No T5c, T6, production work or merge.

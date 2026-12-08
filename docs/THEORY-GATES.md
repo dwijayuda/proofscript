@@ -29,3 +29,6 @@ Latest T4 update: T0–T3 approved; T4 implementation verified at fe8252a4411edf
 
 
 Latest T5a update: T0–T4 approved; T5a implementation verified at c281a1c13ef9dab9a6759b96328a25f34accb935 (run 47948653423). See T5A-VERIFICATION.md for 49 checked C11 theorems, actual finite C probes, normative mapping, limitations and gates. Final exact-head CI and owner approval required; T5b not authorized.
+
+
+Latest T5b update: T0–T5a approved; T5b implementation verified at baec2ed69e12314b8a874511bba2d451a9b5599f (run 47954006835). See T5B-VERIFICATION.md for 48 new checked theorems, binary64 exactness and runtime conformance evidence, normative assumptions and limitations. Final exact-head CI and approval required; T5c not authorized.

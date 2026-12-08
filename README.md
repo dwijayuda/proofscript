@@ -78,3 +78,6 @@ Latest T4: T0–T3 approved. [T4 research](docs/T4-RESEARCH.md), [T4 verificatio
 
 
 Latest T5a: T0–T4 approved. [C11 scalar semantics](ProofScript/Theory/C11.lean), [T5a research](docs/T5A-RESEARCH.md), [T5a verification](docs/T5A-VERIFICATION.md). Implementation CI passed at c281a1c. Independent restricted C11 model, primitive proofs and real C finite conformance; no actual Core-to-C translation or emitted files. Final exact-head CI and owner approval required before T5b.
+
+
+Latest T5b: T0–T5a approved. [Restricted ES2025 semantics](ProofScript/Theory/ES2025.lean), [T5b research](docs/T5B-RESEARCH.md), [T5b verification](docs/T5B-VERIFICATION.md). Implementation CI passed at baec2ed. Constructive binary64 exactness, unsigned normalization, primitive bridges and actual Node probes. No JS emitter or actual source artifact proof. Final exact-head CI and owner approval required before T5c.
