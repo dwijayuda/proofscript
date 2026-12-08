@@ -348,12 +348,11 @@ theorem host_word_accept_sound (v : HostValue) (x : U32) (h : admitWord v = some
     v = .integer (x.val : Int) := by
   cases v <;> simp [admitWord] at h
   rename_i z
-  split at h
-  · rename_i hz
-    have he := congrArg Fin.val h
-    congr 1
-    omega
-  · contradiction
+  obtain ⟨hz, he⟩ := h
+  have hv := congrArg Fin.val he
+  change z.toNat = x.val at hv
+  congr 1
+  omega
 
 theorem host_word_reject_coercion :
     admitWord .negativeZero = none ∧ admitWord .fractional = none ∧
