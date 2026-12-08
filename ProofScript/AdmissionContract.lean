@@ -19,14 +19,18 @@ def decode : {ts : List Ty} → Env ts → Args ts
 theorem encode_decode (env : Env ts) : encode ts (decode env) = env := by
   induction env with
   | nil => rfl
-  | cons v rest ih => simp [encode,decode,ih]
+  | cons v rest ih =>
+    change Env.cons v (encode _ (decode rest)) = Env.cons v rest
+    rw [ih]
 
 theorem decode_encode (ts : List Ty) (p : Args ts) : decode (encode ts p) = p := by
   induction ts with
   | nil => cases p; rfl
   | cons t rest ih =>
     cases p with
-    | mk a b => simp [encode,decode,ih]
+    | mk a b =>
+      change (a, decode (encode rest b)) = (a,b)
+      rw [ih]
 
 def defaultArgs : (ts : List Ty) → Args ts
   | [] => ()
