@@ -2,7 +2,7 @@
 
 Repository: dwijayuda/proofscript
 Branch: research/i1a-feasibility
-PR: separate draft planning PR against research/formal-theory; original theory PR #3 unchanged (do not merge)
+PR: https://github.com/dwijayuda/proofscript/pull/4 (draft against research/formal-theory); original theory PR #3 unchanged (do not merge)
 Legacy expected tree: 50298d9793c67156fca6b1521d069d8e2a0097d3
 Main baseline: c4a4004f7057905230c239290c43593326825363
 
@@ -32,5 +32,7 @@ T8 initial full implementation fb92316a09311cdeb90b4549fec2c9db3c056d50 passed e
 
 Owner explicitly approved T8 at 4f4be783f06db4c74daa8e1506743088fd716e50; push 47988079068 and PR 47988087344 passed. Owner subsequently superseded original I1 authorization with revised roadmap and I1a ONLY. Planning branch starts at exact approved T8; theory PR #3, main and legacy unchanged.
 
+I1a comparative report: docs/I1A-COMPARATIVE-FEASIBILITY.md. Actual strengthened experiment head dad492e50caec0b40d593e01e60094f9bb517a24; Lean/ref, Peregrine frontend, Trust model and VeIR completed, prior middle deps failed (clang), latest retry pending at report creation. Exact push 47995484542, PR 47995493531. 1,715 matched outputs across seven paths including 735 actual emitted runtime outputs, four domain proofs, five manual correspondence proofs, modeled debit transfer and actual vcgen stateful theorem. Trust agreement proof module blocked; separate evaluator and parser passed; no full Peregrine backend run. Conservative decision retain ordinary Lean and approved Core for I1b, defer external integration, no external dependencies. Main, legacy and approved theory preserved.
+
 ## Next action
-I1a isolated comparative experiments, licensing and reuse decision only. No production admission, new active dependencies, I1b or merge. Report blocked experiments and evidence, then request next stage only if gates met.
+Inspect final workflow outcome/logs, record final middle-end status and exact-head review evidence. No I1b until explicit approval. No production admission, new active dependencies, I1b or merge.

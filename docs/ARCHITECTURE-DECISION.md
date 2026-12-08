@@ -53,3 +53,7 @@ Retain Lean-native proof-producing admission + typed portable Core + composition
 
 ## Owner-approved application-driven revision (I1a only)
 ProofScript is a Lean-native proof-producing software development framework. Domain specification satisfaction is distinct from compiler correspondence; require both for practical components. Retain T0–T8 as reference and evaluate reuse before expanding infrastructure. I1a comparative feasibility only; I1b admission, I1c resource-bounded artifact/replay, I1d practical pilot and agent evaluation; I2 capabilities, I3 demand-driven interoperability, I4 effects and systems, I5 optional bootstrap. Direct source and Wasm remain complementary. No new parser/kernel, no default dependency addition, no automatic target expansion. Read revised STAGED-DEVELOPMENT.md and ROADMAP.md.
+
+
+## I1a feasibility decision (review candidate)
+See [I1A-COMPARATIVE-FEASIBILITY.md](I1A-COMPARATIVE-FEASIBILITY.md) for actual matched experiments, exact pins, licenses, failed attempts, costs and proof scope. Retain ordinary Lean 4.36 and the T0–T8 Core as the reference for I1b; reuse existing Lean proof infrastructure subject to axiom policy. No adoption of Peregrine, Trust-Lean or VeIR code yet. VeIR is an actual built/interpreted candidate for future verified sharing; no checked bridge. The default is the smallest defensible path, not universal superiority. Resource bounds or verified sharing required in I1c. No I1b until approval.

@@ -4,7 +4,7 @@ Lean-native research prototype for portable software with explicit mathematical 
 
 ## Current status
 
-T0–T8 approved; I1a comparative feasibility only. Revised application-driven [roadmap](docs/ROADMAP.md) approved. No I1b or production work authorized. No production CLI, general automatic extraction, merge or I1 authorization. The previous implementation is preserved in [legacy/](legacy/). The supported profile and exact assurance labels are frozen for review in [SUPPORTED-PROFILE.md](docs/SUPPORTED-PROFILE.md), with the independent [T8 closeout review](docs/T8-CLOSEOUT.md), [verification](docs/T8-VERIFICATION.md) and [stage handoff](docs/STAGE-HANDOFF.md).
+T0–T8 approved; I1a comparative feasibility only. Revised application-driven [roadmap](docs/ROADMAP.md) approved. No I1b or production work authorized. No production CLI, general automatic extraction or merge authorization. See [I1a comparative report](docs/I1A-COMPARATIVE-FEASIBILITY.md). The previous implementation is preserved in [legacy/](legacy/). The supported profile and exact assurance labels are frozen for review in [SUPPORTED-PROFILE.md](docs/SUPPORTED-PROFILE.md), with the independent [T8 closeout review](docs/T8-CLOSEOUT.md), [verification](docs/T8-VERIFICATION.md) and [stage handoff](docs/STAGE-HANDOFF.md).
 
 - Pure typed Bool/U32/Unit Core, eleven constructors, finite deterministic mathematical behavior.
 - Machine-checked translations to restricted C11, ECMAScript 2025 and Wasm Core 1.0 ASTs, with normalized observation agreement.
@@ -20,4 +20,4 @@ Use a trusted exact reviewed Git checkout with full history. See [supported-prof
 
 ## Architecture and future stages
 
-[Architecture decision](docs/ARCHITECTURE-DECISION.md), [formal design v0.2](docs/FORMAL-THEORY-V0.2.md), [literature](docs/FORMAL-THEORY-LITERATURE.md), [theory gates](docs/THEORY-GATES.md), [staged protocol](docs/STAGED-DEVELOPMENT.md). The earlier design's broad language targets, agent friendliness, self-hosting and general extraction are research goals only. Reuse study (especially Peregrine, Trust-Lean, VeIR) required before broader implementation. T8 approval and separate I1 authorization required, then separate implementation branch/PR. No automatic merge.
+[Architecture decision](docs/ARCHITECTURE-DECISION.md), [formal design v0.2](docs/FORMAL-THEORY-V0.2.md), [literature](docs/FORMAL-THEORY-LITERATURE.md), [theory gates](docs/THEORY-GATES.md), [staged protocol](docs/STAGED-DEVELOPMENT.md). The earlier design's broad language targets, agent friendliness, self-hosting and general extraction are research goals only. Reuse study (especially Peregrine, Trust-Lean, VeIR) required before broader implementation. T8 approved; I1a only, later stages each separately authorized. No automatic merge.
