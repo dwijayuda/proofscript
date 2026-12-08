@@ -70,3 +70,6 @@ I1b hardened executable head 7a4e603be333f933a059ab989f29c678733cc841 passed exa
 
 
 Owner explicitly approved I1b at 67b6a706db89c943f5dc05c614df29a0b55fe84c and authorized I1c only. Separate feature/i1c-artifact-replay, draft PR #6 against exact approved I1b. Read docs/I1C-ARTIFACT-REPLAY.md and STAGE-HANDOFF.md. Additive guarded canonical artifact generation and independent replay candidate; I1c IN_PROGRESS, exact final push/PR CI and all runtime/mutation gates required. No merge, profile widening, external dependencies, I1d or later stages.
+
+
+Owner explicitly approved I1c at c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb; I1d only authorized on feature/i1d-scalar-pilot. Read docs/I1D-SCALAR-PILOT.md and STAGE-HANDOFF.md. Preserve all previous executable code/tests. Do not merge, adopt dependencies, widen PS-Scalar-0.1 or start I2. Full matched agent evaluation required; no fabricated or reduced results without owner approval.
