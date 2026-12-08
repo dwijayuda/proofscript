@@ -37,9 +37,8 @@ theorem extend_below (σ : Slots Γ n) (i : Fin n) (h : Below σ i.val) :
   cases v with
   | here => simp [extend]
   | there v =>
-    have hv := h v
     change (σ v).val < i.val + 1
-    omega
+    exact Nat.lt_trans (h v) (Nat.lt_succ_self i.val)
 
 def write (l : Locals n) (i : Fin n) (v : I32) : Locals n :=
   fun j => if j = i then v else l j
@@ -133,11 +132,11 @@ theorem lower_correct (b : Block Γ t) (σ : Slots Γ n) (base : Nat)
   | ret a =>
     intro σ base room env l hb hg
     simp only [lower, atom_correct a σ env l .nil hg, Shared.run]
-    exact ⟨fun _ _ => rfl, rfl⟩
+    exact ⟨fun _ _ => rfl, True.intro⟩
   | op p =>
     intro σ base room env l hb hg
     simp only [lower, prim_correct p σ env l .nil hg, Shared.run]
-    exact ⟨fun _ _ => rfl, rfl⟩
+    exact ⟨fun _ _ => rfl, True.intro⟩
   | bind a b ihA ihB =>
     intro σ base room env l hb hg
     have ha : base + binds a ≤ n := by simp only [binds] at room; omega
@@ -181,8 +180,86 @@ theorem lower_correct (b : Block Γ t) (σ : Slots Γ n) (base : Nat)
       wEncode, condition_bridge, Shared.run]
     cases hc : atomEval c env with
     | false =>
-      simp [attach1, hR.1, hR.2, top]
+      simp [attach1, hR.1, hR.2, top] <;> rfl
     | true =>
-      simp [attach1, hL.1, hL.2, top]
+      simp [attach1, hL.1, hL.2, top] <;> rfl
+
+
+-- The public function retains the original ordered input ABI. Locals
+-- appended after parameters are i32, initially zero under Wasm 1.0.
+def scratch (e : Term Γ t) : Nat := binds (Shared.compile e)
+def frameSize (e : Term Γ t) : Nat := Γ.length + scratch e
+
+def inputSlots (e : Term Γ t) : Slots Γ (frameSize e) :=
+  fun v => ⟨(wIndex v).val, by
+    have h := (wIndex v).isLt
+    unfold frameSize
+    omega⟩
+
+theorem input_below (e : Term Γ t) : Below (inputSlots e) Γ.length := by
+  intro s v
+  exact (wIndex v).isLt
+
+def initial (e : Term Γ t) (env : Env Γ) : Locals (frameSize e) :=
+  fun i => if h : i.val < Γ.length then wEnv env ⟨i.val,h⟩ else bits 0
+
+theorem input_good (e : Term Γ t) (env : Env Γ) :
+    Good (inputSlots e) env (initial e env) := by
+  intro s v
+  change (if h : (wIndex v).val < Γ.length then wEnv env ⟨(wIndex v).val,h⟩
+    else bits 0) = wEncode s (lookup v env)
+  rw [dif_pos (wIndex v).isLt]
+  exact w_lookup v env
+
+def internal (e : Term Γ t) : Code (frameSize e) 0 1 :=
+  lower (Shared.compile e) (inputSlots e) Γ.length (by rfl)
+
+def program : (e : Term Γ t) → Code (frameSize e) 0 (wArity t) :=
+  match t with
+  | .unit => fun e => .seq (internal e) (.single .drop)
+  | .bool => fun e => internal e
+  | .word => fun e => internal e
+
+theorem internal_correct (e : Term Γ t) (env : Env Γ) :
+    let out := exec (internal e) (initial e env,.nil)
+    Prefix Γ.length (initial e env) out.1 ∧
+      out.2 = .push (wEncode t (Core.eval e env)) .nil := by
+  have h := lower_correct (Shared.compile e) (inputSlots e) Γ.length
+    (by rfl) env (initial e env) (input_below e) (input_good e env)
+  simpa only [internal, Shared.compile_correct] using h
+
+theorem program_correct (e : Term Γ t) (env : Env Γ) :
+    let out := exec (program e) (initial e env,.nil)
+    Prefix Γ.length (initial e env) out.1 ∧ out.2 = wResult t (Core.eval e env) := by
+  have h := internal_correct e env
+  cases t with
+  | bool => exact h
+  | word => exact h
+  | unit =>
+    simp only [program, exec]
+    have he : exec (internal e) (initial e env,.nil) =
+        ((exec (internal e) (initial e env,.nil)).1,
+          .push (wEncode .unit (Core.eval e env)) .nil) :=
+      Prod.ext rfl h.2
+    rw [he]
+    exact ⟨h.1,rfl⟩
+
+theorem program_all_runs (e : Term Γ t) (env : Env Γ)
+    (r : State (frameSize e) (wArity t))
+    (h : Wasm1.Runs (program e) (initial e env,.nil) r) :
+    Prefix Γ.length (initial e env) r.1 ∧ r.2 = wResult t (Core.eval e env) := by
+  rw [← Wasm1.runs_sound h]
+  exact program_correct e env
+
+theorem program_defined (e : Term Γ t) (env : Env Γ) :
+    ∃ r, Wasm1.Runs (program e) (initial e env,.nil) r :=
+  Wasm1.runs_total _ _
+
+theorem program_decoded (e : Term Γ t) (env : Env Γ)
+    (r : State (frameSize e) (wArity t))
+    (h : Wasm1.Runs (program e) (initial e env,.nil) r) :
+    wDecode t r.2 = some (Core.eval e env) := by
+  rw [(program_all_runs e env r h).2]
+  exact w_decode_roundtrip t _
 
 end ProofScript.Shared.WLocal
