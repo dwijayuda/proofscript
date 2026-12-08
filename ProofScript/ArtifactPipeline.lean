@@ -101,16 +101,20 @@ def proveTrue (name : Name) (p : Expr) (diagnostic : String) : MetaM Unit := do
   addDecl (.thmDecl {name, levelParams := [], type := statement, value := ← mkEqRefl yes})
   Admission.audit name
 
+def certificateRoot (source : Name) : Name := `I1cCertificate ++ source
+
 def prepare (scope source : Name) : MetaM Admission.Admission := do
-  let a ← Admission.publish scope source `I1cCertificate.source
+  let cert := certificateRoot source
+  let a ← Admission.publish scope source (cert ++ `source)
   -- This check is performed before any call to artifact, fits or checkBytes.
-  proveTrue `I1cCertificate.budget (← mkAppM ``preflight #[a.code]) "PS_ARTIFACT_BUDGET"
+  proveTrue (cert ++ `budget) (← mkAppM ``preflight #[a.code]) "PS_ARTIFACT_BUDGET"
   return a
 
 def receipt (a : Admission.Admission) (source : Name) : MetaM String := do
   let sourceAxioms ← collectAxioms source
-  let sourceProofAxioms ← collectAxioms `I1cCertificate.source
-  let packedProofAxioms ← collectAxioms `I1cCertificate.source.packed
+  let cert := certificateRoot source
+  let sourceProofAxioms ← collectAxioms (cert ++ `source)
+  let packedProofAxioms ← collectAxioms (cert ++ `source.packed)
   return String.intercalate "\n" [
     "PS-Scalar-0.1 / I1c candidate v1",
     "source=" ++ toString source,
@@ -124,7 +128,9 @@ def receipt (a : Admission.Admission) (source : Name) : MetaM String := do
     "statement=" ++ reprStr a.statement,
     "proof=" ++ reprStr a.proof,
     "packedStatement=" ++ reprStr a.packedStatement,
-    "packedProof=" ++ reprStr a.packedProof] ++ "\n"
+    "packedProof=" ++ reprStr a.packedProof,
+    "certificate=" ++ toString (cert ++ `source),
+    "packedCertificate=" ++ toString (cert ++ `source.packed)] ++ "\n"
 
 def check (scope source : Name) (out : System.FilePath) : MetaM Unit := do
   let a ← prepare scope source
@@ -134,14 +140,15 @@ def targets : List (Target × String) := [(.c,"artifact.c"),(.js,"artifact.mjs")
 
 -- The same mathematical check is applied to actual byte lists in both
 -- producer and independently rebuilt verifier. Only the producer calls evalExpr.
-def certifyBytes (a : Admission.Admission) (target : Target) (bytes : List Nat) : MetaM Unit := do
+def certifyBytes (source : Name) (a : Admission.Admission) (target : Target) (bytes : List Nat) : MetaM Unit := do
   unless bytes.length <= 65536 && bytes.all (· < 256) do throwError "PS_ARTIFACT_SIZE"
   let lit ← mkListLit (mkConst ``Nat) (bytes.map mkNatLit)
   let tag := targetExpr target
-  let name := `I1cCertificate ++ Name.mkSimple (targetName target)
+  let cert := certificateRoot source
+  let name := cert ++ Name.mkSimple (targetName target)
   let checked := name ++ `checked
   proveTrue checked (← mkAppM ``checkBytes #[tag,a.code,lit]) "PS_ARTIFACT_BYTES"
-  prove (name ++ `semantic) (← mkAppM ``checked_source #[tag,a.code,lit,mkConst checked,mkConst `I1cCertificate.source.packed])
+  prove (name ++ `semantic) (← mkAppM ``checked_source #[tag,a.code,lit,mkConst checked,mkConst (cert ++ `source.packed)])
   let grammar := match target with
     | .c => ``checked_c_grammar
     | .js => ``checked_js_grammar
@@ -156,7 +163,7 @@ unsafe def emit (scope source : Name) (out : System.FilePath) : MetaM Unit := do
   for (target, file) in targets do
     let expr ← mkAppM ``artifact #[targetExpr target, a.code]
     let bytes ← evalExpr (List Nat) (mkApp (mkConst ``List [Level.zero]) (mkConst ``Nat)) expr
-    certifyBytes a target bytes
+    certifyBytes source a target bytes
     IO.FS.writeBinFile (out / file) ⟨(bytes.map UInt8.ofNat).toArray⟩
 
 -- No producer code or proof module is imported. Re-admit the trusted source,
@@ -166,6 +173,6 @@ def verify (scope source : Name) (input out : System.FilePath) : MetaM Unit := d
   IO.FS.writeFile out (← receipt a source)
   for (target, file) in targets do
     let bytes ← IO.FS.readBinFile (input / file)
-    certifyBytes a target (bytes.data.toList.map UInt8.toNat)
+    certifyBytes source a target (bytes.data.toList.map UInt8.toNat)
 
 end ProofScript.ArtifactPipeline
