@@ -5,7 +5,7 @@ theorem debit_safe (x y : BitVec 32) : (debitWord x y).toNat ≤ x.toNat := by
   unfold debitWord belowWord subWord
   split <;> rename_i h
   · exact Nat.le_refl _
-  · simp only [decide_eq_true_eq, not_lt] at h
+  · simp only [decide_eq_true_eq] at h
     rw [BitVec.toNat_sub]
     have hx := x.isLt
     have hy := y.isLt

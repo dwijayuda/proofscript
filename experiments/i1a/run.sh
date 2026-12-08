@@ -36,7 +36,7 @@ lean)
   step toolchain elan toolchain install leanprover/lean4:v4.36.0 || exit 1
   elan override set leanprover/lean4:v4.36.0
   step source lean -o Rules.olean Rules.lean || exit 1
-  step proof lean LeanProofs.lean || exit 1
+  step proof lean -o LeanProofs.olean LeanProofs.lean || exit 1
   step interpreted lean --run LeanProbe.lean || exit 1
   step oracle python3 "$probe/compare.py" compare "$out/interpreted.log" || exit 1
   # Stock Lean C generation uses Lean runtime and is not standalone portable C.
@@ -44,6 +44,11 @@ lean)
   step c_size wc -c Rules.c
   cp Rules.c "$out/Rules.c"
   step vcgen lean VCGen.lean || exit 1
+  cd "$root"
+  step reference_build lake build || exit 1
+  step reference_probe lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; lean --run "$2" "$3"' _ "$scratch" "$probe/PSProbe.lean" "$out/ps" || exit 1
+  step reference_oracle python3 "$probe/compare.py" compare "$out/reference_probe.log" || exit 1
+  step reference_runtime python3 "$probe/ps_runtime.py" "$out/ps" || exit 1
   ;;
 peregrine)
   step clone bash "$probe/clone.sh" https://github.com/peregrine-project/lean-to-lambdabox.git baa1fb64c6db3a39edb5c3b00a007727699640e2 "$scratch/src" || exit 0
