@@ -91,7 +91,7 @@ def prompt(t,arm):
         return common+f"Return one C11 source file with #include <stdint.h> and function {ret} solution({args}); test evidence only, no proof required."
     bind,goal=statement(t)
     ret="Bool" if t["ret"]=="b" else "BitVec 32"
-    extra=("The executable declaration must fit PS-Scalar-0.1: ordinary Lean definition, literal Bool/BitVec 32 types, immutable let, if Boolean then else, !, add/sub, decide word equality, decide (x.toNat < y.toNat), in-namespace acyclic scalar helpers. No unsupported operations, recursion, custom instances, unsafe/extern/implemented_by. Proof-only code may use full Lean. Export and independently replay C11/JS/Wasm using the supplied I1c CLI."
+    extra=("The executable declaration must fit PS-Scalar-0.1: ordinary Lean definition, literal Bool/BitVec 32 types, immutable let, if Boolean then else, !, add/sub, decide word equality, decide (x.toNat < y.toNat), in-namespace acyclic scalar helpers. No unsupported operations, recursion, custom instances, unsafe/extern/implemented_by. Proof-only code may use full Lean. The independent judge will export and replay C11/JS/Wasm using the pinned I1c CLI; do not claim to have executed tools you did not run."
            if arm=="proofscript" else "Use ordinary Lean 4.36.0 and its standard library. No ProofScript tools. Full Lean allowed for executable definition and proof.")
     return common+f"Return two files: Trial.lean defining Trial.solution {bind} : {ret}; TrialProof.lean importing Trial and proving theorem Trial.correct {bind} : {goal}. No sorry/admit or new axioms. {extra}"
 
@@ -147,7 +147,7 @@ def report(records):
             assert row[key] is None or (type(row[key]) is int and row[key]>=0),key
         assert row["output_tokens"] is None or row["output_tokens"]<=MAX_OUTPUT_TOKENS
         for key in ("functional_pass","proof_pass","portability_pass"):
-            assert row[key] in (True,False,None)
+            assert row[key] is None or type(row[key]) is bool
         for key in ("source_bytes","proof_bytes","artifact_bytes"):
             assert row[key] is None or (type(row[key]) is int and row[key]>=0),key
         arm=required[rid]["arm"]

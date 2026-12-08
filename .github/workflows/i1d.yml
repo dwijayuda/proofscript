@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: i1d-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   artifacts:
     runs-on: ubuntu-latest
@@ -24,7 +24,7 @@ jobs:
           python3 - <<'PY'
           import subprocess
           paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
-          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py"}
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py"}
           assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
           print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
           PY
@@ -79,7 +79,7 @@ jobs:
           python3 - <<'PY'
           import subprocess
           paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
-          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py"}
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py"}
           assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
           print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
           PY
@@ -145,7 +145,7 @@ jobs:
           python3 - <<'PY'
           import subprocess
           paths=subprocess.check_output(["git","diff","--name-only","c15736dd9104c73c9a6f7e1e05a1e0177fd1edfb","HEAD"],text=True).splitlines()
-          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py"}
+          allowed={"AGENTS.md","docs/STAGED-DEVELOPMENT.md","docs/STAGE-HANDOFF.md","docs/I1D-SCALAR-PILOT.md",".github/workflows/i1d.yml","scripts/check_i1d.py","scripts/i1d_agent_eval.py","scripts/i1d_judge.py","scripts/i1d_run_study.py"}
           assert all(p in allowed or p.startswith(("tests/i1d/","experiments/i1d/")) for p in paths), paths
           print("I1D_PRESERVATION_PASS",len(paths),"additive or documentation paths")
           PY
@@ -172,7 +172,8 @@ jobs:
       - name: Independent domain proofs and actual pilot integration
         run: |
           set -euxo pipefail
-          python3 -m py_compile scripts/check_i1d.py scripts/i1d_agent_eval.py scripts/i1d_judge.py
+          python3 -m py_compile scripts/check_i1d.py scripts/i1d_agent_eval.py scripts/i1d_judge.py scripts/i1d_run_study.py
+          python3 scripts/i1d_run_study.py --self-test | tee i1d-coordinator.log
           python3 scripts/i1d_agent_eval.py prepare "$RUNNER_TEMP/i1d-study" | tee i1d-study-plan.log
           mkdir "$RUNNER_TEMP/i1d-empty-records"
           if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
@@ -188,5 +189,6 @@ jobs:
           path: |
             i1d-pilot.log
             i1d-study-plan.log
+            i1d-coordinator.log
             i1d-judge-smoke.log
             i1d-evidence/
