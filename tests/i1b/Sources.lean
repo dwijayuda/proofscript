@@ -30,7 +30,7 @@ def badPair (x : BitVec 32 × BitVec 32) := x.1
 def badLoop (x : BitVec 32) : BitVec 32 := List.foldl (· + ·) x [1,2]
 def badProp (x : BitVec 32) (_h : x = 0) := x
 axiom untrustedWord : BitVec 32
-def badAxiom : BitVec 32 := untrustedWord
+noncomputable def badAxiom : BitVec 32 := untrustedWord
 opaque hidden : BitVec 32 := 7
 def badOpaque : BitVec 32 := hidden
 unsafe def badUnsafe (x : BitVec 32) := x
@@ -41,3 +41,9 @@ def badDead (x y : BitVec 32) : BitVec 32 := let _z := x*y; x
 def badRec (n : Nat) (x : BitVec 32) : BitVec 32 :=
   match n with | 0 => x | k+1 => badRec k (x+1)
 end I1bSources
+
+open Lean Elab Command in
+run_cmd do
+  for (n,info) in (← getEnv).constants.toList do
+    if (`I1bSources).isPrefixOf n then
+      logInfo m!"I1B_DIRECT {n}: {info.type.getUsedConstants ++ (info.value?.map (·.getUsedConstants)).getD #[]}"
