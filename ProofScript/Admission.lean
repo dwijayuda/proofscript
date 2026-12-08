@@ -1,5 +1,5 @@
 import Lean
-import ProofScript.Theory.Core
+import ProofScript.AdmissionContract
 
 /-! I1b experimental admission. This metaprogram is a proof producer, not
 a new proof authority. The kernel checks a theorem against the original
@@ -121,7 +121,7 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
     let a ← typeOf type
     let q ← quoteExpr scope stack fuel bs val
     checkType q a
-    -- Introduce a fresh free varIndex, not a reducible local let declaration.
+    -- Introduce a fresh free variable, not a reducible local let declaration.
     return ← withLocalDeclD name type fun v => do
       let r ← quoteExpr scope stack fuel (⟨v,a⟩::bs) (body.instantiate1 v)
       make ``Term.bind bs r.ty [q,r] [] a
@@ -184,10 +184,10 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
     forallTelescope d.type fun ps _ => do
       unless ps.size == xs.size do throwError "PS_ARITY {n}"
       for x in ps do discard <| typeOf (← inferType x)
-    for x in xs do discard <| child x
+    let actuals ← xs.toList.mapM child
     let expanded := d.value.beta xs
     let q ← quoteExpr scope (n::stack) fuel bs expanded
-    return {q with helpers := n::q.helpers}
+    return {q with helpers := n::(q.helpers ++ actuals.flatMap (·.helpers))}
   throwError "PS_UNSUPPORTED {n}: {e}"
 
 -- Record transitive constants in types and values, including proof-only
@@ -213,10 +213,54 @@ def mkEnv (bs : List Binding) : MetaM Expr := do
     indexed ``Env.cons [(`Γ,← ctxExpr (rest.map (·.ty))),(`t,tyExpr b.ty)]
       [b.fvar, ← mkEnv rest]
 
+
+-- Exact pinned *direct* primitive names observed in the admitted elaborated
+-- fragment. No prefix-based whitelist of the standard library. Instances
+-- and type-level constants are checked too, not merely executable heads.
+def primitiveRefs : List Name := [`BitVec, `Bool, `Unit, `Nat,
+  `OfNat.ofNat, `instOfNatNat, `BitVec.instOfNat, `Unit.unit, `Bool.true, `Bool.false,
+  `HAdd.hAdd, `HSub.hSub, `instHAdd, `instHSub, `BitVec.instAdd, `BitVec.instSub,
+  `Bool.not, `ite, `Eq, `instDecidableEqBool, `Decidable.decide,
+  `instDecidableEqBitVec, `LT.lt, `instLTNat, `BitVec.toNat, `Nat.decLt]
+
+def checkDirect (roots : List Name) : MetaM Unit := do
+  for n in roots do
+    let d ← ordinary n
+    for dep in d.type.getUsedConstants ++ d.value.getUsedConstants do
+      unless primitiveRefs.contains dep || roots.contains dep do
+        throwError "PS_DEPENDENCY {n}: {dep}"
+
+def unpack (ts : List Ty) (p : Expr) : MetaM (Array Expr) := do
+  match ts with
+  | [] => return #[]
+  | _::rest =>
+    let a ← mkAppM ``Prod.fst #[p]
+    let b ← mkAppM ``Prod.snd #[p]
+    return #[a] ++ (← unpack rest b)
+
+-- A second certificate uses the approved Core.Corresponds predicate itself.
+-- Its domain has a generic kernel-proved inhabitation and encoder bijection.
+def correspondence (n : Name) (q : Quoted) (ts : List Ty) : MetaM (Expr × Expr) := do
+  let ctx ← ctxExpr ts
+  let dom := mkApp (mkConst ``Args) ctx
+  withLocalDeclD `inputs dom fun p => do
+    let args ← unpack ts p
+    let rhs := mkAppN (mkConst n) args
+    let enc := mkApp (mkConst ``encode) ctx
+    let lhs ← mkAppM ``Core.eval #[q.code,mkApp enc p]
+    unless ← withTransparency .all (isDefEq lhs rhs) do
+      throwError "PS_CORRESPONDENCE_PACKED {n}"
+    let source ← mkLambdaFVars #[p] rhs
+    let statement ← mkAppM ``Core.Corresponds #[source,enc,q.code]
+    let proof ← mkLambdaFVars #[p] (← mkEqRefl lhs)
+    return (← instantiateMVars statement, ← instantiateMVars proof)
+
 structure Admission where
   code : Expr
   statement : Expr
   proof : Expr
+  packedStatement : Expr
+  packedProof : Expr
   constructors : List Name
   helpers : List Name
   deps : List Name
@@ -234,6 +278,7 @@ def admit (scope n : Name) : MetaM Admission := do
       let t ← typeOf (← inferType x)
       return {fvar := x, ty := t : Binding}
     let q ← quoteExpr scope [n] 128 bs body
+    checkDirect (n::q.helpers)
     let enc ← mkEnv bs
     let lhs ← mkAppM ``Core.eval #[q.code,enc]
     let rhs := mkAppN (mkConst n) xs
@@ -248,15 +293,21 @@ def admit (scope n : Name) : MetaM Admission := do
     let statement ← instantiateMVars statement
     unless !proof.hasMVar && !proof.hasFVar && !statement.hasMVar && !statement.hasFVar &&
         !q.code.hasMVar && !q.code.hasFVar do throwError "PS_OPEN_CERTIFICATE"
-    return ⟨q.code,statement,proof,q.constructors,q.helpers,deps,bs.map (·.ty),q.ty⟩
+    let (packedStatement,packedProof) ← correspondence n q (bs.map (·.ty))
+    unless !packedStatement.hasMVar && !packedStatement.hasFVar &&
+        !packedProof.hasMVar && !packedProof.hasFVar do throwError "PS_OPEN_CERTIFICATE"
+    return ⟨q.code,statement,proof,packedStatement,packedProof,q.constructors,q.helpers,deps,bs.map (·.ty),q.ty⟩
 
 -- The theorem is added by the kernel, not evalExpr/native_decide.
 -- The declared type is explicitly the generated source correspondence.
 def publish (scope n cert : Name) : MetaM Admission := do
   let a ← admit scope n
-  if (← getEnv).contains cert then throwError "PS_CERT_EXISTS {cert}"
+  let packed := cert ++ `packed
+  if (← getEnv).contains cert || (← getEnv).contains packed then throwError "PS_CERT_EXISTS {cert}"
   addDecl (.thmDecl {name := cert, levelParams := [], type := a.statement, value := a.proof})
   audit cert
+  addDecl (.thmDecl {name := packed, levelParams := [], type := a.packedStatement, value := a.packedProof})
+  audit packed
   return a
 
 end ProofScript.Admission

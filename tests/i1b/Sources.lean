@@ -40,6 +40,17 @@ def badLarge : BitVec 32 := 4294967296
 def badDead (x y : BitVec 32) : BitVec 32 := let _z := x*y; x
 def badRec (n : Nat) (x : BitVec 32) : BitVec 32 :=
   match n with | 0 => x | k+1 => badRec k (x+1)
+-- A definitionally equal custom instance must still be refused.
+def customAdd : HAdd (BitVec 32) (BitVec 32) (BitVec 32) := ⟨fun a b => a+b⟩
+def badInstance (a b : BitVec 32) : BitVec 32 :=
+  @HAdd.hAdd _ _ _ customAdd a b
+def badExternHelper (x : BitVec 32) : BitVec 32 := badExtern x
+noncomputable def badProof : BitVec 32 := by
+  exact untrustedWord
+def badTypeAlias := BitVec 32
+def badAlias (x : badTypeAlias) : BitVec 32 := x
+def ignore (x _y : BitVec 32) := x
+def badIgnored (x y : BitVec 32) := ignore x (x*y)
 end I1bSources
 
 open Lean Elab Command in

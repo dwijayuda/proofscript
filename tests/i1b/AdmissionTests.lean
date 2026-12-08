@@ -15,6 +15,7 @@ run_cmd liftTermElabM do
     covered := a.constructors ++ covered
     logInfo m!"I1B_ACCEPT {full} certificate={cert} signature={repr a.signature} result={repr a.result} constructors={a.constructors} helpers={a.helpers} closure={a.deps.length}"
     logInfo m!"I1B_STMT {cert}: {a.statement}"
+    logInfo m!"I1B_PACKED {cert}: {a.packedStatement}"
     logInfo m!"I1B_DEPS {full}: {a.deps}"
   let expected := [``ProofScript.Core.Term.var,``ProofScript.Core.Term.boolean,
     ``ProofScript.Core.Term.word,``ProofScript.Core.Term.unit,``ProofScript.Core.Term.bind,
@@ -26,8 +27,10 @@ run_cmd liftTermElabM do
       (`badDiv,"PS_UNSUPPORTED"),(`badHigher,"PS_TYPE"),(`badPair,"PS_TYPE"),
       (`badLoop,"PS_UNSUPPORTED"),(`badProp,"PS_TYPE"),(`badAxiom,"PS_AXIOM"),
       (`badOpaque,"PS_NOT_DEFINITION"),(`badUnsafe,"PS_UNSAFE"),
-      (`badExtern,"PS_EXTERNAL"),(`badPoly,"PS_UNSAFE"),(`badLarge,"PS_LITERAL_RANGE"),
-      (`badDead,"PS_UNSUPPORTED"),(`badRec,"PS_TYPE")] do
+      (`badExtern,"PS_EXTERNAL"),(`badPoly,"PS_TYPE"),(`badLarge,"PS_LITERAL_RANGE"),
+      (`badDead,"PS_UNSUPPORTED"),(`badRec,"PS_TYPE"),
+      (`badInstance,"PS_DEPENDENCY"),(`badExternHelper,"PS_EXTERNAL"),
+      (`badProof,"PS_AXIOM"),(`badAlias,"PS_DEPENDENCY"),(`badIgnored,"PS_UNSUPPORTED")] do
     let full := `I1bSources ++ n
     let cert := `I1bRejected ++ n
     let err ← try
@@ -40,4 +43,4 @@ run_cmd liftTermElabM do
       unless !(← getEnv).contains cert do throwError "Rejected certificate exists"
       logInfo m!"I1B_REJECT {full}: {msg}"
     | none => throwError "Unexpected acceptance {full}"
-  logInfo "I1B_POSITIVES 16 I1B_NEGATIVES 16"
+  logInfo "I1B_POSITIVES 16 I1B_NEGATIVES 21"

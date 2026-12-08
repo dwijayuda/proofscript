@@ -37,11 +37,12 @@ jobs:
           lake build ProofScript.Admission
           lake env lean -o i1b-evidence/Sources.olean tests/i1b/Sources.lean
           lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/AdmissionTests.olean tests/i1b/AdmissionTests.lean' | tee i1b-evidence/admission.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/Independent.olean tests/i1b/Independent.lean' | tee i1b-evidence/independent.log
       - name: Fresh kernel recheck of baseline and admission evidence
         run: |
           set -euxo pipefail
           lake env leanchecker --fresh ProofScript
-          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; leanchecker --fresh AdmissionTests'
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; leanchecker --fresh Independent'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
