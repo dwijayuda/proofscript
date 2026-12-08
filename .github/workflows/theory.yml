@@ -34,6 +34,11 @@ jobs:
           git diff --exit-code -- lean-toolchain lakefile.toml
           lake clean
           lake build
+      - name: Fresh exported kernel recheck
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh ProofScript
       - name: In-module axiom inventory and fail-closed audit
         shell: bash
         run: |

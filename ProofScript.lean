@@ -7,3 +7,4 @@ import ProofScript.Theory.ES2025
 import ProofScript.Theory.Wasm1
 import ProofScript.Theory.Certified
 import ProofScript.Theory.Artifact
+import ProofScript.Theory.Closeout
