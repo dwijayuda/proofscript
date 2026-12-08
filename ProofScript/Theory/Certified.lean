@@ -7,7 +7,7 @@ namespace ProofScript.Certified
 /-! C11 canonical AST translation via a syntax-only continuation.
 Pure let substitution may duplicate expressions but cannot duplicate effects.
 The target continuation is not executed by the compiler. -/
-def cTy : Core.Ty → C11.CType
+abbrev cTy : Core.Ty → C11.CType
   | .bool => .bool
   | .word => .u32
   | .unit => .u32
@@ -197,7 +197,7 @@ theorem c_defined (e : Core.Term Γ t) (env : Core.Env Γ) :
 /-! ES2025 canonical AST translation via a syntax-only continuation.
 Pure let substitution may duplicate expressions but cannot duplicate effects.
 The target continuation is not executed by the compiler. -/
-def jTy : Core.Ty → ES2025.JType
+abbrev jTy : Core.Ty → ES2025.JType
   | .bool => .bool
   | .word => .word
   | .unit => .unit
@@ -463,8 +463,8 @@ theorem w_stack_correct (e : Core.Term Γ t) (l : Wasm1.Locals n)
     rw [ihC env σ hs h s]
     simp only [Wasm1.top, Wasm1.pop, wEncode, Wasm1.condition_bridge]
     cases hc : Core.eval c env with
-    | false => simp [hc, ihB env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval]
-    | true => simp [hc, ihA env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval]
+    | false => simp [hc, ihB env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval] <;> rfl
+    | true => simp [hc, ihA env σ hs 0 .nil, Wasm1.attach1, Wasm1.top, Core.eval] <;> rfl
   | bnot a ih =>
     intro env σ hs h s
     simp only [wCompile, Wasm1.exec]
@@ -514,7 +514,14 @@ def wProgram : {t : Core.Ty} → Core.Term Γ t → Wasm1.Code Γ.length 0 (wAri
 
 theorem w_correct (e : Core.Term Γ t) (env : Core.Env Γ) :
     Wasm1.exec (wProgram e) (wEnv env,.nil) = (wEnv env,wResult t (Core.eval e env)) := by
-  cases t <;> simp [wProgram, wResult, Wasm1.exec, w_stack_correct _ _ env _ (w_input_good env), Wasm1.step, Wasm1.pop]
+  have hc := w_stack_correct e (wEnv env) env wInput (w_input_good env) 0 .nil
+  cases t with
+  | bool => exact hc
+  | word => exact hc
+  | unit =>
+    simp only [wProgram, Wasm1.exec]
+    rw [hc]
+    rfl
 
 theorem w_all_runs (e : Core.Term Γ t) (env : Core.Env Γ) (r : Wasm1.State Γ.length (wArity t)) :
     Wasm1.Runs (wProgram e) (wEnv env,.nil) r ↔ r = (wEnv env,wResult t (Core.eval e env)) := by
