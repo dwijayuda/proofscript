@@ -1,6 +1,6 @@
 # Backend strategy, compatibility and semantic hazards
 
-Status: candidate target order; T5a restricted [C11 semantic model](../ProofScript/Theory/C11.lean) and primitive/value proofs are implemented and verified (see [T5a report](T5A-VERIFICATION.md)). No actual target code generation or source artifact support. Other target models remain unimplemented.
+Status: restricted C11, ES2025 and Wasm Core 1.0 models implemented and verified at implementation heads; T5a/T5b approved, T5c final review-head CI and approval pending. No actual target translation or source artifact support.
 
 | Target | Intended output | Early value | Main hazards / gates |
 |---|---|---|---|
@@ -35,4 +35,7 @@ Native C exports have explicit layouts, ownership and error conventions; JS/PHP/
 Target runtime is optional for scalar pure profile, likely necessary for rich collections/strings/effects. No hidden runtime dependency; inventory and test any helpers and model them as part of translation. Avoid hand-editing generated code; use separate adapters. Check generated code using real compilers/interpreters and independent parsers or AST roundtrip; compile with strict warnings, sanitizers where relevant, debug/release and optimization variation. Tests do not certify semantics.
 
 
-T5b: [ES2025 restricted semantic model](../ProofScript/Theory/ES2025.lean) implemented and verified at implementation head baec2ed. See [report](T5B-VERIFICATION.md) for exact binary64 integer bounds, >>>0, primitive/value bridges and actual runtime probes. No actual target code generation or source artifact guarantee. T5c not authorized.
+T5b: [ES2025 restricted semantic model](../ProofScript/Theory/ES2025.lean) implemented and verified at implementation head baec2ed. See [report](T5B-VERIFICATION.md) for exact binary64 integer bounds, >>>0, primitive/value bridges and actual runtime probes. No actual target code generation or source artifact guarantee. T5b subsequently approved; see latest T5c update below.
+
+
+T5c: [Wasm1 scalar model](../ProofScript/Theory/Wasm1.lean) and [verification](T5C-VERIFICATION.md), implementation 9df99e7d. Word i32 bit pattern, Bool canonical i32 0/1, Unit zero results. Typed stack/local control, arithmetic and representation bridges, actual runtime probes; full binary/text/host fidelity remains unverified. T6 not authorized.

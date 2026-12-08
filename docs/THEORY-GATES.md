@@ -32,3 +32,6 @@ Latest T5a update: T0–T4 approved; T5a implementation verified at c281a1c13ef9
 
 
 Latest T5b update: T0–T5a approved; T5b implementation verified at baec2ed69e12314b8a874511bba2d451a9b5599f (run 47954006835). See T5B-VERIFICATION.md for 48 new checked theorems, binary64 exactness and runtime conformance evidence, normative assumptions and limitations. Final exact-head CI and approval required; T5c not authorized.
+
+
+Latest T5c update: T0–T5b approved; T5c implementation verified at 9df99e7d0207b8210e4b81c6107181bfa7943875 (push 47980116691, PR 47980122748). T5C-VERIFICATION.md records 45 named theorems, axiom inventory, runtime evidence and limitations. Final review-head CI and approval required; T6 not authorized. Earlier status notes are historical.

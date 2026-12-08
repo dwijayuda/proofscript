@@ -81,3 +81,6 @@ Latest T5a: T0–T4 approved. [C11 scalar semantics](ProofScript/Theory/C11.lean
 
 
 Latest T5b: T0–T5a approved. [Restricted ES2025 semantics](ProofScript/Theory/ES2025.lean), [T5b research](docs/T5B-RESEARCH.md), [T5b verification](docs/T5B-VERIFICATION.md). Implementation CI passed at baec2ed. Constructive binary64 exactness, unsigned normalization, primitive bridges and actual Node probes. No JS emitter or actual source artifact proof. Final exact-head CI and owner approval required before T5c.
+
+
+Latest T5c: T0–T5b approved. [Wasm1 scalar semantics](ProofScript/Theory/Wasm1.lean), [T5c research](docs/T5C-RESEARCH.md), [T5c verification](docs/T5C-VERIFICATION.md). Strengthened implementation verified at 9df99e7d, 45 named theorems, actual Wasm fixtures in three V8 modes. No actual translation, full Wasm fidelity or binary artifact guarantee. Final review-head CI and explicit T5c approval required before T6.
