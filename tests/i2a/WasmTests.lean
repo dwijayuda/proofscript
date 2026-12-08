@@ -21,7 +21,7 @@ def frame (x y : Word) : Locals 64 :=
 def code : Code 64 0 1 :=
   WLocal.lower (compile fixture) slots 2 (by decide)
 
-def main : IO Unit := do
+def runTests : IO Unit := do
   let edges : List Word := [0,1,2,2147483647,2147483648,4294967294,4294967295]
   let mut count : Nat := 0
   for x in edges do
@@ -45,3 +45,6 @@ run_cmd liftTermElabM do
   logInfo m!"I2A_WASM_NAMESPACE_AUDIT_PASS {count}"
 
 end I2aWasmTests
+
+-- lean --run expects a root-level main.
+def main : IO Unit := I2aWasmTests.runTests

@@ -147,14 +147,13 @@ theorem lower_correct (b : Block Γ t) (σ : Slots Γ n) (base : Nat)
     have hA : Prefix base l ra.1 ∧ ra.2 = .push (wEncode _ va) .nil :=
       ihA σ base ha env l hb hg
     have hgA : Good σ env ra.1 := good_prefix hb hg hA.1
-    have hbe : Below (extend (a := _) σ i) (base+1) := extend_below σ i hb
     have hge : Good (extend σ i) (.cons va env)
         (write ra.1 i (wEncode _ va)) := extend_good σ i env ra.1 va hb hgA
     let rb := exec (lower b (extend σ i) (base+1) hc)
       (write ra.1 i (wEncode _ va),.nil)
     have hB : Prefix (base+1) (write ra.1 i (wEncode _ va)) rb.1 ∧
         rb.2 = .push (wEncode _ (Shared.run b (.cons va env))) .nil :=
-      ihB (extend σ i) (base+1) hc (.cons va env) _ hbe hge
+      ihB (extend σ i) (base+1) hc (.cons va env) _ (extend_below σ i hb) hge
     have hstep : step (Instr.set (h := 0) i) ra =
         (write ra.1 i (wEncode _ va), .nil) := by
       have he : ra = (ra.1, .push (wEncode _ va) .nil) :=
@@ -212,7 +211,7 @@ theorem input_good (e : Term Γ t) (env : Env Γ) :
   exact w_lookup v env
 
 def internal (e : Term Γ t) : Code (frameSize e) 0 1 :=
-  lower (Shared.compile e) (inputSlots e) Γ.length (by rfl)
+  lower (Shared.compile e) (inputSlots e) Γ.length (Nat.le_refl _)
 
 def program : (e : Term Γ t) → Code (frameSize e) 0 (wArity t) :=
   match t with
@@ -225,7 +224,7 @@ theorem internal_correct (e : Term Γ t) (env : Env Γ) :
     Prefix Γ.length (initial e env) out.1 ∧
       out.2 = .push (wEncode t (Core.eval e env)) .nil := by
   have h := lower_correct (Shared.compile e) (inputSlots e) Γ.length
-    (by rfl) env (initial e env) (input_below e) (input_good e env)
+    (Nat.le_refl _) env (initial e env) (input_below e) (input_good e env)
   simpa only [internal, Shared.compile_correct] using h
 
 theorem program_correct (e : Term Γ t) (env : Env Γ) :

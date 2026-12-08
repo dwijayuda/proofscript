@@ -26,7 +26,7 @@ def write (name : String) (e : Term Γ t) : IO Unit := do
     (ByteArray.mk (bytes.toArray.map UInt8.ofNat))
   IO.println s!"I2A_WASM_ARTIFACT {name} bytes={bytes.length} locals={WLocal.scratch e}"
 
-def main : IO Unit := do
+def runTests : IO Unit := do
   IO.FS.createDirAll "i2a-evidence"
   write "calc" calc
   write "unit" unitCalc
@@ -46,3 +46,6 @@ run_cmd liftTermElabM do
   logInfo m!"I2A_WASM_ARTIFACT_AUDIT_PASS {count}"
 
 end I2aWArtifactTests
+
+-- lean --run expects a root-level main.
+def main : IO Unit := I2aWArtifactTests.runTests

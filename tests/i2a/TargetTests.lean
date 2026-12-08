@@ -59,7 +59,7 @@ run_cmd liftTermElabM do
     logInfo m!"I2A_TARGET_AUDIT {n}: {← collectAxioms n}"
   logInfo m!"I2A_TARGET_NAMESPACE_AUDIT_PASS {count}"
 
-def main : IO Unit := do
+def runTests : IO Unit := do
   let edges : List Word := [0,1,2,3,2147483647,2147483648,4294967294,4294967295]
   let mut count : Nat := 0
   for x in edges do
@@ -78,3 +78,6 @@ def main : IO Unit := do
   IO.println s!"I2A_TARGET_MODEL_PASS {count} observations per textual target; no native execution"
 
 end I2aTargets
+
+-- lean --run expects a root-level main.
+def main : IO Unit := I2aTargets.runTests

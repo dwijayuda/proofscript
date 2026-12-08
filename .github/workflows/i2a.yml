@@ -336,3 +336,38 @@ jobs:
         with:
           name: i2a-wasm-artifact-evidence
           path: i2a-evidence/
+  textual-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: C11/JS artifact candidates, fresh replay and native fixtures
+        run: |
+          set -euxo pipefail
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake build ProofScript.Shared.TextArtifact ProofScript.Admission
+          mkdir -p i2a-evidence
+          lake env leanchecker --fresh ProofScript.Shared.TextArtifact
+          lake env lean -o i2a-evidence/TextArtifactTests.olean tests/i2a/TextArtifactTests.lean | tee i2a-evidence/axioms.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i2a-evidence:$LEAN_PATH"; leanchecker --fresh TextArtifactTests'
+          lake env lean --run tests/i2a/TextArtifactTests.lean | tee i2a-evidence/text-artifacts.log
+          python3 tests/i2a/text_artifacts.py | tee i2a-evidence/c-native.log
+          node tests/i2a/text_artifacts.mjs | tee i2a-evidence/js-native.log
+          node --jitless tests/i2a/text_artifacts.mjs | tee i2a-evidence/js-jitless.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i2a-text-artifact-evidence
+          path: i2a-evidence/

@@ -50,7 +50,8 @@ def ModuleGrammar (p : Wasm1.Code (params+locals) 0 k) (bs : Bytes) : Prop :=
     bs = [0,97,115,109,1,0,0,0] ++ ts ++ fs ++ es ++ cs
 
 theorem module_grammar (p : Wasm1.Code (params+locals) 0 k)
-    (h : fits params locals k (wCode p) = true) : ModuleGrammar p (file p) := by
+    (h : fits params locals k (wCode p) = true) : ModuleGrammar (params := params) (locals := locals) p
+      (file (params := params) (locals := locals) p) := by
   have hf := of_decide_eq_true h
   rcases hf with ⟨hn,hk,ht,hb,hc⟩
   refine ⟨uleb params,uleb k,localPayload locals,wCode p,
@@ -87,7 +88,7 @@ theorem check_sound (e : Term Γ t) (observed : Bytes) (h : checkBytes e observe
     have he : observed = bytes e := h.2
     refine ⟨hp,?_,he⟩
     rw [he]
-    exact module_grammar _ h.1.1
+    exact module_grammar (params := Γ.length) (locals := scratch e) _ h.1.1
   · contradiction
 
 theorem checked_source (e : Term Γ t) (observed : Bytes) (h : checkBytes e observed = true)
