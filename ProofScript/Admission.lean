@@ -68,13 +68,13 @@ def indexed (n : Name) (indices : List (Name × Expr)) (args : List Expr) : Meta
 def term (n : Name) (Γ : List Ty) (t : Ty) (args : List Expr) (a : Ty := .unit) : MetaM Expr := do
   indexed n [(`Γ, ← ctxExpr Γ),(`t,tyExpr t),(`a,tyExpr a),(`b,tyExpr t)] args
 
-def variable : (ts : List Ty) → Nat → MetaM Expr
+def varIndex : (ts : List Ty) → Nat → MetaM Expr
   | [], _ => throwError "PS_SCOPE"
   | t::ts, 0 => do
     indexed ``Var.here [(`Γ,← ctxExpr ts),(`t,tyExpr t)] []
   | s::ts, i+1 => do
     let some t := ts[i]? | throwError "PS_SCOPE"
-    indexed ``Var.there [(`Γ,← ctxExpr ts),(`t,tyExpr t),(`s,tyExpr s)] [← variable ts i]
+    indexed ``Var.there [(`Γ,← ctxExpr ts),(`t,tyExpr t),(`s,tyExpr s)] [← varIndex ts i]
 
 structure Binding where
   fvar : Expr
@@ -115,13 +115,13 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
   let t ← typeOf (← inferType e)
   if e.isFVar then
     let some i := bs.findIdx? (fun b => b.fvar == e) | throwError "PS_SCOPE"
-    return ⟨← term ``Term.var (bs.map (·.ty)) t [← variable (bs.map (·.ty)) i],
+    return ⟨← term ``Term.var (bs.map (·.ty)) t [← varIndex (bs.map (·.ty)) i],
       t,[``Term.var],[]⟩
   if let .letE name type val body _ := e then
     let a ← typeOf type
     let q ← quoteExpr scope stack fuel bs val
     checkType q a
-    -- Introduce a fresh free variable, not a reducible local let declaration.
+    -- Introduce a fresh free varIndex, not a reducible local let declaration.
     return ← withLocalDeclD name type fun v => do
       let r ← quoteExpr scope stack fuel (⟨v,a⟩::bs) (body.instantiate1 v)
       make ``Term.bind bs r.ty [q,r] [] a
@@ -203,7 +203,7 @@ partial def closure (todo : List Name) (seen : List Name := []) (fuel : Nat := 2
     else
       let info ← getConstInfo n
       let deps := info.type.getUsedConstants ++
-        (info.value?.map (·.getUsedConstants)).getD #[]
+        ((info.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[]
       closure (deps.toList ++ ns) (n::seen) (fuel-1)
 
 def mkEnv (bs : List Binding) : MetaM Expr := do
