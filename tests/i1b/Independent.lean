@@ -46,7 +46,7 @@ run_cmd liftTermElabM do
     let cert := `I1bCertificates ++ n
     let orig ← getConstInfo original
     let ci ← getConstInfo cert
-    forallTelescope orig.type fun os _ => do
+    let code ← forallTelescope orig.type fun os _ => do
       forallTelescope ci.type fun xs body => do
         unless xs.size == os.size do throwError "INDEPENDENT_ARITY {cert}"
         let a := body.getAppArgs
@@ -65,12 +65,29 @@ run_cmd liftTermElabM do
             throwError "INDEPENDENT_ENCODER_ORDER {cert}"
           enc := ea[3]!
         unless enc == mkConst ``Env.nil do throwError "INDEPENDENT_ENCODER_TAIL {cert}"
+        return lhs.getAppArgs[lhs.getAppArgs.size-2]!
     let pi ← getConstInfo (cert ++ `packed)
     unless pi.type.getAppFn.constName? == some ``Corresponds do
       throwError "INDEPENDENT_PACKED {cert}"
+    let pa := pi.type.getAppArgs
+    let fn := pa[pa.size-3]!
+    let encoder := pa[pa.size-2]!
+    unless pa.back! == code && encoder.getAppFn.constName? == some ``encode do
+      throwError "INDEPENDENT_PACKED_CODE {cert}"
+    lambdaTelescope fn fun ps rhs => do
+      unless ps.size == 1 && rhs.getAppFn.constName? == some original do
+        throwError "INDEPENDENT_PACKED_SOURCE {cert}"
+      let mut p := ps[0]!
+      for a in rhs.getAppArgs do
+        let expected ← mkAppM ``Prod.fst #[p]
+        unless a == expected do throwError "INDEPENDENT_PACKED_ORDER {cert}"
+        p ← mkAppM ``Prod.snd #[p]
+      unless ← isDefEq (← inferType p) (mkConst ``Unit) do
+        throwError "INDEPENDENT_PACKED_TAIL {cert}"
     for name in [cert,cert ++ `packed] do
       for ax in ← collectAxioms name do
         unless [`propext,`Classical.choice,`Quot.sound].contains ax do
           throwError "INDEPENDENT_AXIOM {name}: {ax}"
     logInfo m!"I1B_INDEPENDENT {cert} and packed: source order, encoder, axiom policy"
   logInfo "I1B_INDEPENDENT_PASS 32 certificates"
+

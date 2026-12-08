@@ -29,8 +29,8 @@ run_cmd liftTermElabM do
       (`badOpaque,"PS_NOT_DEFINITION"),(`badUnsafe,"PS_UNSAFE"),
       (`badExtern,"PS_EXTERNAL"),(`badPoly,"PS_TYPE"),(`badLarge,"PS_LITERAL_RANGE"),
       (`badDead,"PS_UNSUPPORTED"),(`badRec,"PS_TYPE"),
-      (`badInstance,"PS_DEPENDENCY"),(`badExternHelper,"PS_EXTERNAL"),
-      (`badProof,"PS_AXIOM"),(`badAlias,"PS_DEPENDENCY"),(`badIgnored,"PS_UNSUPPORTED")] do
+      (`badInstance,"PS_INSTANCE"),(`badExternHelper,"PS_EXTERNAL"),
+      (`badProof,"PS_AXIOM"),(`badAlias,"PS_DEPENDENCY"),(`badIgnored,"PS_UNSUPPORTED"),(`badImplementation,"PS_EXTERNAL"),(`explosion9,"PS_NODE_LIMIT")] do
     let full := `I1bSources ++ n
     let cert := `I1bRejected ++ n
     let err ← try
@@ -40,7 +40,7 @@ run_cmd liftTermElabM do
     match err with
     | some msg =>
       unless (msg.splitOn code).length > 1 do throwError "Wrong refusal {full}: {msg}"
-      unless !(← getEnv).contains cert do throwError "Rejected certificate exists"
+      unless !(← getEnv).contains cert && !(← getEnv).contains (cert ++ `packed) do throwError "Rejected certificate exists"
       logInfo m!"I1B_REJECT {full}: {msg}"
     | none => throwError "Unexpected acceptance {full}"
-  logInfo "I1B_POSITIVES 16 I1B_NEGATIVES 21"
+  logInfo "I1B_POSITIVES 16 I1B_NEGATIVES 23"

@@ -107,9 +107,12 @@ def literalNat (e : Expr) : MetaM Nat := do
 
 -- Explicit fuel decreases on *every* recursive call, including helper
 -- unfolding. Local variables are identified by FVarId, not printed names.
-partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
+partial def quoteExpr (budget : IO.Ref Nat) (scope : Name) (stack : List Name) (fuel : Nat)
     (bs : List Binding) (e : Expr) : MetaM Quoted := do
   if fuel == 0 then throwError "PS_FUEL"
+  let remaining ← budget.get
+  if remaining == 0 then throwError "PS_NODE_LIMIT"
+  budget.set (remaining-1)
   let fuel := fuel - 1
   let e := e.consumeMData
   let t ← typeOf (← inferType e)
@@ -119,25 +122,31 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
       t,[``Term.var],[]⟩
   if let .letE name type val body _ := e then
     let a ← typeOf type
-    let q ← quoteExpr scope stack fuel bs val
+    let q ← quoteExpr budget scope stack fuel bs val
     checkType q a
     -- Introduce a fresh free variable, not a reducible local let declaration.
     return ← withLocalDeclD name type fun v => do
-      let r ← quoteExpr scope stack fuel (⟨v,a⟩::bs) (body.instantiate1 v)
+      let r ← quoteExpr budget scope stack fuel (⟨v,a⟩::bs) (body.instantiate1 v)
       make ``Term.bind bs r.ty [q,r] [] a
   let n := getName e
   let xs := e.getAppArgs
   let arg := fun i => xs[i]!
-  let child := quoteExpr scope stack fuel bs
+  let child := quoteExpr budget scope stack fuel bs
   if n == ``Bool.true || n == ``Bool.false then
     return ← make ``Term.boolean bs .bool [] [e]
   if n == ``Unit.unit then return ← make ``Term.unit bs .unit []
   if n == ``OfNat.ofNat && t == .word && xs.size == 3 then
+    unless getName (arg 2) == `BitVec.instOfNat do throwError "PS_INSTANCE OfNat"
     let v ← literalNat (arg 1)
     if v >= 4294967296 then throwError "PS_LITERAL_RANGE"
     return ← make ``Term.word bs .word [] [mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 32) (mkNatLit v)]
   if n == ``HAdd.hAdd || n == ``HSub.hSub then
     unless xs.size == 6 && t == .word do throwError "PS_PRIMITIVE"
+    let expectedInst := if n == ``HAdd.hAdd then `instHAdd else `instHSub
+    let expectedInner := if n == ``HAdd.hAdd then `BitVec.instAdd else `BitVec.instSub
+    let inst := arg 3
+    unless getName inst == expectedInst && getName inst.getAppArgs.back! == expectedInner do
+      throwError "PS_INSTANCE {n}"
     let l ← child (arg 4)
     let r ← child (arg 5)
     checkType l .word; checkType r .word
@@ -147,6 +156,7 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
     checkType q .bool
     return ← make ``Term.bnot bs .bool [q]
   if n == ``ite && xs.size == 5 then
+    unless getName (arg 2) == `instDecidableEqBool do throwError "PS_INSTANCE ite"
     let p := (arg 1).consumeMData
     let pa := p.getAppArgs
     unless getName p == ``Eq && pa.size == 3 && pa[2]! == mkConst ``Bool.true do
@@ -160,11 +170,14 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
     let p := (arg 0).consumeMData
     let pa := p.getAppArgs
     if getName p == ``Eq && pa.size == 3 then
+      unless getName (arg 1) == `instDecidableEqBitVec do throwError "PS_INSTANCE eq"
       let l ← child pa[1]!
       let r ← child pa[2]!
       checkType l .word; checkType r .word
       return ← make ``Term.eqWord bs .bool [l,r]
     if getName p == ``LT.lt && pa.size == 4 then
+      unless getName (arg 1) == `Nat.decLt && getName pa[1]! == `instLTNat do
+        throwError "PS_INSTANCE lt"
       let l := pa[2]!
       let r := pa[3]!
       unless getName l == ``BitVec.toNat && getName r == ``BitVec.toNat do
@@ -186,7 +199,7 @@ partial def quoteExpr (scope : Name) (stack : List Name) (fuel : Nat)
       for x in ps do discard <| typeOf (← inferType x)
     let actuals ← xs.toList.mapM child
     let expanded := d.value.beta xs
-    let q ← quoteExpr scope (n::stack) fuel bs expanded
+    let q ← quoteExpr budget scope (n::stack) fuel bs expanded
     return {q with helpers := n::(q.helpers ++ actuals.flatMap (·.helpers))}
   throwError "PS_UNSUPPORTED {n}: {e}"
 
@@ -277,7 +290,8 @@ def admit (scope n : Name) : MetaM Admission := do
     let bs ← xs.toList.mapM fun x => do
       let t ← typeOf (← inferType x)
       return {fvar := x, ty := t : Binding}
-    let q ← quoteExpr scope [n] 128 bs body
+    let budget ← IO.mkRef (512 : Nat)
+    let q ← quoteExpr budget scope [n] 128 bs body
     checkDirect (n::q.helpers)
     let enc ← mkEnv bs
     let lhs ← mkAppM ``Core.eval #[q.code,enc]
@@ -304,10 +318,15 @@ def publish (scope n cert : Name) : MetaM Admission := do
   let a ← admit scope n
   let packed := cert ++ `packed
   if (← getEnv).contains cert || (← getEnv).contains packed then throwError "PS_CERT_EXISTS {cert}"
-  addDecl (.thmDecl {name := cert, levelParams := [], type := a.statement, value := a.proof})
-  audit cert
-  addDecl (.thmDecl {name := packed, levelParams := [], type := a.packedStatement, value := a.packedProof})
-  audit packed
-  return a
+  let before ← getEnv
+  try
+    addDecl (.thmDecl {name := cert, levelParams := [], type := a.statement, value := a.proof})
+    audit cert
+    addDecl (.thmDecl {name := packed, levelParams := [], type := a.packedStatement, value := a.packedProof})
+    audit packed
+    return a
+  catch ex =>
+    setEnv before
+    throw ex
 
 end ProofScript.Admission

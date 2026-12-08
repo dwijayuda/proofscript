@@ -51,6 +51,18 @@ def badTypeAlias := BitVec 32
 def badAlias (x : badTypeAlias) : BitVec 32 := x
 def ignore (x _y : BitVec 32) := x
 def badIgnored (x y : BitVec 32) := ignore x (x*y)
+def alternative (x : BitVec 32) := x+1
+@[implemented_by alternative] def badImplementation (x : BitVec 32) := x
+def explosion0 (x : BitVec 32) := x
+def explosion1 (x : BitVec 32) := explosion0 x + explosion0 x
+def explosion2 (x : BitVec 32) := explosion1 x + explosion1 x
+def explosion3 (x : BitVec 32) := explosion2 x + explosion2 x
+def explosion4 (x : BitVec 32) := explosion3 x + explosion3 x
+def explosion5 (x : BitVec 32) := explosion4 x + explosion4 x
+def explosion6 (x : BitVec 32) := explosion5 x + explosion5 x
+def explosion7 (x : BitVec 32) := explosion6 x + explosion6 x
+def explosion8 (x : BitVec 32) := explosion7 x + explosion7 x
+def explosion9 (x : BitVec 32) := explosion8 x + explosion8 x
 end I1bSources
 
 open Lean Elab Command in
