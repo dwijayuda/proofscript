@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 from proofscript_i1c import (ROOT, ARTIFACTS, git, validate, workspace, execute,
-    metadata, read_files, write_bundle, operation, run)
+    metadata, read_files, write_bundle, operation, run, verify_in_workspace, verify_snapshot)
 
 SOURCE = "tests/i1b/Sources.lean"
 SCOPE = "I1bSources"
@@ -57,8 +57,8 @@ def reject(label, thunk, diagnostics=None):
     try:
         thunk()
     except (ValueError, OSError, subprocess.SubprocessError) as e:
-        if diagnostics is not None and isinstance(e, ValueError):
-            assert diagnostics in str(e), (label, e)
+        if diagnostics is not None:
+            assert isinstance(e, ValueError) and diagnostics in str(e), (label, e)
         print("I1C_REJECT", label, flush=True)
     else:
         raise AssertionError("accepted mutation " + label)
@@ -110,15 +110,14 @@ def main():
                 write_bundle(bundles/name,files)
                 print("I1C_EMIT",decl,flush=True)
             growth = "tests/i1c/GrowthSource.lean"
-            reject("pre-expansion let tower",lambda:execute(producer,growth,"GrowthSource","GrowthSource.tower","emit"))
+            reject("pre-expansion let tower",lambda:execute(producer,growth,"GrowthSource","GrowthSource.tower","emit"),"PS_ARTIFACT_BUDGET")
         with workspace(revision) as verifier:
             for name in CASES:
                 decl = SCOPE+"."+name
                 src = validate(revision,SOURCE,SCOPE,decl)
                 files = read_files(bundles/name)
                 assert files["manifest.json"] == metadata(revision,SOURCE,SCOPE,decl,src,files)
-                result = execute(verifier,SOURCE,SCOPE,decl,"verify",files)
-                assert result["receipt.txt"] == files["receipt.txt"], name
+                verify_in_workspace(verifier,revision,SOURCE,SCOPE,decl,src,files)
                 print("I1C_REPLAY",decl,flush=True)
             files = read_files(bundles/"add")
             # Rehashed artifact mutations cannot pass the independent kernel
@@ -128,22 +127,36 @@ def main():
                     changed = dict(files)
                     raw = files[target]
                     changed[target] = raw+b"\0" if kind=="append" else raw[:-1] if kind=="truncate" else bytes([raw[0]^1])+raw[1:]
-                    reject(target+" "+kind,lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".add","verify",changed))
-            reject("source substitution",lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".subtract","verify",files))
+                    reject(target+" "+kind,lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".add","verify",changed),"PS_ARTIFACT_BYTES")
+            reject("source substitution",lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".subtract","verify",files),"PS_ARTIFACT_BYTES")
             # An otherwise authentic receipt swapped into another valid source
             # envelope is rejected by fresh regeneration, not by a hash alone.
             altered = dict(files)
             altered["receipt.txt"] = read_files(bundles/"subtract")["receipt.txt"]
-            result = execute(verifier,SOURCE,SCOPE,SCOPE+".add","verify",altered)
-            assert result["receipt.txt"] != altered["receipt.txt"]
-            print("I1C_REJECT proof replacement",flush=True)
+            src = validate(revision,SOURCE,SCOPE,SCOPE+".add")
+            altered["manifest.json"] = metadata(revision,SOURCE,SCOPE,SCOPE+".add",src,altered)
+            reject("rehash proof replacement",lambda:verify_in_workspace(verifier,revision,SOURCE,SCOPE,SCOPE+".add",src,altered),"PS_RECEIPT_MISMATCH")
+            # A same-behavior source identity swap must also fail, even when
+            # all canonical bytes coincide. 'helper' is a distinct named def.
+            sub = read_files(bundles/"subtract")
+            sub["manifest.json"] = metadata(revision,SOURCE,SCOPE,SCOPE+".helper",src,sub)
+            reject("equal behavior wrong named declaration",lambda:verify_in_workspace(verifier,revision,SOURCE,SCOPE,SCOPE+".helper",src,sub),"PS_RECEIPT_MISMATCH")
+            # Real tracked dependency bytes, not just a forged manifest digest.
+            # Check immediately at the first changed file; the freshly built
+            # cache is never used for this mutation.
+            dep = verifier/"ProofScript/Theory/Core.lean"
+            original = dep.read_bytes()
+            dep.write_bytes(original+b"\n-- changed helper closure\n")
+            reject("physical dependency mutation",lambda:verify_snapshot(verifier,revision),"PS_SNAPSHOT_BLOB")
+            dep.write_bytes(original)
         oracle_runtime(bundles,tmp)
         # Full public CLI path, including exact envelope comparison.
         sample = bundles/"add"
         source_bytes = validate(revision,SOURCE,SCOPE,SCOPE+".add")
         good = read_files(sample)
         reject("revision mutation",lambda:validate("0"*40,SOURCE,SCOPE,SCOPE+".add"))
-        reject("source traversal",lambda:validate(revision,"../Sources.lean",SCOPE,SCOPE+".add"))
+        reject("source traversal",lambda:validate(revision,"../Sources.lean",SCOPE,SCOPE+".add"),"PS_SOURCE_PATH")
+        reject("bundle traversal",lambda:read_files(bundles/".."/"bundles"/"add"),"PS_PATH_TRAVERSAL")
         reject("declaration injection",lambda:validate(revision,SOURCE,SCOPE,SCOPE+".add\n#eval 1"))
         for key,value in [("source_sha256","0"*64),("tree","0"*40),("abi",{}),("declaration",SCOPE+".subtract")]:
             m = json.loads(good["manifest.json"])
