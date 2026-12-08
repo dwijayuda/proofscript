@@ -319,4 +319,223 @@ theorem js_parser_conditional (e : Core.Term Γ t) (bs : Bytes)
   rw [(check_bytes_sound .js e bs h).2]
   exact canonical
 
+
+/-! The trusted replay selection is a closed set of named source declarations,
+not a caller-supplied string pretending to identify a proof. -/
+structure SourceSpec where
+  Γ : List Core.Ty
+  t : Core.Ty
+  D : Type
+  source : D → Core.Val t
+  input : D → Core.Env Γ
+  term : Core.Term Γ t
+  correspondence : Core.Corresponds source input term
+  sourceId : String
+  theoremId : String
+  helpers : String
+
+inductive Fixture where
+  | inc | update | below | allowed | unit | nested
+  deriving DecidableEq, Repr
+
+def sourceUnit (_u : Unit) (_x : Core.Word) : Unit := ()
+def unitCore : Core.Term [.unit,.word] .unit :=
+  .branch (.eqWord (.var (.there .here)) (.word 0))
+    (.var .here) (.bind (.word 1) .unit)
+
+def unitEnv (p : Unit × Core.Word) : Core.Env [.unit,.word] :=
+  .cons p.1 (Core.env1 p.2)
+
+theorem unit_corresponds (p : Unit × Core.Word) :
+    Core.eval unitCore (unitEnv p) = sourceUnit p.1 p.2 := by
+  cases p.1
+  simp [unitCore,unitEnv,Core.eval,Core.lookup,Core.env1,sourceUnit]
+
+def sourceNested (x y : Core.Word) : Core.Word :=
+  (if !(Core.wordEq x y) then x-y else 7) + (2+x)
+
+def nestedCore : Core.Term [.word,.word] .word :=
+  .add (.bind .unit
+    (.branch (.bnot (.eqWord (.var (.there .here)) (.var (.there (.there .here)))))
+      (.sub (.var (.there .here)) (.var (.there (.there .here)))) (.word 7)))
+    (.bind (.word 2) (.add (.var .here) (.var (.there .here))))
+
+theorem nested_corresponds (x y : Core.Word) :
+    Core.eval nestedCore (Core.env2 x y) = sourceNested x y := by
+  simp [nestedCore,Core.env2,Core.eval,Core.lookup,sourceNested]
+
+def spec : Fixture → SourceSpec
+  | .inc => ⟨[.word],.word,Core.Word,Core.sourceInc,Core.env1,Core.incCore,
+      Core.inc_certificate,"ProofScript.Core.sourceInc","ProofScript.Core.inc_certificate","none"⟩
+  | .update => ⟨[.word,.word],.word,Core.Word × Core.Word,
+      fun p => Core.sourceUpdate p.1 p.2,fun p => Core.env2 p.1 p.2,Core.updateCore,
+      Core.update_certificate,"ProofScript.Core.sourceUpdate","ProofScript.Core.update_certificate",
+      "ProofScript.Core.sourceInc,ProofScript.Core.sourceBelow"⟩
+  | .below => ⟨[.word,.word],.bool,Core.Word × Core.Word,
+      fun p => Core.sourceBelow p.1 p.2,fun p => Core.env2 p.1 p.2,Core.belowCore,
+      fun p => Core.below_corresponds p.1 p.2,"ProofScript.Core.sourceBelow","ProofScript.Core.below_corresponds","none"⟩
+  | .allowed => ⟨[.bool,.word,.word],.bool,Bool × Core.Word × Core.Word,
+      fun p => Core.sourceAllowed p.1 p.2.1 p.2.2,fun p => Core.env3 p.1 p.2.1 p.2.2,Core.allowedCore,
+      fun p => Core.allowed_corresponds p.1 p.2.1 p.2.2,
+      "ProofScript.Core.sourceAllowed","ProofScript.Core.allowed_corresponds","ProofScript.Core.sourceBelow"⟩
+  | .unit => ⟨[.unit,.word],.unit,Unit × Core.Word,fun p => sourceUnit p.1 p.2,
+      unitEnv,unitCore,unit_corresponds,"ProofScript.Artifact.sourceUnit","ProofScript.Artifact.unit_corresponds","none"⟩
+  | .nested => ⟨[.word,.word],.word,Core.Word × Core.Word,
+      fun p => sourceNested p.1 p.2,fun p => Core.env2 p.1 p.2,nestedCore,
+      fun p => nested_corresponds p.1 p.2,
+      "ProofScript.Artifact.sourceNested","ProofScript.Artifact.nested_corresponds","ProofScript.Core.wordEq"⟩
+
+def fixtureName : Fixture → String
+  | .inc => "inc"
+  | .update => "update"
+  | .below => "below"
+  | .allowed => "allowed"
+  | .unit => "unit"
+  | .nested => "nested"
+
+def targetName : Target → String
+  | .c => "c"
+  | .js => "js"
+  | .wasm => "wasm"
+
+def typeName : Core.Ty → String
+  | .word => "word"
+  | .bool => "bool"
+  | .unit => "unit"
+
+def baseline : String := "9f5967e956d186d39732c4e97c53f59f6d078ca3"
+
+def closure : List (String × String) :=
+  [("ProofScript/Theory/C11.lean","135cc5a0297728f35e48e455155e02da46e86f67"),
+   ("ProofScript/Theory/Certified.lean","e7bb776ee8be4120ec59980a0f7070334bf5f130"),
+   ("ProofScript/Theory/Core.lean","2baa85b5fa40f8cbebd64f413432ee15f15f56b8"),
+   ("ProofScript/Theory/ES2025.lean","57631f385366c1b819fd0720cf090d566b2aaa5f"),
+   ("ProofScript/Theory/Example.lean","4466cd34a4ef79eb506b3f58d203afd43e9f10ce"),
+   ("ProofScript/Theory/Foundation.lean","b178ce02b15d92799b2d067ae75f879d104990cc"),
+   ("ProofScript/Theory/Translation.lean","6f2777b7f518f3c16d388f666a6065160cebb168"),
+   ("ProofScript/Theory/Wasm1.lean","08db54d1456ca37d0cbb1a776a432e41c8d215c4"),
+   ("lakefile.toml","0298b69bb9c4565a798762f0283d03e241be7f1b"),
+   ("lean-toolchain","00f848359b1cdaf7c12cd6b7acc5b4364752e154")]
+
+def profile : Target → String
+  | .c => "c11; flags=-std=c11 -Wall -Wextra -pedantic -O0|-O2; ABI=uint32_t unsigned int, int32, _Bool 0/1, Unit u32 zero; headers=stdint.h,limits.h; assumptions=standard headers,faithful parser/compiler,canonical inputs,sufficient resources"
+  | .js => "es2025; flags=ES module default|--jitless; ABI=Number u32, Boolean, null Unit; assumptions=faithful parser/engine,exact Number,canonical inputs,sufficient resources"
+  | .wasm => "wasm-core-1.0-2019; flags=default|--liftoff-only|--no-liftoff; ABI=i32 Word and Bool 0/1,Unit input zero and no result; assumptions=valid instantiation,faithful engine,canonical inputs,sufficient resources"
+
+def manifest (f : Fixture) (t : Target) : Bytes :=
+  let s := spec f
+  textBytes ("ProofScript T7 canonical bundle v1\n" ++
+    "baseline=" ++ baseline ++ "\nfixture=" ++ fixtureName f ++ "\ntarget=" ++ targetName t ++
+    "\nsource=" ++ s.sourceId ++ "\ntheorem=" ++ s.theoremId ++ "\nhelpers=" ++ s.helpers ++
+    "\nargs=" ++ String.intercalate "," (s.Γ.map typeName) ++ "\nresult=" ++ typeName s.t ++
+    "\nexport=ps_run\nprofile=" ++ profile t ++
+    "\ntrusted-new-module=ProofScript/Theory/Artifact.lean (reviewed replay revision)\n" ++
+    String.intercalate "\n" (closure.map fun p => "closure=" ++ p.1 ++ " " ++ p.2) ++ "\n")
+
+def bundleBytes (f : Fixture) (t : Target) : Bytes := artifact t (spec f).term
+
+def checkBundle (f : Fixture) (t : Target) (bs meta : Bytes) : Bool :=
+  checkBytes t (spec f).term bs && (meta == manifest f t)
+
+theorem bundle_sound (f : Fixture) (t : Target) (bs meta : Bytes)
+    (h : checkBundle f t bs meta = true) :
+    fits t (spec f).term = true ∧ bs = bundleBytes f t ∧ meta = manifest f t := by
+  have he : checkBytes t (spec f).term bs = true ∧ meta = manifest f t := by
+    simpa [checkBundle, Bool.and_eq_true] using h
+  obtain ⟨hf,hb⟩ := check_bytes_sound _ _ _ he.1
+  exact ⟨hf,hb,he.2⟩
+
+theorem bundle_complete (f : Fixture) (t : Target)
+    (h : fits t (spec f).term = true) :
+    checkBundle f t (bundleBytes f t) (manifest f t) = true := by
+  simp [checkBundle,bundleBytes,check_bytes_complete _ _ h]
+
+theorem bundle_wasm_grammar (f : Fixture) (bs meta : Bytes)
+    (h : checkBundle f .wasm bs meta = true) :
+    ModuleGrammar (wProgram (spec f).term) bs := by
+  have he : checkBytes .wasm (spec f).term bs = true := (Bool.and_eq_true.mp h).1
+  exact wasm_checked_grammar _ _ he
+
+/-- Mathematical byte semantics for the canonical Wasm grammar with the
+approved AST supplied by the certificate. No claim about other valid modules
+or uniqueness of arbitrary external parsing. -/
+def wasmByteBehavior (f : Fixture) (bs : Bytes) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) : Prop :=
+  ModuleGrammar (wProgram (spec f).term) bs ∧ wNorm (spec f).term ((spec f).input d) o
+
+theorem wasm_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
+    (h : checkBundle f .wasm bs meta = true) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) :
+    wasmByteBehavior f bs d o ↔ o = .returned ((spec f).source d) := by
+  have hg := bundle_wasm_grammar f bs meta h
+  have hn := w_norm_iff (spec f).term ((spec f).input d) o
+  rw [(spec f).correspondence d] at hn
+  exact ⟨fun ho => hn.mp ho.2,fun ho => ⟨hg,hn.mpr ho⟩⟩
+
+/-- For either textual language, external parser agreement is an explicit
+hypothesis. This is not a proof of the external parser. -/
+theorem c_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
+    (parse : Bytes → Option (C11.Body ((spec f).Γ.map cTy) (cTy (spec f).t)))
+    (hp : parse (bundleBytes f .c) = some (cProgram (spec f).term))
+    (h : checkBundle f .c bs meta = true) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) :
+    (∃ p, parse bs = some p ∧ normalized (C11.behavior p (cEnv ((spec f).input d))) (cDecode (spec f).t) o) ↔
+      o = .returned ((spec f).source d) := by
+  have he := (bundle_sound f .c bs meta h).2.1
+  have hparse : parse bs = some (cProgram (spec f).term) := he ▸ hp
+  have hn := c_norm_iff (spec f).term ((spec f).input d) o
+  rw [(spec f).correspondence d] at hn
+  constructor
+  · rintro ⟨p,hp',ho⟩
+    have eqp := Option.some.inj (hparse.symm.trans hp')
+    subst p
+    exact hn.mp ho
+  · intro ho
+    exact ⟨_,hparse,hn.mpr ho⟩
+
+theorem js_bundle_end_to_end (f : Fixture) (bs meta : Bytes)
+    (parse : Bytes → Option (ES2025.Body ((spec f).Γ.map jTy) (jTy (spec f).t)))
+    (hp : parse (bundleBytes f .js) = some (jProgram (spec f).term))
+    (h : checkBundle f .js bs meta = true) (d : (spec f).D)
+    (o : Theory.Outcome (Core.Val (spec f).t)) :
+    (∃ p, parse bs = some p ∧ normalized (ES2025.behavior p (jEnv ((spec f).input d))) (jDecode (spec f).t) o) ↔
+      o = .returned ((spec f).source d) := by
+  have he := (bundle_sound f .js bs meta h).2.1
+  have hparse : parse bs = some (jProgram (spec f).term) := he ▸ hp
+  have hn := j_norm_iff (spec f).term ((spec f).input d) o
+  rw [(spec f).correspondence d] at hn
+  constructor
+  · rintro ⟨p,hp',ho⟩
+    have eqp := Option.some.inj (hparse.symm.trans hp')
+    subst p
+    exact hn.mp ho
+  · intro ho
+    exact ⟨_,hparse,hn.mpr ho⟩
+
+theorem bytes_mutation_rejected (f : Fixture) (t : Target) (bs meta : Bytes)
+    (h : bs ≠ bundleBytes f t) : checkBundle f t bs meta = false := by
+  cases he : checkBundle f t bs meta
+  · rfl
+  · exact False.elim (h (bundle_sound f t bs meta he).2.1)
+
+theorem manifest_mutation_rejected (f : Fixture) (t : Target) (bs meta : Bytes)
+    (h : meta ≠ manifest f t) : checkBundle f t bs meta = false := by
+  cases he : checkBundle f t bs meta
+  · rfl
+  · exact False.elim (h (bundle_sound f t bs meta he).2.2)
+
+theorem wrong_source_manifest_rejected :
+    checkBundle .inc .wasm (bundleBytes .inc .wasm) (manifest .update .wasm) = false := by decide
+
+theorem appended_byte_rejected :
+    checkBundle .inc .wasm (bundleBytes .inc .wasm ++ [0]) (manifest .inc .wasm) = false := by decide
+
+theorem inc_wasm_canonical :
+    checkBundle .inc .wasm (bundleBytes .inc .wasm) (manifest .inc .wasm) = true := by decide
+
+theorem inc_wasm_property (bs meta : Bytes) (h : checkBundle .inc .wasm bs meta = true)
+    (x : Core.Word) (o : Theory.Outcome Core.Word) :
+    wasmByteBehavior .inc bs x o ↔ o = .returned (x+1) :=
+  wasm_bundle_end_to_end .inc bs meta h x o
+
 end ProofScript.Artifact
