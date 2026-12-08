@@ -63,3 +63,5 @@ Latest owner instruction supersedes earlier I1 roadmap: T8 APPROVED at 4f4be783f
 I1a experimental code head dad492e50caec0b40d593e01e60094f9bb517a24 passed exact push 47995484542 and PR 47995493531 (bounded external blockers explicit). See docs/I1A-COMPARATIVE-FEASIBILITY.md. Final documentation-only tree comparison required, then stop for explicit I1a approval and I1b only. No dependency adoption, production changes or merge.
 
 Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only on feature/i1b-admission. Keep approved theory, planning experiment code, toolchain and legacy unchanged. No I1c or merge.
+
+I1b first complete candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982. Read docs/I1B-ADMISSION.md, STAGE-HANDOFF.md. Hardened candidate and final exact review-head CI must be checked; stop for explicit I1b approval. No I1c or merge.

@@ -1,8 +1,8 @@
 # ProofScript regular-chat handoff
 
 Repository: dwijayuda/proofscript
-Branch: research/i1a-feasibility
-PR: https://github.com/dwijayuda/proofscript/pull/4 (draft against research/formal-theory); original theory PR #3 unchanged (do not merge)
+Branch: feature/i1b-admission
+PR: https://github.com/dwijayuda/proofscript/pull/5 (draft against research/i1a-feasibility; do not merge)
 Legacy expected tree: 50298d9793c67156fca6b1521d069d8e2a0097d3
 Main baseline: c4a4004f7057905230c239290c43593326825363
 
@@ -37,5 +37,7 @@ I1a comparative report: docs/I1A-COMPARATIVE-FEASIBILITY.md. Actual strengthened
 
 Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only. Branch feature/i1b-admission, separate draft PR against research/i1a-feasibility. Prior planning and theory branches unchanged.
 
+I1b first full candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982; 16 admissions, 32 generated theorems, 11/11 constructors, 21 refused definitions and independent statement audit, fresh kernel recheck. Hardened candidate 7a4e603be333f933a059ab989f29c678733cc841 adds strict primitive instance checks, 512 total quote visits, rollback, 23 negative fixtures and packed-order structural audit. Exact push 48010755694 and PR 48010765829 passed fixture steps, full replay pending at report creation. Read docs/I1B-ADMISSION.md. No change to T0–T8, no dependency/CLI/packaging.
+
 ## Next action
-I1b only: actual elaborated Expr admission, typed Core and exact original-source correspondence, strict closure/axiom/negative checks and fresh kernel recheck. No I1c packaging/CLI or merge.
+Verify strengthened and final review-head exact push/PR CI, inspect logs, confirm preservation, update PR #5 and stop for explicit I1b approval and separate I1c authorization. No merge or I1c implementation.
