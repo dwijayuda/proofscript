@@ -1,7 +1,7 @@
 [
   {
     "id": "P01",
-    "description": "Authenticated resource owner only",
+    "description": "Authenticated unblocked resource owner only; all others denied",
     "args": [
       "a",
       "b",
@@ -91,7 +91,7 @@
   },
   {
     "id": "P07",
-    "description": "Authenticated actor below resource ID cutoff, or administrator",
+    "description": "Authenticated and unblocked actor who is either an administrator or has an actor ID strictly below the resource owner ID; all others denied",
     "args": [
       "a",
       "b",
@@ -106,7 +106,7 @@
   },
   {
     "id": "P08",
-    "description": "Authenticated nonadministrator, actor ID at least owner ID",
+    "description": "Authenticated unblocked nonadministrator with actor ID at least the resource owner ID; all others denied",
     "args": [
       "a",
       "b",
@@ -151,7 +151,7 @@
   },
   {
     "id": "I01",
-    "description": "Withdraw requested amount only if valid stock and strictly less than stock; retain at least one unit",
+    "description": "Withdraw requested amount only if current stock is within capacity and request is strictly less than stock; otherwise leave stock unchanged",
     "args": [
       "s",
       "c",

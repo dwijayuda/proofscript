@@ -85,6 +85,10 @@ def prompt(t,arm):
             "E":"m=active member, b=blocked, d=category, q=requested quantity, k=remaining quota"}
     common=f"Task {t['id']}: {t['description']}.\nInputs in exact order: {names}. {family[t['id'][0]]}.\n"
     common+="All word quantities are mathematical unsigned counts; do not rely on overflow. Return the requested Boolean decision or unsigned count. No external dependencies. No changing the task or tests.\n"
+    if t["id"].startswith("I"):
+        common+="Valid stock means current stock is at most capacity. If the stated update conditions are not met, return the original stock, unless the task explicitly specifies a different fallback.\n"
+    else:
+        common+="Return true exactly when the stated conditions hold, and false otherwise.\n"
     if arm=="conventional":
         args=", ".join(f"{'_Bool' if k=='b' else 'uint32_t'} {n}" for n,k in zip(t["args"],t["sig"]))
         ret="_Bool" if t["ret"]=="b" else "uint32_t"
