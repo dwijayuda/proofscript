@@ -1,6 +1,6 @@
 # Backend strategy, compatibility and semantic hazards
 
-Status: restricted C11, ES2025 and Wasm Core 1.0 models implemented and verified at implementation heads; T5a/T5b approved, T5c final review-head CI and approval pending. No actual target translation or source artifact support.
+Status: restricted C11, ES2025 and Wasm Core 1.0 semantics and certified portable Core-to-target AST translations implemented and verified at implementation heads. T0–T5c approved; T6 final CI/approval pending. No exact source artifact support.
 
 | Target | Intended output | Early value | Main hazards / gates |
 |---|---|---|---|
@@ -39,3 +39,6 @@ T5b: [ES2025 restricted semantic model](../ProofScript/Theory/ES2025.lean) imple
 
 
 T5c: [Wasm1 scalar model](../ProofScript/Theory/Wasm1.lean) and [verification](T5C-VERIFICATION.md), implementation 9df99e7d. Word i32 bit pattern, Bool canonical i32 0/1, Unit zero results. Typed stack/local control, arithmetic and representation bridges, actual runtime probes; full binary/text/host fidelity remains unverified. T6 not authorized.
+
+
+T6: [certified structural AST translations](../ProofScript/Theory/Certified.lean) verified for all approved Core constructors; see [T6 report](T6-VERIFICATION.md). Word, Bool, Unit and canonical inputs decoded to normalized source observations, all modeled runs covered. No verified target printer, binary encoder, real host wrapper or native toolchain theorem. T7 not authorized.

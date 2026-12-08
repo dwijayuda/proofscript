@@ -84,3 +84,6 @@ Latest T5b: T0–T5a approved. [Restricted ES2025 semantics](ProofScript/Theory/
 
 
 Latest T5c: T0–T5b approved. [Wasm1 scalar semantics](ProofScript/Theory/Wasm1.lean), [T5c research](docs/T5C-RESEARCH.md), [T5c verification](docs/T5C-VERIFICATION.md). Strengthened implementation verified at 9df99e7d, 45 named theorems, actual Wasm fixtures in three V8 modes. No actual translation, full Wasm fidelity or binary artifact guarantee. Final review-head CI and explicit T5c approval required before T6.
+
+
+Latest T6: T0–T5c approved. [Certified multi-target AST translation](ProofScript/Theory/Certified.lean), [research](docs/T6-RESEARCH.md), [verification](docs/T6-VERIFICATION.md). Implementation/tests verified at 3ff7497. All eleven portable Core constructors translated to C11, ES2025 and Wasm1 ASTs with structural preservation, nonvacuity and normalized observation agreement; actual named source correspondence and property transfer. 46 new theorems and 60,768 differential comparisons. No verified text/byte emission or production CLI; final review-head CI and T6 owner approval required before T7.
