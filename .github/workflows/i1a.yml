@@ -13,7 +13,7 @@ jobs:
       matrix:
         kind: [lean, peregrine, trust, veir, peregrine-middle]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
         if: matrix.kind == 'peregrine-middle'
         run: |
           sudo apt-get update
-          sudo apt-get install -y opam
+          sudo apt-get install -y opam clang
       - name: Isolated experiment (external failures recorded, not successful benchmarks)
         run: bash experiments/i1a/run.sh "${{ matrix.kind }}"
       - uses: actions/upload-artifact@v4

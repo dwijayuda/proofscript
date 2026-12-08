@@ -16,6 +16,7 @@ step() {
   timeout 240 "$@" >"$out/$name.log" 2>&1 || rc=$?
   printf '%s\t%s\t%s\n' "$name" "$rc" "$((SECONDS-start))" >>"$status"
   tail -n 25 "$out/$name.log"
+  grep -E "^(PS_ARTIFACT |I1A_|MICROC_TEXT |.*depends on axioms:|.*does not depend on any axioms)" "$out/$name.log" | head -n 80 || true
   echo "I1A_STEP $kind $name exit=$rc seconds=$((SECONDS-start))"
   return "$rc"
 }
@@ -83,7 +84,12 @@ veir)
   cd "$scratch/src"
   step toolchain elan toolchain install "$(cat lean-toolchain)" || exit 0
   step gmp pkg-config --modversion gmp || exit 0
-  step build lake build veir-interpret || exit 0
+  step build lake build veir-interpret
+  rc=$?
+  if test "$rc" = 124; then
+    echo "I1A_VEIR_RESUME after recorded first build timeout"
+    step build_resume lake build veir-interpret || exit 0
+  elif test "$rc" != 0; then exit 0; fi
   python3 "$probe/compare.py" generate-veir > "$out/matched.mlir"
   step probe .lake/build/bin/veir-interpret "$out/matched.mlir" || exit 0
   step oracle python3 "$probe/compare.py" compare-veir "$out/probe.log" || exit 1
@@ -97,8 +103,13 @@ peregrine-middle)
   step init opam init --bare --disable-sandboxing -y || exit 0
   step switch opam switch create i1a ocaml-base-compiler.4.14.2 -y || exit 0
   step repo opam repo add rocq-released https://rocq-prover.org/opam/released -y || exit 0
+  step clang clang --version || exit 0
+  if test -d .github/opam-overlay; then
+    step overlay opam repo add peregrine-overlay .github/opam-overlay --rank=1 -y || exit 0
+  fi
   step deps opam install . --deps-only -y || exit 0
   step build opam exec -- make -j2 || exit 0
   step cli opam exec -- dune exec peregrine -- --help || exit 0
+  echo "I1A_PEREGRINE_MIDDLE_CLI_PASS; no matched backend execution claim"
   ;;
 esac
