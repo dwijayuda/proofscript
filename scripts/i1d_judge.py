@@ -6,6 +6,8 @@ The ordinary Lean arm gets no ProofScript imports in its submitted modules;
 the trusted judge uses the approved library for audit only.
 """
 import argparse
+import contextlib
+import io
 import hashlib
 import json
 import os
@@ -16,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from i1d_agent_eval import ROOT, TASKS, digest, load, vectors, statement, M
+from i1d_agent_eval import ROOT, TASKS, canonical, digest, load, vectors, statement, M
 from proofscript_i1c import git, lean_env
 
 def call(args, cwd, *, stdin=None, timeout=600):
@@ -184,8 +186,10 @@ def judge(t,arm,folder):
         source=file_bytes(folder,"Trial.lean")
         proof=file_bytes(folder,"TrialProof.lean")
         out["source_bytes"],out["proof_bytes"]=len(source),len(proof)
-        (tmp/"Trial.lean").write_text(precheck(source,arm))
-        (tmp/"TrialProof.lean").write_text(precheck(proof,arm,True))
+        if not test("source_review_precheck",lambda:(tmp/"Trial.lean").write_text(precheck(source,arm))):
+            return out
+        if not test("proof_review_precheck",lambda:(tmp/"TrialProof.lean").write_text(precheck(proof,arm,True))):
+            return out
         if not test("source_compile",lambda:lean_env(ROOT,tmp,"lean","--root="+str(tmp),"-o",str(tmp/"Trial.olean"),str(tmp/"Trial.lean"))):
             return out
         out["functional_pass"]=test("lean_oracle",lambda:match(lean_results(t,rows,tmp)))
@@ -198,6 +202,8 @@ def judge(t,arm,folder):
                 match(node_results(bundle,"js",t,rows,tmp))
                 match(node_results(bundle,"wasm",t,rows,tmp))
                 out["artifact_bytes"]=sum((bundle/p).stat().st_size for p in ("artifact.c","artifact.mjs","artifact.wasm"))
+                out["bundle_files"]={p.name:{"sha256":digest(p.read_bytes()),"bytes":p.stat().st_size} for p in sorted(bundle.iterdir())}
+                out["artifact_manifest"]=json.loads((bundle/"manifest.json").read_text())
             out["portability_pass"]=test("independent_three_target_replay",portable)
     return out
 
@@ -241,7 +247,125 @@ end Trial
     return 0
 
 
+MAX_ADAPTER_BODY = 2 * 1024 * 1024
+
+def adapter_submission(req, tasks):
+    # Exact fixed input contract. No model-supplied commands or file paths.
+    if not isinstance(req,dict) or set(req)!={"kind","task","arm","submission_sha256","files"}:
+        raise ValueError("I1D_ADAPTER_ENVELOPE")
+    if req["kind"]!="judge_submission" or req["arm"] not in ("proofscript","lean","conventional"):
+        raise ValueError("I1D_ADAPTER_ARM")
+    matches=[t for t in tasks if t["id"]==req["task"]]
+    if len(matches)!=1:
+        raise ValueError("I1D_ADAPTER_TASK")
+    files=req["files"]
+    expected={"solution.c"} if req["arm"]=="conventional" else {"Trial.lean","TrialProof.lean"}
+    if not isinstance(files,dict) or set(files)!=expected:
+        raise ValueError("I1D_ADAPTER_FILES")
+    if not all(isinstance(v,str) and 0<len(v.encode("utf-8"))<=262144 for v in files.values()):
+        raise ValueError("I1D_ADAPTER_SIZE")
+    if digest(canonical(files))!=req["submission_sha256"]:
+        raise ValueError("I1D_ADAPTER_SOURCE_HASH")
+    return matches[0],files
+
+def adapter_judge(req,tasks,review,revision,tool_versions):
+    t,files=adapter_submission(req,tasks)
+    start=time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="i1d-adapter-submission-") as td:
+        folder=Path(td)
+        for name,source in files.items():
+            (folder/name).write_bytes(source.encode("utf-8"))
+        # Keep stdout from proof/build/runtime tools out of the JSON transport.
+        # Their diagnostics remain in the raw independent evidence, not in the
+        # pass/fail feedback returned to the model by the coordinator.
+        log=io.StringIO()
+        with contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
+            result=judge(t,req["arm"],folder)
+    evidence={"revision":revision,"task_sha256":digest(TASKS.read_bytes()),
+              "judge_sha256":digest(Path(__file__).read_bytes()),
+              "tool_versions":tool_versions,"judge_seconds":time.monotonic()-start,
+              "submission_sha256":req["submission_sha256"],"result":result,"log":log.getvalue()}
+    return {"kind":"isolated_judge_result","task":req["task"],"arm":req["arm"],
+            "submission_sha256":req["submission_sha256"],
+            # This reference is an externally reviewed containment receipt,
+            # not a proof or self-generated certificate of host isolation.
+            "isolation_evidence":review,
+            "judge_evidence":json.dumps(evidence,sort_keys=True,ensure_ascii=False,separators=(",",":")),
+            **{k:result[k] for k in ("functional_pass","proof_pass","portability_pass",
+                                   "source_bytes","proof_bytes","artifact_bytes")}}
+
+def adapter_main(argv):
+    p=argparse.ArgumentParser(description="Run inside an externally contained, reviewed judge environment")
+    p.add_argument("--expected-revision",required=True)
+    p.add_argument("--isolation-review",required=True,help="external containment and source-review receipt file")
+    p.add_argument("--isolated-and-reviewed",action="store_true")
+    a=p.parse_args(argv)
+    if not a.isolated_and_reviewed:
+        p.error("external containment and review required; flag does not create a sandbox")
+    if any(re.search(r"(^|_)(API_KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS?)(_|$)",k,re.I)
+           or k in ("SSH_AUTH_SOCK","AWS_ACCESS_KEY_ID","AWS_SESSION_TOKEN") for k in os.environ):
+        p.error("credential-bearing judge environment")
+    review_path=Path(a.isolation_review)
+    if review_path.is_symlink() or not review_path.is_file() or not 0<review_path.stat().st_size<=65536:
+        p.error("invalid external review receipt")
+    review=review_path.read_text()
+    if not review.strip():
+        p.error("empty external review receipt")
+    revision=git("rev-parse","HEAD").decode().strip()
+    if revision!=a.expected_revision or not re.fullmatch(r"[0-9a-f]{40}",revision):
+        p.error("judge revision mismatch")
+    if git("status","--porcelain","--untracked-files=no").strip():
+        p.error("dirty tracked judge revision")
+    # Infrastructure failure is not a negative agent result. Check the
+    # installed pinned toolchain and baseline module before running a trial.
+    pin=(ROOT/"lean-toolchain").read_text().strip().split(":")[-1].removeprefix("v")
+    tools={name:call([name,"--version"],ROOT).strip().splitlines()[0]
+           for name in ("lean","gcc","node","git")}
+    if f"version {pin}," not in tools["lean"]:
+        p.error("unexpected Lean version")
+    if not (ROOT/".lake/build/lib/lean/ProofScript/Admission.olean").is_file():
+        p.error("judge baseline not built")
+    raw=sys.stdin.buffer.read(MAX_ADAPTER_BODY+1)
+    if len(raw)>MAX_ADAPTER_BODY:
+        p.error("adapter input limit")
+    req=json.loads(raw)
+    row=adapter_judge(req,load(),review,revision,tools)
+    data=canonical(row)
+    if len(data)>MAX_ADAPTER_BODY:
+        p.error("judge evidence exceeds transport limit")
+    sys.stdout.buffer.write(data)
+    return 0
+
+def adapter_self_test():
+    # A trusted fixture not included in the held-out study. This executes
+    # actual C only, no model and no trial records. Lean/ProofScript judge
+    # paths remain covered by the separate trusted smoke.
+    t={"id":"S01","args":["enabled","left","right"],"sig":"bww","ret":"b",
+       "oracle":"enabled and left==right","spec":"enabled = true ∧ left = right"}
+    files={"solution.c":"#include <stdint.h>\n_Bool solution(_Bool e,uint32_t l,uint32_t r){return e && l==r;}\n"}
+    req={"kind":"judge_submission","task":"S01","arm":"conventional",
+         "files":files,"submission_sha256":digest(canonical(files))}
+    row=adapter_judge(req,[t],"OFFLINE FIXTURE ONLY; not containment evidence","fixture",{})
+    assert row["functional_pass"] is True and row["proof_pass"] is None and row["portability_pass"] is None
+    assert row["source_bytes"]==len(files["solution.c"].encode())
+    bad_files={"solution.c":"#include <stdint.h>\n_Bool solution(_Bool e,uint32_t l,uint32_t r){return 0;}\n"}
+    bad=adapter_judge({**req,"files":bad_files,"submission_sha256":digest(canonical(bad_files))},
+                      [t],"OFFLINE FIXTURE ONLY","fixture",{})
+    assert bad["functional_pass"] is False
+    refusals=0
+    for changed in ({"submission_sha256":"0"*64},{"task":"unknown"},
+                    {"files":{"../escape.c":"int x;"}},{"arm":"lean"},{"command":"gcc"}):
+        try: adapter_submission({**req,**changed},[t])
+        except ValueError: refusals+=1
+        else: raise AssertionError("accepted invalid judge envelope")
+    print("I1D_JUDGE_ADAPTER_PASS 2 C fixtures;",refusals,"envelope refusals; no agent calls")
+    return 0
+
 def main():
+    if sys.argv[1:]==["--adapter-self-test"]:
+        return adapter_self_test()
+    if sys.argv[1:2]==["--adapter"]:
+        return adapter_main(sys.argv[2:])
     if sys.argv[1:]==["--trusted-smoke"]:
         return trusted_smoke()
     p=argparse.ArgumentParser(description=__doc__)

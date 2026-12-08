@@ -175,6 +175,7 @@ jobs:
           python3 -m py_compile scripts/check_i1d.py scripts/i1d_agent_eval.py scripts/i1d_judge.py scripts/i1d_run_study.py scripts/i1d_openai_adapter.py
           python3 scripts/i1d_openai_adapter.py --self-test | tee i1d-provider-schema.log
           python3 scripts/i1d_run_study.py --self-test | tee i1d-coordinator.log
+          python3 scripts/i1d_judge.py --adapter-self-test | tee i1d-judge-adapter.log
           python3 scripts/i1d_agent_eval.py prepare "$RUNNER_TEMP/i1d-study" | tee i1d-study-plan.log
           mkdir "$RUNNER_TEMP/i1d-empty-records"
           if python3 scripts/i1d_agent_eval.py report "$RUNNER_TEMP/i1d-empty-records"; then exit 1; fi
@@ -191,6 +192,7 @@ jobs:
             i1d-pilot.log
             i1d-study-plan.log
             i1d-coordinator.log
+            i1d-judge-adapter.log
             i1d-provider-schema.log
             i1d-judge-smoke.log
             i1d-evidence/
