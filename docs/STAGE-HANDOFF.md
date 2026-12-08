@@ -1,8 +1,8 @@
 # ProofScript regular-chat handoff
 
 Repository: dwijayuda/proofscript
-Branch: research/formal-theory
-PR: https://github.com/dwijayuda/proofscript/pull/3 (draft, do not merge)
+Branch: research/i1a-feasibility
+PR: separate draft planning PR against research/formal-theory; original theory PR #3 unchanged (do not merge)
 Legacy expected tree: 50298d9793c67156fca6b1521d069d8e2a0097d3
 Main baseline: c4a4004f7057905230c239290c43593326825363
 
@@ -16,9 +16,9 @@ Owner explicitly approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0; exact
 
 | Stage | State |
 |---|---|
-| T0–T7 | APPROVED |
-| T8 | READY_FOR_APPROVAL subject to successful final exact review-head CI |
-| I1–I5 | NOT_STARTED |
+| T0–T8 | APPROVED |
+| I1a | IN_PROGRESS |
+| I1b–I1d, I2–I5 | NOT_STARTED |
 
 T5b implementation baec2ed69e12314b8a874511bba2d451a9b5599f, [exact CI](https://github.com/dwijayuda/proofscript/actions/runs/47954006835) passed. 48 ES2025 theorems (13 no axioms reported, 5 propext only, 27 propext/Quot.sound, 3 all permitted standard axioms); 252 named theory theorems overall. Independent restricted exact integer Number semantics, constructive binary64 representability, unsigned normalization and Core primitives, Bool/Word/null Unit coverage and decoding, finite execution and host classification. Node v24.22.3 V8 13.6.233.17-node.63 default and --jitless 633 pairs each, C regressions green. Read T5B-RESEARCH.md and T5B-VERIFICATION.md for actual evidence, normative and reuse scope. No full IEEE754 implementation proof, full ECMAScript fidelity theorem, actual JS source translation or wrapper verification. No third-party dependency. Existing Foundation, Translation, Example, Core, C11 and legacy intended unchanged; workflow/audit expanded for new module and probes. Recover exact final head and CI, preservation comparison and PR before requesting approval.
 
@@ -30,5 +30,7 @@ T7 first complete artifact implementation b565e875f42899103dc200482e293b3a7c2ed4
 
 T8 initial full implementation fb92316a09311cdeb90b4549fec2c9db3c056d50 passed exact push 47986855665 (logs inspected): 24 clean build jobs, bundled fresh kernel recheck, ten defining-module audits and negative axiom control. 15 new Closeout theorems (1 no reported axioms, 8 propext, 2 propext/Quot.sound, 4 all three standard axioms), 395 cumulative. Independent byte-only unary Wasm theorem replayed on actual emitted increment file; actual independent empirical decoder 593 pairs / 4151 results, six malformed binaries rejected, distinct valid wrong opcode result. All T7 18 artifact proofs/19 mutations/39879 runtime comparisons and prior regressions passed with clean rebuild and read-only replay. Strengthened at 0093710ca11f4473c11a18830f793a8f6a42e62e with absolute-path rejection and growth experiment; verify full CI at final reviewed SHA. T0–T7 ledger audited (T0 documentation-only approved historical missing-manifest failure, resolved T1). New T8-CLOSEOUT.md, T8-VERIFICATION.md and SUPPORTED-PROFILE.md freeze actual claims, distinguish conditional/native limitations and require comparative reuse (Peregrine/Trust-Lean/VeIR) and size limits/verified sharing. Recommendation: conditional GO for experimental narrow I1 scalar pilot only after separate explicit authorization, not general production release. No I1 implementation or merge.
 
+Owner explicitly approved T8 at 4f4be783f06db4c74daa8e1506743088fd716e50; push 47988079068 and PR 47988087344 passed. Owner subsequently superseded original I1 authorization with revised roadmap and I1a ONLY. Planning branch starts at exact approved T8; theory PR #3, main and legacy unchanged.
+
 ## Next action
-Recover final review-head exact push/PR workflow completion, inspect logs including growth and all replay controls, preservation comparison and PR status. If all pass, stop for T8 owner approval of exact reviewed SHA and separate explicit I1 authorization; only then use a separate reviewed implementation branch/PR. Do not merge or infer production permission. If any final gate fails, repair within T8 or record BLOCKED.
+I1a isolated comparative experiments, licensing and reuse decision only. No production admission, new active dependencies, I1b or merge. Report blocked experiments and evidence, then request next stage only if gates met.
