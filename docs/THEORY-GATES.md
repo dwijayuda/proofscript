@@ -38,3 +38,6 @@ Latest T5c update: T0–T5b approved; T5c implementation verified at 9df99e7d020
 
 
 Latest T6 update: T0–T5c approved; T6 implementation/test CI verified at 3ff749752c86fe68ad33616f3898fe1f50f0ed07 (push 47982098483, PR 47982103882). See T6-VERIFICATION.md for 46 new theorem inventory, actual Core-to-C/JS/Wasm AST preservation, total/normalized behavior/source-property proofs, adversarial controls and real runtime comparison. Final review-head CI and explicit approval required; T7 not authorized. Earlier notes historical.
+
+
+Latest T7 update: T0–T6 approved. First complete T7 exact push 47984134459 and strengthened PR 47984398626 succeeded. [T7-VERIFICATION.md](T7-VERIFICATION.md) records 37 new named theorems, exact byte/model grammar and named source correspondence, independent replay, 19 mutations and 39,879 emitted-file runtime comparisons. Final review-head exact CI and explicit approval required; T8 not authorized. Earlier notes historical.

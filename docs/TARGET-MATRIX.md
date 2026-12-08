@@ -1,6 +1,6 @@
 # Backend strategy, compatibility and semantic hazards
 
-Status: restricted C11, ES2025 and Wasm Core 1.0 semantics and certified portable Core-to-target AST translations implemented and verified at implementation heads. T0–T5c approved; T6 final CI/approval pending. No exact source artifact support.
+Status: restricted Core-to-C11/ES2025/Wasm AST translations and canonical artifact evidence implemented. T0–T6 approved, T7 final review-head CI/approval pending. No general external parser or native execution theorem.
 
 | Target | Intended output | Early value | Main hazards / gates |
 |---|---|---|---|
@@ -42,3 +42,6 @@ T5c: [Wasm1 scalar model](../ProofScript/Theory/Wasm1.lean) and [verification](T
 
 
 T6: [certified structural AST translations](../ProofScript/Theory/Certified.lean) verified for all approved Core constructors; see [T6 report](T6-VERIFICATION.md). Word, Bool, Unit and canonical inputs decoded to normalized source observations, all modeled runs covered. No verified target printer, binary encoder, real host wrapper or native toolchain theorem. T7 not authorized.
+
+
+T7: actual canonical .c, .mjs and .wasm artifacts with exact manifest/source/closure binding and independent replay for six named functions. C/JS canonical modeled grammar derivation, explicitly conditional normative external parser correspondence; restricted Wasm binary grammar membership and all modeled source observations proved. See [T7 report](T7-VERIFICATION.md). T8 not authorized.

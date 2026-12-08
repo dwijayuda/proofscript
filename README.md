@@ -87,3 +87,6 @@ Latest T5c: T0–T5b approved. [Wasm1 scalar semantics](ProofScript/Theory/Wasm1
 
 
 Latest T6: T0–T5c approved. [Certified multi-target AST translation](ProofScript/Theory/Certified.lean), [research](docs/T6-RESEARCH.md), [verification](docs/T6-VERIFICATION.md). Implementation/tests verified at 3ff7497. All eleven portable Core constructors translated to C11, ES2025 and Wasm1 ASTs with structural preservation, nonvacuity and normalized observation agreement; actual named source correspondence and property transfer. 46 new theorems and 60,768 differential comparisons. No verified text/byte emission or production CLI; final review-head CI and T6 owner approval required before T7.
+
+
+Latest T7: T0–T6 approved. [Canonical artifact theory](ProofScript/Theory/Artifact.lean), [research](docs/T7-RESEARCH.md), [verification and replay](docs/T7-VERIFICATION.md). First exact implementation CI and strengthened PR verified. 37 new theorems, 18 actual emitted C/JS/Wasm artifacts with exact manifests, independent kernel replay of restricted modeled grammar and source correspondence, 19 mutation cases and 39,879 emitted-file runtime comparisons. C/JS external parser correspondence conditional; Wasm restricted grammar proof, not full parser or native theorem. Final review-head CI and explicit T7 approval required before T8. No production CLI.
