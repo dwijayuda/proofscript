@@ -34,3 +34,6 @@ Owner approved T4 at 2d8fe224c023a64b4a324e99bcbc8201527583c3 and authorized T5a
 
 
 Owner approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0 and authorized T5b only. T5b implementation CI passed at baec2ed69e12314b8a874511bba2d451a9b5599f. Read docs/T5B-RESEARCH.md, T5B-VERIFICATION.md and STAGE-HANDOFF.md; supersedes earlier pending T5a instructions. Check final exact-head CI and stop for T5b approval. No T5c, T6, production work or merge.
+
+
+Owner approved T5b at fd28997ef5cb72403c132dfec299c576100a1ed4 and authorized T5c only. Read docs/T5C-RESEARCH.md and STAGE-HANDOFF.md. T5c is IN_PROGRESS until exact-head CI, audit and preservation evidence; no T6, production work or merge.

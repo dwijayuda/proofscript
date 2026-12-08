@@ -24,3 +24,5 @@ T5b implementation baec2ed69e12314b8a874511bba2d451a9b5599f, [exact CI](https://
 
 ## Next action
 T5c only: independent normative scalar Wasm semantics, representation/primitive bridges, typed stack execution, traps and host assumptions, runtime conformance and exact-head CI. No T6, production code or merge. Prior T5b evidence remains in T5B-VERIFICATION.md and PR history.
+
+T5c candidate: ProofScript/Theory/Wasm1.lean, T5C-RESEARCH.md, tests/wasm1/scalar_probe.mjs, audit and CI integration. Verify actual candidate head; no successful build/audit/runtime result claimed yet. Complete gates before requesting T6 approval.
