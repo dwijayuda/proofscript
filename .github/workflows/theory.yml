@@ -52,4 +52,5 @@ jobs:
         run: |
           set -euxo pipefail
           node tests/wasm1/scalar_probe.mjs
-          node --jitless --expose-wasm tests/wasm1/scalar_probe.mjs
+          node --liftoff-only tests/wasm1/scalar_probe.mjs
+          node --no-liftoff tests/wasm1/scalar_probe.mjs
