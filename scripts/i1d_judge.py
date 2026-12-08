@@ -118,7 +118,7 @@ def lean_results(t,rows,tmp):
     # lean_env's output is printed, so use an equivalent fixed shell command
     # to collect exact observed output (not candidate self-reported values).
     out=call(["lake","env","bash","-c",'export LEAN_PATH="$1:$LEAN_PATH"; shift; exec "$@"',
-              "judge",str(tmp),"lean","--run",str(driver),str(inp)],ROOT)
+              "judge",str(tmp),"lean","--root="+str(tmp),"--run",str(driver),str(inp)],ROOT)
     return [int(x) for x in out.splitlines()]
 
 def exact_theorem(t,tmp):
@@ -133,7 +133,7 @@ def exact_theorem(t,tmp):
         "    if (Lean.Compiler.getImplementedBy? (← getEnv) n).isSome || Lean.isExtern (← getEnv) n then\n"
         "      throwError \"I1D_JUDGE_OVERRIDE {n}\"\n"
         "  logInfo \"I1D_JUDGE_EXACT_THEOREM_PASS\"\n")
-    lean_env(ROOT,tmp,"lean","-o",str(tmp/"ProofJudge.olean"),str(driver))
+    lean_env(ROOT,tmp,"lean","--root="+str(tmp),"-o",str(tmp/"ProofJudge.olean"),str(driver))
     lean_env(ROOT,tmp,"leanchecker","--fresh","ProofJudge")
 
 def export(t,tmp):
@@ -186,10 +186,10 @@ def judge(t,arm,folder):
         out["source_bytes"],out["proof_bytes"]=len(source),len(proof)
         (tmp/"Trial.lean").write_text(precheck(source,arm))
         (tmp/"TrialProof.lean").write_text(precheck(proof,arm,True))
-        if not test("source_compile",lambda:lean_env(ROOT,tmp,"lean","-o",str(tmp/"Trial.olean"),str(tmp/"Trial.lean"))):
+        if not test("source_compile",lambda:lean_env(ROOT,tmp,"lean","--root="+str(tmp),"-o",str(tmp/"Trial.olean"),str(tmp/"Trial.lean"))):
             return out
         out["functional_pass"]=test("lean_oracle",lambda:match(lean_results(t,rows,tmp)))
-        if test("proof_compile",lambda:lean_env(ROOT,tmp,"lean","-o",str(tmp/"TrialProof.olean"),str(tmp/"TrialProof.lean"))):
+        if test("proof_compile",lambda:lean_env(ROOT,tmp,"lean","--root="+str(tmp),"-o",str(tmp/"TrialProof.olean"),str(tmp/"TrialProof.lean"))):
             out["proof_pass"]=test("exact_theorem_fresh_replay",lambda:exact_theorem(t,tmp))
         if arm=="proofscript":
             def portable():

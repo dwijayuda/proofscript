@@ -24,9 +24,9 @@ Full benchmark requires actual independent model invocations and measured token 
 
 | Gate | State |
 |---|---|
-| Independently specified 3 rules | Implemented; full exact-head tests pending |
-| Domain proofs and axiom audit | 11/11 compiled and audited on superseded PR run; fresh replay pending |
-| Actual C/JS/Wasm integration and independent replay | Pending |
+| Independently specified 3 rules | Practical pilot passed on 0ff1b5f0; exact final CI pending |
+| Domain proofs and axiom audit | 11/11 compiled, audited and freshly replayed twice per preceding run |
+| Actual C/JS/Wasm integration and independent replay | 9 artifacts and 312,939 observations per preceding run; final CI pending |
 | 30 held-out tasks × 3 repetitions per available arm | 30 tasks/270 packets generated; 0 actual runs; runner blocker |
 | Comparative report incl. negative runs | Pending actual measurements |
 | Exact-head CI and all inherited I1c gates | Pending |
@@ -47,3 +47,9 @@ Added standard-library provider-neutral scripts/i1d_run_study.py with opt-in act
 ## Optional provider adapter
 
 Added a standard-library-only optional OpenAI Responses API model adapter candidate, using fixed HTTPS, dated snapshot equality, structured file output, actual usage/request ID, no tools and no automatic retries. Offline schema tests only, no live calls, model selection, credentials, billing or dependency adoption. API-backed measurement still needs owner-selected model/budget, approved credentials and an externally isolated judge. Full 270-run gate unchanged. The model adapter does not provide containment or prove actual provider telemetry authenticity. Prior theory regression jobs 147429047088 and 147429061124 both completed successfully on 0ff1b5f0a1db1bb9f1d701bba861b27805784bdd (actual I1B_INDEPENDENT_PASS 32, T7_ALL_PASS 18/19, T8_INDEPENDENT_WASM_PASS 4151). Other pilot and artifact jobs still running at inspection. No I2 or merge.
+
+## Practical pilot results and judge repair
+
+Actual preceding candidate 0ff1b5f0a1db1bb9f1d701bba861b27805784bdd push 48052312701 pilot job 147429046744 and PR 48052320445 pilot job 147429061333 both emitted I1D_PILOT_PASS: 3 rules, 9 exact canonical artifacts independently replayed, 312,939 matched observations per run (34,771 per each of nine runtime configurations including composed host scenarios). Both clean domain replays passed in each run, all 11 named theorem axiom audits passed, 3 concrete wrong-domain variants refused (permission_block, reserve_underflow, eligibility_boundary), and 6 invalid inputs refused in each configuration. Evidence archives [push](https://github.com/dwijayuda/proofscript/actions/runs/48052312701/artifacts/16165416049), [PR](https://github.com/dwijayuda/proofscript/actions/runs/48052320445/artifacts/16164871531). Inherited prior-regression jobs both passed.
+
+Both overall pilot jobs failed in the separate trusted judge smoke, after the conventional C path succeeded (1,874 oracle cases): Lean source compile refused /tmp/i1d-isolated-judge-*/Trial.lean outside the repository compilation root. Corrected all judge Lean compile and runtime commands to use explicit --root=<isolated temporary module directory>, preserving fixed imports and fresh kernel replay. See Lean CLI root semantics (https://lean-lang.org/doc/api/Lean/Util/Path.html). No weakening of proofs, runtime oracle, approved pipeline, or smoke criteria. This repair needs actual CI; no judge success claim. No actual agent invocations or comparative results. All exact-head and actual-agent gates remain outstanding.
