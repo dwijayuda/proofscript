@@ -1,0 +1,43 @@
+import Lean
+namespace I1bSources
+def zero : BitVec 32 := 0
+def high : BitVec 32 := 4294967295
+def truth : Bool := true
+def falsehood : Bool := false
+def done : Unit := ()
+def identity (x : BitVec 32) : BitVec 32 := x
+def subtract (x y : BitVec 32) : BitVec 32 := x - y
+def add (x y : BitVec 32) : BitVec 32 := x + y
+def negate (x : Bool) : Bool := !x
+def equal (x y : BitVec 32) : Bool := decide (x = y)
+def below (x y : BitVec 32) : Bool := decide (x.toNat < y.toNat)
+def select (b : Bool) (x y : BitVec 32) : BitVec 32 := if b then x else y
+def nested (x y : BitVec 32) : BitVec 32 :=
+  let x := x - y
+  let y := y + 7
+  x - y
+def helper (x y : BitVec 32) : BitVec 32 := x - y
+def viaHelper (x y : BitVec 32) : BitVec 32 := helper y x + 3
+def mixed (_u : Unit) (b : Bool) (x y : BitVec 32) : BitVec 32 :=
+  if !b then x - y else y - x
+def unitInput (_ : Unit) : Unit := ()
+def badNat (x : Nat) : Nat := x
+def badInt (x : Int) : Int := x
+def badMul (x y : BitVec 32) : BitVec 32 := x*y
+def badDiv (x y : BitVec 32) : BitVec 32 := x/y
+def badHigher (f : BitVec 32 → BitVec 32) (x : BitVec 32) := f x
+def badPair (x : BitVec 32 × BitVec 32) := x.1
+def badLoop (x : BitVec 32) : BitVec 32 := List.foldl (· + ·) x [1,2]
+def badProp (x : BitVec 32) (_h : x = 0) := x
+axiom untrustedWord : BitVec 32
+def badAxiom : BitVec 32 := untrustedWord
+opaque hidden : BitVec 32 := 7
+def badOpaque : BitVec 32 := hidden
+unsafe def badUnsafe (x : BitVec 32) := x
+@[extern "never_called_i1b"] def badExtern (x : BitVec 32) := x
+def badPoly {α : Type} (x : α) := x
+def badLarge : BitVec 32 := 4294967296
+def badDead (x y : BitVec 32) : BitVec 32 := let _z := x*y; x
+def badRec (n : Nat) (x : BitVec 32) : BitVec 32 :=
+  match n with | 0 => x | k+1 => badRec k (x+1)
+end I1bSources

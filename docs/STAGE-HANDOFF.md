@@ -17,8 +17,9 @@ Owner explicitly approved T5a at 63e3883c24335e038bc3adb2e660e01b75ba7be0; exact
 | Stage | State |
 |---|---|
 | T0–T8 | APPROVED |
-| I1a | READY_FOR_APPROVAL subject to final documentation-only tree preservation verification |
-| I1b–I1d, I2–I5 | NOT_STARTED |
+| I1a | APPROVED |
+| I1b | IN_PROGRESS |
+| I1c–I1d, I2–I5 | NOT_STARTED |
 
 T5b implementation baec2ed69e12314b8a874511bba2d451a9b5599f, [exact CI](https://github.com/dwijayuda/proofscript/actions/runs/47954006835) passed. 48 ES2025 theorems (13 no axioms reported, 5 propext only, 27 propext/Quot.sound, 3 all permitted standard axioms); 252 named theory theorems overall. Independent restricted exact integer Number semantics, constructive binary64 representability, unsigned normalization and Core primitives, Bool/Word/null Unit coverage and decoding, finite execution and host classification. Node v24.22.3 V8 13.6.233.17-node.63 default and --jitless 633 pairs each, C regressions green. Read T5B-RESEARCH.md and T5B-VERIFICATION.md for actual evidence, normative and reuse scope. No full IEEE754 implementation proof, full ECMAScript fidelity theorem, actual JS source translation or wrapper verification. No third-party dependency. Existing Foundation, Translation, Example, Core, C11 and legacy intended unchanged; workflow/audit expanded for new module and probes. Recover exact final head and CI, preservation comparison and PR before requesting approval.
 
@@ -34,5 +35,7 @@ Owner explicitly approved T8 at 4f4be783f06db4c74daa8e1506743088fd716e50; push 4
 
 I1a comparative report: docs/I1A-COMPARATIVE-FEASIBILITY.md. Actual strengthened experiment head dad492e50caec0b40d593e01e60094f9bb517a24; Lean/ref, Peregrine frontend, Trust model and VeIR completed, prior middle deps failed (clang), strengthened retry cleared Clang/overlay and installed Rocq 9.1.1 but dependency step hit 240s timeout, no middle backend run. Exact push 47995484542 and PR 47995493531 both completed success at exact experiment head; bounded external failures logged rather than represented as successful builds. 1,715 matched outputs across seven paths including 735 actual emitted runtime outputs, four domain proofs, five manual correspondence proofs, modeled debit transfer and actual vcgen stateful theorem. Trust agreement proof module blocked; separate evaluator and parser passed; no full Peregrine backend run. Conservative decision retain ordinary Lean and approved Core for I1b, defer external integration, no external dependencies. Main, legacy and approved theory preserved.
 
+Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only. Branch feature/i1b-admission, separate draft PR against research/i1a-feasibility. Prior planning and theory branches unchanged.
+
 ## Next action
-Verify final documentation-only review tree against dad492e50caec0b40d593e01e60094f9bb517a24 and T8 baseline, record PR status and any docs-only CI state honestly, then stop for explicit approval of I1a at exact review SHA and I1b only. No I1b until explicit approval. No production admission, new active dependencies, I1b or merge.
+I1b only: actual elaborated Expr admission, typed Core and exact original-source correspondence, strict closure/axiom/negative checks and fresh kernel recheck. No I1c packaging/CLI or merge.
