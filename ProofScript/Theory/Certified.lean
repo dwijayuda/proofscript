@@ -81,12 +81,12 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     simp only [cCompile]
     apply ihA env σ hs _ out
     intro x hx
-    apply ihB (.cons (Core.eval a env) env) (cExtend σ x) ?_ k out
-    · intro t v
+    have hg : cGood (cExtend σ x) (.cons (Core.eval a env) env) ρ := by
+      intro t v
       cases v with
       | here => exact hx
       | there v => exact hs v
-    · exact hk
+    exact ihB (.cons (Core.eval a env) env) (cExtend σ x) hg k out hk
   | branch c a b ihC ihA ihB =>
     intro env σ hs k out hk
     simp only [cCompile]
@@ -111,7 +111,10 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     apply ih env σ hs _ out
     intro x hx
     apply hk
-    simp [C11.eval, hx, cEncode, Core.eval, C11.not_bridge]
+    change C11.eval x ρ = C11.boolFlag (Core.eval a env) at hx
+    change C11.castBool (C11.lnot (C11.eval x ρ)) = C11.boolFlag (!(Core.eval a env))
+    rw [hx]
+    exact C11.not_bridge (Core.eval a env)
   | add a b ihA ihB =>
     intro env σ hs k out hk
     simp only [cCompile]
@@ -120,7 +123,11 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [C11.eval, hx, hy, cEncode, Core.eval, C11.add_bridge]
+    change C11.eval x ρ = C11.encodeWord (Core.eval a env) at hx
+    change C11.eval y ρ = C11.encodeWord (Core.eval b env) at hy
+    change C11.add32 (C11.eval x ρ) (C11.eval y ρ) = C11.encodeWord (Core.eval a env + Core.eval b env)
+    rw [hx, hy]
+    exact C11.add_bridge (Core.eval a env) (Core.eval b env)
   | sub a b ihA ihB =>
     intro env σ hs k out hk
     simp only [cCompile]
@@ -129,7 +136,11 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [C11.eval, hx, hy, cEncode, Core.eval, C11.sub_bridge]
+    change C11.eval x ρ = C11.encodeWord (Core.eval a env) at hx
+    change C11.eval y ρ = C11.encodeWord (Core.eval b env) at hy
+    change C11.sub32 (C11.eval x ρ) (C11.eval y ρ) = C11.encodeWord (Core.eval a env - Core.eval b env)
+    rw [hx, hy]
+    exact C11.sub_bridge (Core.eval a env) (Core.eval b env)
   | eqWord a b ihA ihB =>
     intro env σ hs k out hk
     simp only [cCompile]
@@ -138,7 +149,11 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [C11.eval, hx, hy, cEncode, Core.eval, C11.eq_bridge]
+    change C11.eval x ρ = C11.encodeWord (Core.eval a env) at hx
+    change C11.eval y ρ = C11.encodeWord (Core.eval b env) at hy
+    change C11.castBool (C11.eq32 (C11.eval x ρ) (C11.eval y ρ)) = C11.boolFlag (Core.wordEq (Core.eval a env) (Core.eval b env))
+    rw [hx, hy]
+    exact C11.eq_bridge (Core.eval a env) (Core.eval b env)
   | ult a b ihA ihB =>
     intro env σ hs k out hk
     simp only [cCompile]
@@ -147,7 +162,11 @@ theorem c_cps_correct (e : Core.Term Γ t) (ρ : C11.Env (Δ.map cTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [C11.eval, hx, hy, cEncode, Core.eval, C11.lt_bridge]
+    change C11.eval x ρ = C11.encodeWord (Core.eval a env) at hx
+    change C11.eval y ρ = C11.encodeWord (Core.eval b env) at hy
+    change C11.castBool (C11.lt32 (C11.eval x ρ) (C11.eval y ρ)) = C11.boolFlag (Core.wordLt (Core.eval a env) (Core.eval b env))
+    rw [hx, hy]
+    exact C11.lt_bridge (Core.eval a env) (Core.eval b env)
 
 def cProgram (e : Core.Term Γ t) : C11.Body (Γ.map cTy) (cTy t) :=
   cCompile e (fun v => .var (cVar v)) .ret
@@ -252,26 +271,27 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     simp only [jCompile]
     apply ihA env σ hs _ out
     intro x hx
-    apply ihB (.cons (Core.eval a env) env) (jExtend σ x) ?_ k out
-    · intro t v
+    have hg : jGood (jExtend σ x) (.cons (Core.eval a env) env) ρ := by
+      intro t v
       cases v with
       | here => exact hx
       | there v => exact hs v
-    · exact hk
+    exact ihB (.cons (Core.eval a env) env) (jExtend σ x) hg k out hk
   | branch c a b ihC ihA ihB =>
     intro env σ hs k out hk
     simp only [jCompile]
     apply ihC env σ hs _ out
     intro x hx
+    change ES2025.eval x ρ = Core.eval c env at hx
     cases hc : Core.eval c env with
     | false =>
-      simp [ES2025.execute, hx, jEncode, hc]
+      simp [ES2025.execute, hx, hc]
       apply ihB env σ hs k out
       intro y hy
       apply hk
       simpa [Core.eval, hc] using hy
     | true =>
-      simp [ES2025.execute, hx, jEncode, hc]
+      simp [ES2025.execute, hx, hc]
       apply ihA env σ hs k out
       intro y hy
       apply hk
@@ -282,7 +302,10 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     apply ih env σ hs _ out
     intro x hx
     apply hk
-    simp [ES2025.eval, hx, jEncode, Core.eval, ES2025.not_bridge]
+    change ES2025.eval x ρ = Core.eval a env at hx
+    change ES2025.notBool (ES2025.eval x ρ) = !(Core.eval a env)
+    rw [hx]
+    exact ES2025.not_bridge (Core.eval a env)
   | add a b ihA ihB =>
     intro env σ hs k out hk
     simp only [jCompile]
@@ -291,7 +314,11 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [ES2025.eval, hx, hy, jEncode, Core.eval, ES2025.add_bridge]
+    change ES2025.eval x ρ = ES2025.encodeWord (Core.eval a env) at hx
+    change ES2025.eval y ρ = ES2025.encodeWord (Core.eval b env) at hy
+    change ES2025.unsignedShiftZero (ES2025.numberAdd (ES2025.eval x ρ) (ES2025.eval y ρ)) = ES2025.encodeWord (Core.eval a env + Core.eval b env)
+    rw [hx, hy]
+    exact ES2025.add_bridge (Core.eval a env) (Core.eval b env)
   | sub a b ihA ihB =>
     intro env σ hs k out hk
     simp only [jCompile]
@@ -300,7 +327,11 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [ES2025.eval, hx, hy, jEncode, Core.eval, ES2025.sub_bridge]
+    change ES2025.eval x ρ = ES2025.encodeWord (Core.eval a env) at hx
+    change ES2025.eval y ρ = ES2025.encodeWord (Core.eval b env) at hy
+    change ES2025.unsignedShiftZero (ES2025.numberSub (ES2025.eval x ρ) (ES2025.eval y ρ)) = ES2025.encodeWord (Core.eval a env - Core.eval b env)
+    rw [hx, hy]
+    exact ES2025.sub_bridge (Core.eval a env) (Core.eval b env)
   | eqWord a b ihA ihB =>
     intro env σ hs k out hk
     simp only [jCompile]
@@ -309,7 +340,11 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [ES2025.eval, hx, hy, jEncode, Core.eval, ES2025.eq_bridge]
+    change ES2025.eval x ρ = ES2025.encodeWord (Core.eval a env) at hx
+    change ES2025.eval y ρ = ES2025.encodeWord (Core.eval b env) at hy
+    change ES2025.eqNumber (ES2025.eval x ρ) (ES2025.eval y ρ) = Core.wordEq (Core.eval a env) (Core.eval b env)
+    rw [hx, hy]
+    exact ES2025.eq_bridge (Core.eval a env) (Core.eval b env)
   | ult a b ihA ihB =>
     intro env σ hs k out hk
     simp only [jCompile]
@@ -318,7 +353,11 @@ theorem j_cps_correct (e : Core.Term Γ t) (ρ : ES2025.Env (Δ.map jTy))
     apply ihB env σ hs _ out
     intro y hy
     apply hk
-    simp [ES2025.eval, hx, hy, jEncode, Core.eval, ES2025.lt_bridge]
+    change ES2025.eval x ρ = ES2025.encodeWord (Core.eval a env) at hx
+    change ES2025.eval y ρ = ES2025.encodeWord (Core.eval b env) at hy
+    change ES2025.ltNumber (ES2025.eval x ρ) (ES2025.eval y ρ) = Core.wordLt (Core.eval a env) (Core.eval b env)
+    rw [hx, hy]
+    exact ES2025.lt_bridge (Core.eval a env) (Core.eval b env)
 
 def jProgram (e : Core.Term Γ t) : ES2025.Body (Γ.map jTy) (jTy t) :=
   jCompile e (fun v => .var (jVar v)) .ret
@@ -412,11 +451,12 @@ theorem w_stack_correct (e : Core.Term Γ t) (l : Wasm1.Locals n)
   | bind a b ihA ihB =>
     intro env σ hs h s
     simp only [wCompile, Core.eval]
-    apply ihB (.cons (Core.eval a env) env) (wExtend σ (fun k => wCompile a σ k)) ?_ h s
-    intro t v k st
-    cases v with
-    | here => exact ihA env σ hs k st
-    | there v => exact hs v k st
+    have hg : wGood (wExtend σ (fun k => wCompile a σ k)) (.cons (Core.eval a env) env) l := by
+      intro t v k st
+      cases v with
+      | here => exact ihA env σ hs k st
+      | there v => exact hs v k st
+    exact ihB (.cons (Core.eval a env) env) (wExtend σ (fun k => wCompile a σ k)) hg h s
   | branch c a b ihC ihA ihB =>
     intro env σ hs h s
     simp only [wCompile, Wasm1.exec]
