@@ -200,3 +200,8 @@ ACCEPTANCE: Reproducible seed/successor with explicit TCB and semantic evidence 
 ~~~
 
 Resume only current authorized stage, never assume approval or merge.
+
+
+## Active revised prompt policy (supersedes historical I1d and I2 prompts)
+
+I1d.1: recover PR #7, exact latest implementation head and push/PR CI; review proof/byte/runtime and inherited preservation logs, then stop for explicit owner approval at verified SHA. I1d.2 is DEFERRED, 0/54; do not execute trials or modify its frozen protocol while planning I2. I2 planning ONLY: read I2-RESEARCH-ROADMAP.md, recover frozen base and review architecture, normative sources, resource budgets, workload and acceptance criteria. No executable code, toolchain, dependency or profile changes. Separate planning PR; after I1d.1 verified and owner-approved, request explicit approval of this roadmap and I2a first implementation only. Each future substage is separately authorized. No merge.

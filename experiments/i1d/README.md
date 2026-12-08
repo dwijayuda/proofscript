@@ -69,3 +69,8 @@ CI executes only `--adapter-self-test` (two trusted non-held-out C fixtures and 
 ## Execution blocker research (active reduced study)
 
 See 2026-12-08 research in docs/I1D-SCALAR-PILOT.md for cost assumptions, pinned model candidate, credential separation, optional VM/rootless-container isolation and required controls. Adapter attestation flag alone is not isolation. Judge shares trusted producer baseline only: separate fresh check and emit kernel replays and receipt equality, independent verify freshly rebuilt. Timing markers are infrastructure feasibility evidence, not agent results. Existing 900s budget unchanged. Actual access and reviewed isolation outstanding; 0/54. No spending or new runtime adopted.
+
+
+## Deferred experiment — active status
+
+Owner deferred I1d.2 on 2026-12-08 with 0/54 actual trials; requirements and code preserved unchanged. The candidate subscription amendment has not been approved and S00 preflight is not measurement. Keep held-out task bank and study protocol frozen at 3b8b537ef7de99485eb0077d29e466c507540536; if the latest technical CI fails, document any necessary reviewed repair and verify exact head without changing task contracts. A future resume must use frozen revision and explicitly approved model/isolation protocol, not I2-expanded profile. Do not run study or record fabricated results under current planning authorization. See docs/STAGED-DEVELOPMENT.md and docs/I2-RESEARCH-ROADMAP.md.
