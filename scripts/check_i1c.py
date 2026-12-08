@@ -137,7 +137,20 @@ def main():
                     raw = files[target]
                     changed[target] = raw+b"\0" if kind=="append" else raw[:-1] if kind=="truncate" else bytes([raw[0]^1])+raw[1:]
                     reject(target+" "+kind,lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".add","verify",changed),"PS_ARTIFACT_BYTES")
+            for target,old,new in [
+                    ("artifact.c",b" + ",b" - "),
+                    ("artifact.mjs",b" + ",b" - "),
+                    ("artifact.wasm",b"\x6a\x0b",b"\x6b\x0b")]:
+                changed = dict(files)
+                assert old in changed[target], target
+                changed[target] = changed[target].replace(old,new,1)
+                src = validate(revision,SOURCE,SCOPE,SCOPE+".add")
+                changed["manifest.json"] = metadata(revision,SOURCE,SCOPE,SCOPE+".add",src,changed)
+                reject("rehash operator "+target,
+                       lambda:verify_in_workspace(verifier,revision,SOURCE,SCOPE,SCOPE+".add",src,changed),
+                       "PS_ARTIFACT_BYTES")
             reject("source substitution",lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".subtract","verify",files),"PS_ARTIFACT_BYTES")
+            reject("unauthorized source axiom",lambda:execute(verifier,SOURCE,SCOPE,SCOPE+".badAxiom","check"),"PS_AXIOM")
             # An otherwise authentic receipt swapped into another valid source
             # envelope is rejected by fresh regeneration, not by a hash alone.
             altered = dict(files)
@@ -163,26 +176,26 @@ def main():
         sample = bundles/"add"
         source_bytes = validate(revision,SOURCE,SCOPE,SCOPE+".add")
         good = read_files(sample)
-        reject("revision mutation",lambda:validate("0"*40,SOURCE,SCOPE,SCOPE+".add"))
+        reject("revision mutation",lambda:validate("0"*40,SOURCE,SCOPE,SCOPE+".add"),"PS_EXPECTED_REVISION")
         reject("source traversal",lambda:validate(revision,"../Sources.lean",SCOPE,SCOPE+".add"),"PS_SOURCE_PATH")
         reject("bundle traversal",lambda:read_files(bundles/".."/"bundles"/"add"),"PS_PATH_TRAVERSAL")
-        reject("declaration injection",lambda:validate(revision,SOURCE,SCOPE,SCOPE+".add\n#eval 1"))
-        for key,value in [("source_sha256","0"*64),("tree","0"*40),("abi",{}),("declaration",SCOPE+".subtract")]:
+        reject("declaration injection",lambda:validate(revision,SOURCE,SCOPE,SCOPE+".add\n#eval 1"),"PS_DECLARATION")
+        for key,value in [("source_sha256","0"*64),("tree","0"*40),("abi",{}),("declaration",SCOPE+".subtract"),("source_path","tests/i1c/GrowthSource.lean")]:
             m = json.loads(good["manifest.json"])
             m[key] = value
-            (sample/"manifest.json").write_text(json.dumps(m))
+            (sample/"manifest.json").write_text(json.dumps(m,sort_keys=True,separators=(",",":"),ensure_ascii=True)+"\n")
             reject("envelope "+key,lambda:operation("verify",revision,SOURCE,SCOPE,SCOPE+".add",sample),"PS_MANIFEST_MISMATCH")
         (sample/"manifest.json").write_bytes(good["manifest.json"])
         artifact = sample/"artifact.c"
         artifact.unlink()
         artifact.symlink_to(bundles/"subtract"/"artifact.c")
-        reject("symlink",lambda:read_files(sample))
+        reject("symlink",lambda:read_files(sample),"PS_BUNDLE_FILE")
         artifact.unlink(); artifact.write_bytes(good["artifact.c"])
         (sample/"I1cDriver.olean").write_bytes(b"forged cache")
-        reject("producer cache injection",lambda:read_files(sample))
+        reject("producer cache injection",lambda:read_files(sample),"PS_BUNDLE_LAYOUT")
         (sample/"I1cDriver.olean").unlink()
         artifact.write_bytes(b"x"*65537)
-        reject("oversized artifact",lambda:read_files(sample))
+        reject("oversized artifact",lambda:read_files(sample),"PS_BUNDLE_SIZE")
         artifact.write_bytes(good["artifact.c"])
         full = tmp/"public"
         args = ["--revision",revision,"--source",SOURCE,"--scope",SCOPE,"--declaration",SCOPE+".add"]
@@ -190,6 +203,13 @@ def main():
             run([sys.executable,str(ROOT/"scripts/proofscript_i1c.py"),mode,*args,
                  *([] if mode=="check" else ["--bundle",str(full)])])
         assert read_files(full)==good
+        # Publish data-only evidence after all gates have succeeded. Never
+        # archive or distribute generated build caches as verification evidence.
+        evidence = ROOT/"i1c-bundles"
+        if evidence.exists():
+            raise ValueError("PS_EVIDENCE_EXISTS")
+        shutil.copytree(bundles,evidence)
+        shutil.copyfile(tmp/"runtime.json",evidence/"oracle.json")
         print("I1C_CANDIDATE_PASS 16 declarations, 48 artifacts, 633 pairs where applicable",flush=True)
 
 if __name__ == "__main__":
