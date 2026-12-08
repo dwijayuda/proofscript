@@ -61,3 +61,9 @@ T8 initial implementation fb92316a09311cdeb90b4549fec2c9db3c056d50 passed exact 
 Latest owner instruction supersedes earlier I1 roadmap: T8 APPROVED at 4f4be783f06db4c74daa8e1506743088fd716e50; revised roadmap approved; I1a only authorized on research/i1a-feasibility. Isolated feasibility experiments permitted, production admission/CLI/backend changes and dependency adoption prohibited. No merge, I1b or wider scope. Read revised STAGED-DEVELOPMENT.md, ROADMAP.md, STAGE-PROMPTS.md, STAGE-HANDOFF.md.
 
 I1a experimental code head dad492e50caec0b40d593e01e60094f9bb517a24 passed exact push 47995484542 and PR 47995493531 (bounded external blockers explicit). See docs/I1A-COMPARATIVE-FEASIBILITY.md. Final documentation-only tree comparison required, then stop for explicit I1a approval and I1b only. No dependency adoption, production changes or merge.
+
+Owner approved I1a at 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b and authorized I1b only on feature/i1b-admission. Keep approved theory, planning experiment code, toolchain and legacy unchanged. No I1c or merge.
+
+I1b first complete candidate fc936cb876b308b175ae2b9c92c03a3cc57254e6 passed exact push 48010379929 and PR 48010386982. Read docs/I1B-ADMISSION.md, STAGE-HANDOFF.md. Hardened candidate and final exact review-head CI must be checked; stop for explicit I1b approval. No I1c or merge.
+
+I1b hardened executable head 7a4e603be333f933a059ab989f29c678733cc841 passed exact push 48010755694 and PR 48010765829, 16 admissions, 23 refusals, 32 checked certificates, 11/11 constructors, independent review and fresh kernel replay. Final documentation-only exact CI mandatory before approval. Stop for I1b approval and I1c only; no merge.

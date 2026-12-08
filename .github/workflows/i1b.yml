@@ -1,0 +1,50 @@
+name: I1b proof-producing admission
+on:
+  push:
+    branches: [feature/i1b-admission]
+  pull_request:
+    branches: [research/i1a-feasibility]
+permissions:
+  contents: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve approved theory and planning experiments
+        run: git diff --exit-code 0cbf1ab6a35ff9ea62b34cdadf4bf07ab6d2c14b HEAD -- ProofScript.lean ProofScript/Theory legacy lean-toolchain lakefile.toml scripts experiments .github/workflows/theory.yml .github/workflows/i1a.yml
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Clean approved baseline
+        run: |
+          set -euxo pipefail
+          lake update
+          python3 -c 'import json; assert json.load(open("lake-manifest.json"))["packages"] == []'
+          lake clean
+          lake build
+      - name: Build admission and run tests
+        run: |
+          set -euxo pipefail
+          mkdir -p i1b-evidence
+          lake build ProofScript.Admission
+          lake env lean -o i1b-evidence/Sources.olean tests/i1b/Sources.lean
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/AdmissionTests.olean tests/i1b/AdmissionTests.lean' | tee i1b-evidence/admission.log
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; lean -o i1b-evidence/Independent.olean tests/i1b/Independent.lean' | tee i1b-evidence/independent.log
+      - name: Fresh kernel recheck of baseline and admission evidence
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh ProofScript
+          lake env bash -c 'export LEAN_PATH="$PWD/i1b-evidence:$LEAN_PATH"; leanchecker --fresh Independent'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i1b-evidence
+          path: i1b-evidence/
