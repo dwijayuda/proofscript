@@ -1,7 +1,7 @@
 """Emit, independently replay, mutate exact files, and execute emitted files.
 Runtime validation is separate from theorem checking."""
 import pathlib, tempfile, shutil, subprocess, random, sys
-from replay_t7 import ROOT, PATHS, FIXTURES, TARGETS, paths, replay, verify_closure, revision_record, verify_revision
+from replay_t7 import ROOT, PATHS, FIXTURES, TARGETS, paths, replay, verify_closure, revision_record, verify_revision, evidence
 edges=[0,1,2,3,0x7ffffffe,0x7fffffff,0x80000000,0x80000001,0xfffffffd,0xfffffffe,0xffffffff]
 rng=random.Random(0x73e7)
 pairs=[(a,b) for a in edges for b in edges]+[(rng.getrandbits(32),rng.getrandbits(32)) for _ in range(512)]
@@ -60,6 +60,8 @@ with tempfile.TemporaryDirectory(prefix="proofscript-t7-") as tmp:
     copy=root/"closure"
     for p in PATHS:
         dst=copy/p;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/p,dst)
+    p7=pathlib.Path('ProofScript/Theory/Artifact.lean')
+    (copy/p7).parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/p7,copy/p7)
     verify_closure(copy)
     p=copy/"ProofScript/Theory/Core.lean"
     p.write_bytes(p.read_bytes().replace(b"def sourceInc (x : Word) : Word := x + 1",b"def sourceInc (x : Word) : Word := x - 1"))
@@ -74,6 +76,7 @@ with tempfile.TemporaryDirectory(prefix="proofscript-t7-") as tmp:
     rev.write_bytes(original)
     # Repeat independent positive replay after restoring all emitted artifacts.
     run([sys.executable,"scripts/replay_t7.py",str(bundle)])
+    (bundle/'Replay.lean').write_text(evidence(bundle,[(f,t) for f in FIXTURES for t in TARGETS]))
     # Compile the emitted C files unchanged. Macro rename of export is a
     # harness linking step, not a theorem about preprocessing/native code.
     for cc in ("gcc","clang"):

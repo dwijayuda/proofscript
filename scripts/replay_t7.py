@@ -3,9 +3,11 @@ the emission executable and never imports proof source supplied by the bundle.
 Kernel reduction checks the literal observed bytes against reviewed definitions.
 The Python file-to-literal adapter, trusted review checkout and Git object DB
 are explicit trust boundaries, not a verified filesystem or Git implementation."""
-import pathlib, subprocess, tempfile, sys, re
+import pathlib, subprocess, tempfile, sys, stat
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE="9f5967e956d186d39732c4e97c53f59f6d078ca3"
+T7_BASE="38557effbadf350566e449c087041377fff7e78c"
+MAX_FILE=65536
 FIXTURES=("inc","update","below","allowed","unit","nested")
 TARGETS=("c","js","wasm")
 PATHS=tuple("ProofScript/Theory/"+name+".lean" for name in
@@ -18,9 +20,14 @@ def verify_closure(closure_root):
         expected=git("show",BASE+":"+p)
         if actual!=expected:
             raise ValueError("closure mismatch: "+p)
+    p="ProofScript/Theory/Artifact.lean"
+    if (closure_root/p).read_bytes()!=git("show",T7_BASE+":"+p):
+        raise ValueError("T7 artifact theory mismatch")
     return True
 REVIEW_PATHS=("ProofScript/Theory/Artifact.lean","ProofScript.lean","scripts/replay_t7.py",
-    "scripts/check_t7.py","tests/t7/Emit.lean","tests/t7/runtime.c","tests/t7/runtime.mjs")
+    "scripts/check_t7.py","tests/t7/Emit.lean","tests/t7/runtime.c","tests/t7/runtime.mjs",
+    "ProofScript/Theory/Closeout.lean","scripts/audit_theory.py",".github/workflows/theory.yml",
+    "scripts/check_t8.py")
 def revision_record():
     head=git("rev-parse","HEAD").decode().strip()
     lines=["ProofScript T7 reviewed revision v1","revision="+head]
@@ -31,8 +38,24 @@ def revision_record():
         blob=git("rev-parse",head+":"+p).decode().strip()
         lines.append("reviewed="+p+" "+blob)
     return ("\n".join(lines)+"\n").encode()
+def read_bundle(bundle, relative):
+    # Reject symlink components and special files; bounded ordinary file data only.
+    # A trusted, quiescent filesystem is still required (no concurrent changes).
+    path=bundle
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError("bundle root must be an ordinary directory")
+    for component in pathlib.PurePath(relative).parts:
+        if component in ("..","."): raise ValueError("invalid relative path")
+        path=path/component
+        if path.is_symlink(): raise ValueError("bundle symlink rejected: "+str(relative))
+    if not stat.S_ISREG(path.stat().st_mode): raise ValueError("not a regular file: "+str(relative))
+    with path.open("rb") as handle:
+        data=handle.read(MAX_FILE+1)
+    if len(data)>MAX_FILE: raise ValueError("bundle file exceeds replay size limit")
+    return data
+
 def verify_revision(bundle):
-    if (bundle/"revision.txt").read_bytes()!=revision_record():
+    if read_bundle(bundle,"revision.txt")!=revision_record():
         raise ValueError("reviewed revision envelope mismatch")
     return True
 def paths(bundle,f,t):
@@ -42,10 +65,11 @@ def paths(bundle,f,t):
 def lean_list(b):
     return "["+",".join(str(x) for x in b)+"]"
 def evidence(bundle, selections, reject=False):
-    lines=["import ProofScript.Theory.Artifact","open ProofScript.Artifact","set_option maxRecDepth 100000","set_option maxHeartbeats 0"]
+    lines=["import ProofScript.Theory.Closeout","open ProofScript.Artifact","set_option maxRecDepth 100000","set_option maxHeartbeats 0"]
     for f,t in selections:
+        if f not in FIXTURES or t not in TARGETS: raise ValueError("unknown selection")
         a,m=paths(bundle,f,t)
-        bs,meta=a.read_bytes(),m.read_bytes()
+        bs,meta=read_bundle(bundle,a.relative_to(bundle)),read_bundle(bundle,m.relative_to(bundle))
         # Untrusted bytes become numeric literals only; selection is a closed enumeration.
         n=f+"_"+t
         lines += [f"def {n}_bytes : Bytes := {lean_list(bs)}",
@@ -61,7 +85,9 @@ def evidence(bundle, selections, reject=False):
                       f"theorem {n}_semantic (d : (spec .{f}).D) (o : ProofScript.Theory.Outcome (ProofScript.Core.Val (spec .{f}).t)) : {p}TextBehavior .{f} {n}_bytes d o ↔ o = .returned ((spec .{f}).source d) := {p}_bundle_text_end_to_end .{f} _ _ {n}_checked d o"]
         if not reject and f=="inc" and t=="wasm":
             lines += ["theorem inc_exact_property (x : ProofScript.Core.Word) (o : ProofScript.Theory.Outcome ProofScript.Core.Word) : wasmByteBehavior .inc inc_wasm_bytes x o ↔ o = .returned (x+1) := inc_wasm_property _ _ inc_wasm_checked x o",
-                      "#print axioms inc_exact_property"]
+                      "#print axioms inc_exact_property",
+                      "theorem inc_independent_bytes (x : ProofScript.Core.Word) : ProofScript.Closeout.unaryRun inc_wasm_bytes x = some (ProofScript.Core.sourceInc x) := ProofScript.Closeout.independent_inc_bytes _ _ inc_wasm_checked x",
+                      "#print axioms inc_independent_bytes"]
     return "\n".join(lines)+"\n"
 def replay(bundle, selections=None, reject=False):
     selections=selections or [(f,t) for f in FIXTURES for t in TARGETS]
@@ -79,6 +105,8 @@ if __name__=="__main__":
     verify_closure(ROOT)
     bundle=pathlib.Path(sys.argv[1])
     verify_revision(bundle)
+    # No writes to the untrusted bundle, and never rely on an existing build cache.
+    subprocess.run(["lake","clean"],cwd=ROOT,check=True)
+    subprocess.run(["lake","build"],cwd=ROOT,check=True)
     replay(bundle)
-    (bundle/"Replay.lean").write_text(evidence(bundle,[(f,t) for f in FIXTURES for t in TARGETS]))
     print("T7_REPLAY_PASS 18 observed byte/manifest pairs; 18 canonical grammar + semantic proofs")
