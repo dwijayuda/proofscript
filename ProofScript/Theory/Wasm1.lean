@@ -266,4 +266,76 @@ theorem sub_operand_order :
 #check_failure (Code.loop : Code 0 0 0)
 #check_failure (Code.unreachable : Code 0 0 0)
 
+
+/-! Further boundary and frame-isolation obligations. -/
+theorem sub_signed_mod (x y : I32) :
+    (sub32 x y).val = (((x.val : Int) - (y.val : Int)) % 4294967296).toNat := by
+  change (4294967296 + x.val - y.val) % 4294967296 =
+    (((x.val : Int) - (y.val : Int)) % 4294967296).toNat
+  have hx : x.val < 4294967296 := x.isLt
+  have hy : y.val < 4294967296 := y.isLt
+  omega
+
+theorem bool_decode_sound (x : I32) (b : Bool) (h : decodeBool x = some b) :
+    BoolRep b x := by
+  unfold decodeBool at h
+  split at h
+  next hz =>
+    have hb : b = false := by simpa using h.symm
+    subst b
+    apply Fin.ext
+    exact hz
+  next hz =>
+    split at h
+    next ho =>
+      have hb : b = true := by simpa using h.symm
+      subst b
+      apply Fin.ext
+      exact ho
+    next ho => simp at h
+
+theorem bool_decode_reject (x : I32) (h0 : x.val ≠ 0) (h1 : x.val ≠ 1) :
+    decodeBool x = none := by simp [decodeBool,h0,h1]
+
+theorem host_word_accept_sound (n : Nat) (x : I32) (h : admitWord n = some x) :
+    x.val = n := by
+  unfold admitWord at h
+  split at h
+  next hn =>
+    have he : (⟨n,hn⟩ : I32) = x := Option.some.inj h
+    exact (congrArg Fin.val he).symm
+  next hn => simp at h
+
+theorem local_get_correct (i : Fin n) (l : Locals n) (s : Stack h) :
+    step (.get i) (l,s) = (l,.push (l i) s) := rfl
+
+theorem local_set_here (i : Fin n) (l : Locals n) (s : Stack h) (v : I32) :
+    (step (.set i) (l,.push v s)).1 i = v := by
+  simp [step,top]
+
+theorem local_set_other (i j : Fin n) (l : Locals n) (s : Stack h) (v : I32)
+    (hne : j ≠ i) : (step (.set i) (l,.push v s)).1 j = l j := by
+  simp [step,hne]
+
+theorem local_set_pops (i : Fin n) (l : Locals n) (s : Stack h) (v : I32) :
+    (step (.set i) (l,.push v s)).2 = s := rfl
+
+theorem if_zero_preserves_prefix (a b : Code n 0 0) (l : Locals n)
+    (s : Stack h) (c : I32) :
+    (exec (.ifZero a b) (l,.push c s)).2 = s := rfl
+
+theorem if_one_preserves_prefix (a b : Code n 0 1) (l : Locals n)
+    (s : Stack h) (c : I32) :
+    pop (exec (.ifOne a b) (l,.push c s)).2 = s := rfl
+
+theorem if_zero_selected_locals (a b : Code n 0 0) (l : Locals n)
+    (s : Stack h) (c : I32) :
+    (exec (.ifZero a b) (l,.push c s)).1 =
+      (if nonzero c then exec a (l,.nil) else exec b (l,.nil)).1 := rfl
+
+theorem if_one_selected_locals (a b : Code n 0 1) (l : Locals n)
+    (s : Stack h) (c : I32) :
+    (exec (.ifOne a b) (l,.push c s)).1 =
+      (if nonzero c then exec a (l,.nil) else exec b (l,.nil)).1 := rfl
+
 end ProofScript.Wasm1

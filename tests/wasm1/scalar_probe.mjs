@@ -15,6 +15,8 @@ const fixtures = [
  ['branch',1,1,[...get(0),0x04,0x7f,...con(7),0x05,...con(9),0x0b]],
  ['local',2,1,[...get(1),0x21,0,...get(0)]],
  ['unit',1,0,[...get(0),0x1a]],
+ ['ifLocal',2,1,[...get(1),...get(0),0x04,0x40,...con(7),0x21,0,0x05,...con(9),0x21,0,0x0b,...get(0),0x6a]],
+ ['ifPrefix',2,1,[...get(1),...get(0),0x04,0x7f,...con(7),0x05,...con(9),0x0b,0x6b]],
  ['trap',0,0,[0x00]],
  ['conditionalTrap',1,0,[...get(0),0x04,0x40,0x00,0x05,0x01,0x0b]],
 ];
@@ -46,6 +48,8 @@ for(const [x,y] of pairs){
  assert.equal(e.branch(x),a===0n?9:7);
  assert.equal(unsigned(e.local(x,y)),y);
  assert.equal(e.unit(x),undefined);
+ assert.equal(unsigned(e.ifLocal(x,y)),Number((b+(a===0n?9n:7n))&mask));
+ assert.equal(unsigned(e.ifPrefix(x,y)),Number((b-(a===0n?9n:7n))&mask));
 }
 assert.equal(e.add(0xffffffff,0),-1); // JS API signed i32 result
 for(const x of [-1,2**32,-0,1.5,NaN,Infinity,'1',1n,true,null,undefined])assert.throws(()=>guard(x));
@@ -57,6 +61,7 @@ for(const f of [
  ['invalidLocal',0,1,[...get(0)]],
  ['invalidBranch',1,1,[...get(0),0x04,0x7f,...con(7),0x05,0x0b]],
  ['wrongResult',0,0,[...con(1)]],
+ ['blockUnderflow',1,0,[...con(3),...get(0),0x04,0x40,0x1a,0x05,0x1a,0x0b,0x1a]],
 ]) {
  const bad=moduleBytes([f]);
  assert.equal(WebAssembly.validate(bad),false);
