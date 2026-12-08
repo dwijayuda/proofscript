@@ -343,8 +343,7 @@ def preflight (e : Term Γ t) : Bool :=
 
 theorem preflight_bounds (e : Term Γ t) (h : preflight e = true) :
     nodes (compile e) ≤ 4096 ∧ binds (compile e) + 1 ≤ 1024 := by
-  simp only [preflight, Bool.and_eq_true, decide_eq_true_eq] at h
-  have hb : 5 * sourceNodes e ≤ 4096 ∧ 2 * sourceNodes e + 1 ≤ 1024 := ⟨h.1.2, h.2⟩
+  simp [preflight] at h
   have hn := compile_nodes e
   have hs := compile_binds e
   omega
