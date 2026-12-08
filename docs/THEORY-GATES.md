@@ -41,3 +41,6 @@ Latest T6 update: T0–T5c approved; T6 implementation/test CI verified at 3ff74
 
 
 Latest T7 update: T0–T6 approved. First complete T7 exact push 47984134459 and strengthened PR 47984398626 succeeded. [T7-VERIFICATION.md](T7-VERIFICATION.md) records 37 new named theorems, exact byte/model grammar and named source correspondence, independent replay, 19 mutations and 39,879 emitted-file runtime comparisons. Final review-head exact CI and explicit approval required; T8 not authorized. Earlier notes historical.
+
+
+T8 independent review: T0–T7 approved, T8 in progress pending final exact-head CI and owner approval. See T8-CLOSEOUT.md and SUPPORTED-PROFILE.md. No I1 production implementation or merge. Earlier pending stage notes historical.

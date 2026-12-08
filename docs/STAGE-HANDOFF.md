@@ -30,3 +30,5 @@ T7 first complete artifact implementation b565e875f42899103dc200482e293b3a7c2ed4
 
 ## Next action
 T8 independent closeout only: audit theorem statements and trust boundaries, repair demonstrated weaknesses, freeze profile/claims, independently replay actual evidence, compare architecture and report readiness. No production implementation or merge.
+
+T8 audit candidates: 691090ef8a642259c32e87cd2e27e0e06f5e0d5a failed independent decoder proof build (export payload length and simp); corrected at fb92316a09311cdeb90b4549fec2c9db3c056d50, clean build and fresh kernel check passed on push 47986855665 at observation. Replay hardened, independent parser/test and growth test at 0093710ca11f4473c11a18830f793a8f6a42e62e; full CI required. Read T8-CLOSEOUT.md and SUPPORTED-PROFILE.md. T8 not approved, I1 not authorized.

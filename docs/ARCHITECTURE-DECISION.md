@@ -45,3 +45,7 @@ Lean proof companion, C and JS are first comparative assurance representatives (
 
 ## Decision review
 Owner may approve as default while retaining research gates. Compare proof-producing extraction vs deep-by-construction, canonical verified emitter+byte checker vs reverse reification, Core vs Wasm witness on same programs and proof scopes. If reuse framework meets hard requirements and cost better, adopt it or contribute to it; a separate project must justify itself. No benchmark or source inspection of complete external proof repositories has been performed; optimality remains a qualitative engineering judgment.
+
+
+## T8 closeout amendment (supersedes aspirational implementation claims)
+Retain Lean-native proof-producing admission + typed portable Core + compositional certified AST lowering + exact canonical evidence for initial PS-Scalar-0.1 only. See SUPPORTED-PROFILE.md and T8-CLOSEOUT.md. Peregrine (partially verified Lean frontend, Rocq middle-end and broad existing backends), Trust-Lean and VeIR are required comparative reuse candidates before expanding infrastructure. No broad novelty or optimality claim. I1 separately authorized pilot, .lean first, reject unsupported terms and resource growth, prove sharing before larger use. No new syntax/kernel, automatic equivalence by binary identity, native correctness claim, merge or production implementation authorized at T8.

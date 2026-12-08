@@ -45,3 +45,6 @@ T6: [certified structural AST translations](../ProofScript/Theory/Certified.lean
 
 
 T7: actual canonical .c, .mjs and .wasm artifacts with exact manifest/source/closure binding and independent replay for six named functions. C/JS canonical modeled grammar derivation, explicitly conditional normative external parser correspondence; restricted Wasm binary grammar membership and all modeled source observations proved. See [T7 report](T7-VERIFICATION.md). T8 not authorized.
+
+
+T8: public profile and assurance labels in SUPPORTED-PROFILE.md supersede aspirational earlier matrix. Closed named source registry, generic modeled AST correctness, conditional external parser, independent narrow Wasm byte interpreter and finite runtime evidence. No native or general parser theorem, no additional targets authorized.
