@@ -456,8 +456,9 @@ theorem bundle_complete (f : Fixture) (t : Target)
 theorem bundle_wasm_grammar (f : Fixture) (bs metadata : Bytes)
     (h : checkBundle f .wasm bs metadata = true) :
     ModuleGrammar (wProgram (spec f).term) bs := by
-  have he : checkBytes .wasm (spec f).term bs = true := (Bool.and_eq_true.mp h).1
-  exact wasm_checked_grammar _ _ he
+  obtain ⟨hf,hb,_⟩ := bundle_sound f .wasm bs metadata h
+  rw [hb]
+  exact module_grammar _ hf
 
 /-- Mathematical byte semantics for the canonical Wasm grammar with the
 approved AST supplied by the certificate. No claim about other valid modules
