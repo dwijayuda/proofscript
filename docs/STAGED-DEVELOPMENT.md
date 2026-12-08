@@ -1,9 +1,9 @@
 # ProofScript staged development protocol
 
-Status: T0–T8 and I1a–I1c APPROVED; I1d IN_PROGRESS only; I2 and all later stages NOT_STARTED.
+Status: T0–T8 and I1a–I1c APPROVED; I1d.1 technical closeout IN_PROGRESS; I1d.2 DEFERRED (0/54); I2 roadmap APPROVED; I2 implementation awaiting I1d.1 approval and named I2a authorization; I2 implementation and later stages NOT_STARTED.
 
 ## Gate rules
-Use states NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_APPROVAL, APPROVED. Only owner approval can transition READY_FOR_APPROVAL to APPROVED, recorded with exact reviewed commit and scope. A subsequent change invalidating a prerequisite reopens it. Gate approval is distinct from merge approval. Prior stage must be APPROVED before starting next. T0 is initial review, T1–T3 sources are drafts, not approved. If owner explicitly approves T0 on reviewed documentation, begin T1. No production work until T8 approval plus separate I1 authorization.
+Use states NOT_STARTED, IN_PROGRESS, BLOCKED, DEFERRED, READY_FOR_APPROVAL, APPROVED. DEFERRED requires an explicit owner decision identifying preserved obligations and dependency changes; it never means successful completion. Only owner approval can transition READY_FOR_APPROVAL to APPROVED, recorded with exact reviewed commit and scope. A subsequent change invalidating a prerequisite reopens it. Gate approval is distinct from merge approval. Prior implementation stage must be APPROVED before starting the next implementation stage. The only current exception is the owner-authorized deferral of I1d.2; I1d.1 must still be APPROVED before I2 implementation. Planning/research may proceed only within explicitly authorized scope without implementing the next stage. T0 is initial review, T1–T3 sources are drafts, not approved. If owner explicitly approves T0 on reviewed documentation, begin T1. No production work until T8 approval plus separate I1 authorization.
 
 T0 is a documentation-only gate; theorem compilation/axiom/CI execution requirements apply to stages claiming checked code, not to T0 research. Every stage requires: actual repository/PR state, previous approval verification, stage-specific semantic and engineering gates, precise theorem/axiom audit (no sorry/admit/unauthorized axioms; document reflection/compiled proof TCB), reproducible tests and fresh exact-head CI where code changes, evidence links, clear limitations, preserved legacy archive, committed handoff. A code build alone is not semantics adequacy. No progress percentages without a defined denominator. If docs-only change triggers CI, record its state honestly; do not treat it as prior build proof.
 
@@ -82,17 +82,19 @@ Generalize beyond six fixtures; implement check/emit/verify and canonical C11/JS
 
 **Acceptance:** All I1b positives on three targets, exact observed bytes and source proof replay; all prior 19 mutations plus source substitution, proof replacement, stale build, path and budget refusal tests. Enforce documented deterministic pre-expansion limits; growth tower must terminate/refuse under budget. Independent oracle tests at least 633 pairs where applicable; pinned exact-head CI and reproducible CLI user guide. Stop for explicit owner approval and separately authorize the next named stage.
 
-### I1d — Practical scalar pilot and agent evaluation
+### I1d.1 — Practical Scalar Pilot
 
-Build independently specified permission, bounded inventory and eligibility rules within PS-Scalar-0.1. Prove domain invariants separately from translation correctness. Compare ordinary Lean and available verified/conventional systems with matched tasks and budgets.
+Independently specified permission, bounded inventory and eligibility rules in PS-Scalar-0.1. Domain theorems must separately establish correctness, not merely translation fidelity.
 
-**Acceptance:** At least 3 useful rules with domain proofs, actual integration in C/JS/Wasm, 30 held-out matched tasks with 3 repetitions per available system or owner-approved documented reduced protocol before measurement, report proof validity, task success, tokens, elapsed time, repair attempts, size and negative results. Owner go/no-go; no scope widening. Stop for explicit owner approval and separately authorize the next named stage.
+**Acceptance:** At least three useful named rules with independently checked domain proofs, exact named admission, fresh independent kernel/byte replay, actual C11/JS/Wasm host integration, malformed input and wrong-domain mutants rejected, all prior proof/artifact/runtime/legacy preservation gates, exact-head push and PR CI. Review proof assumptions and evidence. Stop for explicit owner approval at named verified commit. Prior successful baseline is evidence, not approval of later head.
 
-### I2 — Useful verified computation
+### I1d.2 — Comparative Agent Evaluation (DEFERRED)
 
-Expand only in separate owner-approved subgates driven by pilot: sharing, product/sum types, numeric operations, bounded collections, recursion/loops. Reuse relevant libraries and vcgen when applicable.
+Owner-authorized reduced exploratory protocol i1d-reduced-exploratory-v1: nine frozen held-out tasks × two independent repetitions × three original arms = 54 actual trials; 0/54 at deferral. Retain all existing experimental contracts, sources, runner/judge infrastructure, evidence, failure outcomes and original 30-task bank. Actual independent model invocations, same reviewed model/settings and budgets, external isolation, complete ledger and comparative report still mandatory. No change to protocol without explicit pre-measurement approval. No fabricated or synthetic trials. DEFERRED is not PASSED/APPROVED. Not a blocking dependency for I2 or later implementation; separate owner-approved resume/closeout required.
 
-**Acceptance:** Each subgate specifies semantics, actual useful workload, source/target/ABI preservation, exact artifacts, adversarial tests, resource bounds and CI. At least one useful verified library; no automatic target proliferation. Stop for explicit owner approval and separately authorize the next named stage.
+### I2 — Useful verified computation (planning only)
+
+Review the proposed [I2 research roadmap](I2-RESEARCH-ROADMAP.md) and obtain explicit owner approval of both I1d.1 exact head and the I2 roadmap and named first implementation substage. No implementation before approval. Proposed dependency order I2a sharing/linear lowering, I2b exact numeric extensions, I2c first-order products/sums, I2d bounded collections, I2e bounded iteration/termination, I2f practical verified library. Split representation/operation changes into separately authorized subgates. Each subgate specifies actual workload, typed source/target semantics, input coverage, all-runs/nonvacuity and definedness, exact source and ABI/byte correspondence, separate resource model/guard, adversarial negative tests, independent replay, preserved regression gates, pinned exact-head CI and explicit limitations. At least one useful verified library; no automatic target or TCB expansion. No changes to approved PS-Scalar-0.1 promises; version new profile and bundle. Stop for explicit owner approval at each verified head and next named substage only.
 
 ### I3 — Demand-driven ecosystem interoperability
 
@@ -114,3 +116,19 @@ Evaluate benefit of verified replacements and self-hosting versus reuse; only bu
 
 ## Handoff
 Read STAGE-HANDOFF.md and STAGE-PROMPTS.md. Each substage separately approved. Earlier roadmap superseded; no I1b until authorized.
+
+## Active owner-authorized roadmap amendment — 2026-12-08
+
+The owner explicitly authorized: split I1d into I1d.1 Practical Scalar Pilot and I1d.2 Comparative Agent Evaluation; verify latest technical head and exact-head CI before I1d.1 approval; defer I1d.2 without waiver and remove its blocking dependency; authorize I2 planning/research only; request explicit approval of revised I2 roadmap before implementation. No merge, external dependency adoption, new profile implementation, or fabricated results authorized.
+
+- I1d.1: IN_PROGRESS pending latest exact-head review. Prior successful complete technical candidate 767b2bb61527e217104e94fbd6a3db5d8ee116ca (push 48072555688, PR 48072564749, both SUCCESS; actual PR pilot log 147498993046 inspected). Latest I1d branch head 3b8b537ef7de99485eb0077d29e466c507540536 exact push 48080093921 and PR 48080109285 pending at review; do not approve before actual success/independent audit. Owner approval must name exact reviewed commit. Preserve the earlier technically verified baseline.
+- I1d.2: DEFERRED, not PASSED or APPROVED; 0/54 actual trials. Freeze the existing 30-task bank, selected nine tasks, matched three arms/two repetitions, source/proof/oracle requirements, per-trial budgets, exact records and all negative evidence. Keep preflight implementation and pending alternative subscription protocol amendment as research only, not approved replacement. Resume at frozen experimental revision, or explicit owner-approved pre-measurement amendment, not against silently expanded I2 compiler. No new live model calls/spending, no synthetic evidence. Original I1d experiment remains an outstanding research deliverable; it is not a predecessor for I2 or later implementation.
+- I2 planning: IN_PROGRESS for planning/research ONLY; no executable changes. I2a–I2f and their substages NOT_STARTED. I2 implementation requires I1d.1 APPROVED at exact reviewed head and separate explicit owner approval of revised roadmap and first named substage. I1d.2 is the only dependency exception; every implementation subgate remains separately gated. Later I3–I5 remain NOT_STARTED.
+- Separate stacked planning branch research/i2-verified-computation from recorded I1d head; PR against feature/i1d-scalar-pilot. No change to I1d branch or approved implementation, and no merge. I1d branch exact-head CI continues separately. Documentation-only review is not new technical proof. Recover actual head and CI rather than assuming these recorded states are current.
+
+Active I2 proposal: [I2-RESEARCH-ROADMAP.md](I2-RESEARCH-ROADMAP.md). Supersedes historical I1d blocking instructions only as stated above.
+
+
+## Owner approval of I2 roadmap — 2026-12-08
+
+Owner replied “ok i approve” to the explicit request to approve the proposed I2 roadmap at 4d6dbbe5b0c45acbe95d805b234081c9b7dded6f. Record roadmap/design APPROVED at that exact revision (including proposed dependency order and separately gated scope). This is not approval of I1d.1 or authorization to start I2a: the immediately preceding request expressly held implementation pending I1d.1 independent exact-head review and explicit approval. I1d.2 remains DEFERRED, 0/54, no waiver or protocol change. I1d.1 head 3b8b537ef7de99485eb0077d29e466c507540536: push 48080093921 pending; PR 48080109285 running, subscription runner/containment preflight step passed, full technical gates not yet complete at inspection. Stop before I2 implementation; recover actual I1d.1 head and both CI outcomes, audit logs and preserved prerequisites, then request explicit owner approval of I1d.1 at its verified SHA and authorization of I2a only under the approved roadmap. No merge or dependency adoption. This is a documentation-only approval record, not a new technical proof.
